@@ -143,6 +143,7 @@ export function abrirBancada() {
             return `<div class="bc-porta" data-porta="${esc(p.nome)}">
                 <div class="bc-porta-cab"><b>${esc(p.nome)}</b><span class="bc-nota">${viz ? '↔ ' + esc(viz.nome) : 'sem cabo'}</span>
                     <label class="bc-liga"><input type="checkbox" data-campo="ligada" ${p.ligada ? 'checked' : ''}> ${p.ligada ? 'ligada' : 'desligada (shutdown)'}</label></div>
+                ${t.roteia && p.ligada && cabo && M.estadoPorta(projeto.rede, a, p) === 'down' ? `<p class="bc-nota bc-ruim">Linha caída (down/down): a outra ponta do cabo está desligada.</p>` : ''}
                 ${ipConf ? `<div class="bc-campos"><label>IP<input data-campo="ip" value="${esc(p.ip)}" placeholder="192.168.1.10" ${a.dhcp ? 'disabled' : ''}></label>
                     <label>Máscara<input data-campo="mascara" value="${p.ip ? esc(calc && !calc.erro ? calc.mascara : '') : ''}" placeholder="255.255.255.0 ou /24" ${a.dhcp ? 'disabled' : ''}></label></div>
                     ${t.roteia ? `<label class="bc-helper">NAT nesta porta<select data-campo="nat"><option value="" ${!p.nat ? 'selected' : ''}>—</option><option value="inside" ${p.nat === 'inside' ? 'selected' : ''}>inside (rede interna)</option><option value="outside" ${p.nat === 'outside' ? 'selected' : ''}>outside (para a internet)</option></select></label>` : ''}
@@ -263,12 +264,15 @@ export function abrirBancada() {
         else if (c === 'show' && /^mac/.test(resto)) { registro.cmd = 'show-mac'; out.push(...M.tabelaMac(est, projeto.rede, a.id)); }
         else if (c === 'show' && resto === 'ip route') {
             const linhas = ['Codes: C - connected, S - static, S* - default', ''];
-            M.interfaces(a).filter(p => p.ip && p.ligada).forEach(p => { const k = calcular(p.ip, p.prefixo); linhas.push(`C    ${k.rede}/${p.prefixo} is directly connected, ${p.nome}`); });
+            M.atualizarLinhas(projeto.rede);
+            M.interfaces(a).filter(p => p.ip && p.ligada && !p.semLinha).forEach(p => { const k = calcular(p.ip, p.prefixo); linhas.push(`C    ${k.rede}/${p.prefixo} is directly connected, ${p.nome}`); });
             (a.rotas || []).forEach(r => linhas.push(`${r.prefixo === 0 ? 'S*' : 'S '}   ${r.rede}/${r.prefixo} [1/0] via ${r.proximo}`));
             out.push(...linhas);
         } else if (c === 'show' && resto === 'ip interface brief') {
-            out.push('Interface    IP-Address       Status');
-            M.interfaces(a).forEach(p => out.push(`${p.nome.padEnd(13)}${(p.ip || 'unassigned').padEnd(17)}${p.ligada ? 'up' : 'administratively down'}`));
+            // Formato compacto (cabe no terminal do celular): Status/Protocol juntos. "adm down" = administratively down (shutdown).
+            out.push('Interface IP-Address      Status/Prot.');
+            M.interfaces(a).forEach(p => { const e = M.estadoPorta(projeto.rede, a, a.portas.find(x => x.nome === (p.fisica || p.nome))); out.push(`${p.nome.padEnd(10)}${(p.ip || 'unassigned').padEnd(16)}${e === 'up' ? 'up/up' : e === 'admin' ? 'adm down/down' : 'down/down'}`); });
+            if (M.interfaces(a).some(p => M.estadoPorta(projeto.rede, a, a.portas.find(x => x.nome === (p.fisica || p.nome))) === 'admin')) out.push('(adm down = administratively down: shutdown)');
         } else out.push(`'${cmdTxt}' não é um comando conhecido aqui. Digite help.`);
         out.push('');
         if (missao) missao.comandos.push(registro);
@@ -394,7 +398,7 @@ export function abrirBancada() {
         const i = Number(f.dataset.desafio); const ds = missao.def.desafios[i];
         const ac = missao.acoes; ac.rascunho = ac.rascunho || {};
         const certos = ds.campos.map((c, k) => { const v = f.elements[`c${k}`].value; ac.rascunho[`${i}-${k}`] = v; return normalizar(v, c.tipo) === normalizar(c.certo, c.tipo); });
-        if (certos.every(Boolean)) { ac.desafios = ac.desafios || []; ac.desafios[i] = true; ac.msg = 'Certo! Agora, se quiser, troque a máscara no painel e confira.'; ac.msgOk = true; }
+        if (certos.every(Boolean)) { ac.desafios = ac.desafios || []; ac.desafios[i] = true; ac.msg = ds.msg || 'Certo! Agora, se quiser, troque a máscara no painel e confira.'; ac.msgOk = true; }
         else { ac.erros = ac.erros || []; ac.erros[i] = (ac.erros[i] || 0) + 1; ac.msg = `Ainda não: ${certos.filter(x => !x).length} de ${certos.length} campo(s) errado(s). Refaça a conta (sem trocar a máscara antes).`; ac.msgOk = false; }
         desenharMissao();
     });
