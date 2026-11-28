@@ -166,6 +166,25 @@ export function redeSubredes(configurada = true, ajuste) {
     return r;
 }
 
+
+// Projeto 8 (diagnóstico): a rede do Projeto 3 com o Servidor da Matriz (192.168.10.10) fazendo DNS e DHCP,
+// e relay no R-Filial. Todos os PCs usam esse servidor como DNS. opcoes: { notebook, helper, poolFilial }.
+export function redeDiagnostico(opcoes = {}, ajuste) {
+    const { notebook = false, helper = true, poolFilial = true } = opcoes;
+    const r = redeDuasFiliais();
+    const n = nome => r.aparelhos.find(a => a.nome === nome);
+    ['M1', 'F1', 'F2'].forEach(x => { n(x).dns = '192.168.10.10'; });
+    const sv = n('Servidor');
+    sv.servicoDns = { ativo: true, registros: { 'www.matriz.local': '192.168.10.10' } };
+    sv.servicoDhcp = { ativo: true, pools: [{ inicio: '192.168.10.100', fim: '192.168.10.150', prefixo: 24, gateway: '192.168.10.1', dns: '192.168.10.10' }], concessoes: {} };
+    if (poolFilial) sv.servicoDhcp.pools.push({ inicio: '192.168.30.100', fim: '192.168.30.150', prefixo: 24, gateway: '192.168.30.1', dns: '192.168.10.10' });
+    if (helper) n('R-Filial').portas[0].helper = '192.168.10.10';
+    if (notebook) { const nb = M.adicionarAparelho(r, 'notebook', 495, 320); nb.nome = 'Note-Filial'; nb.dhcp = true; M.ligar(r, nb.id, 'Fa0', n('SW-Filial').id, 'Fa0/3'); }
+    if (ajuste) ajuste(r, n);
+    const nb = n('Note-Filial'); if (nb) M.obterIp(r, M.novoEstado(), nb.id);
+    return r;
+}
+
 // ---------- verificações ----------
 const hosts = r => r.aparelhos.filter(a => M.TIPOS[a.tipo].host);
 const ipDe = a => (a.portas[0] || {}).ip || '';
@@ -205,6 +224,11 @@ const noBloco = (p, rede, pre) => !!p && ipParaNumero(p.ip) !== null && p.prefix
 const setorOk = (r, nomes, rede, pre, gw) => nomes.every(x => { const h = r.aparelhos.find(a => a.nome === x); return !!h && noBloco(h.portas[0], rede, pre) && h.gateway === gw; });
 function contaMascara(pre) { const c = calcular('192.168.10.70', pre); return [{ rotulo: 'Rede', certo: c.rede, tipo: 'final' }, { rotulo: 'Broadcast', certo: c.broadcast, tipo: 'final' }, { rotulo: 'Hosts', certo: String(c.hosts), tipo: 'numero' }]; }
 const pingDe = (ctx, filtro) => ctx.comandos.some(c => c.cmd === 'ping' && filtro(c));
+const ap = (r, nome) => r.aparelhos.find(a => a.nome === nome);
+const cmdDe = (ctx, nome, filtro, desde = 0) => { const a = ap(ctx.rede, nome); return !!a && ctx.comandos.slice(desde).some(c => c.de === a.id && filtro(c)); };
+// Marca o momento (nº de comandos) em que um conserto foi feito, para exigir um teste DEPOIS dele.
+const marcar = (ctx, chave, feito) => { if (feito && ctx.acoes[chave] == null) ctx.acoes[chave] = ctx.comandos.length; return feito; };
+const depois = (ctx, chave) => ctx.acoes[chave] == null ? Infinity : ctx.acoes[chave];
 const nomeDoIp = (r, ip) => (hosts(r).find(h => ipDe(h) === ip) || {}).nome;
 
 // ---------- as missões ----------
@@ -769,6 +793,95 @@ export const MISSOES = [
         dicas: ['Use "Próximo ▶" e leia o alvo do ARP no quadro de cada passo.', 'Vendas1 é .10/26 (bloco 0–63). O .11 está no mesmo bloco; o .70, não.'],
         pergunta: { texto: 'Como o PC decide se pergunta pelo destino ou pelo gateway?', opcoes: ['Aplica a máscara ao IP dele e ao do destino: mesmo bloco, ARP do destino; outro bloco, ARP do gateway', 'Pergunta sempre pelo gateway primeiro', 'Depende do switch'], certa: 0,
             explicacao: 'O PC faz a conta antes de mandar qualquer coisa. Mesmo bloco = entrega direta (ARP do destino). Outro bloco = entrega ao gateway (ARP do gateway). Por isso a máscara errada muda o comportamento mesmo com cabos e IPs "certos".' }
+    },
+    {
+        id: 'p8-onde-quebra', grupo: 'Projeto 8 · Diagnóstico do caminho', titulo: 'Descobrir onde o caminho quebra', tipo: 'chamado',
+        historia: 'De manhã, a Matriz perdeu a Filial inteira: o M1 não alcança nenhum PC de lá. Antes de sair mexendo, descubra ATÉ ONDE o pacote vai. Daqui em diante, siga sempre a mesma ordem: 1) luz do cabo, 2) ipconfig (IP, máscara, gateway), 3) ping no gateway, 4) tracert (em qual salto morre), 5) show ip route no roteador onde morreu (ida e volta), 6) por IP funciona e por nome não? (DNS).',
+        inicio: () => redeDiagnostico({}, (r, n) => { M.porta(n('R-Filial'), 'Gi0/1').ligada = false; }),
+        desafios: [{ titulo: 'Quem respondeu "Destination host unreachable"?', campos: [{ rotulo: 'IP de quem avisou', certo: '192.168.10.1', tipo: 'final' }], msg: 'Certo! Esse roteador recebeu o pacote e avisou que não tem caminho. Agora descubra por quê.' }],
+        objetivos: [
+            { texto: 'No M1: ping 192.168.30.11 (repare quem responde)', ok: ctx => cmdDe(ctx, 'M1', c => c.cmd === 'ping' && c.alvo === '192.168.30.11') },
+            { texto: 'No M1: tracert 192.168.30.11 (em que salto morre?)', ok: ctx => cmdDe(ctx, 'M1', c => c.cmd === 'tracert' && c.alvo === '192.168.30.11') },
+            { fixo: true, texto: 'Diga quem avisou que não há caminho (no cartão)', ok: ({ acoes }) => desafioFeito(acoes, 0) },
+            { texto: 'No R-Matriz: show ip interface brief e show ip route', ok: ctx => cmdDe(ctx, 'R-Matriz', c => c.cmd === 'show') },
+            { texto: 'Todos voltam a conversar com todos', ok: ({ rede }) => todosConversam(rede) }
+        ],
+        dicas: ['O tracert para no R-Matriz (192.168.10.1). Então o problema está entre ele e a Filial.', 'No show ip interface brief do R-Matriz, a Gi0/1 aparece "down / down" sem estar em shutdown: é a outra ponta do cabo que está desligada. E a rota para 192.168.30.0 depende dessa porta.', 'Selecione o R-Filial e ligue a Gi0/1 (no Cisco: interface g0/1 → no shutdown).'],
+        pergunta: { texto: 'O que o tracert te mostrou que o ping não mostrou?', opcoes: ['Até onde o pacote chegou: ele passou pelo R-Matriz e morreu ali, no caminho para a Filial', 'A velocidade do link entre os roteadores', 'O MAC do PC de destino'], certa: 0,
+            explicacao: 'O ping responde "chega ou não chega". O tracert responde "até onde chega", salto por salto. Aqui, o link caiu: com a outra ponta desligada, a Gi0/1 do R-Matriz fica down/down, a rota via 10.0.0.2 deixa de valer e o próprio R-Matriz avisa "Destination host unreachable". Na prova: unreachable = um roteador sabe que não tem caminho; timed out = ninguém respondeu.' }
+    },
+    {
+        id: 'p8-chamado-dois', grupo: 'Projeto 8 · Diagnóstico do caminho', titulo: 'Chamado: "consertei e continua falhando"', tipo: 'chamado',
+        historia: 'O F1 não acessa o Servidor da Matriz. O técnico anterior olhou rapidinho e disse: "é o gateway". Pode ser, mas confira o resto depois. Quando um conserto não resolve tudo, teste de novo e veja se o sintoma mudou.',
+        inicio: () => redeDiagnostico({}, (r, n) => { n('F1').gateway = '192.168.30.254'; n('R-Matriz').rotas = []; }),
+        objetivos: [
+            { texto: 'No F1: ipconfig e ping 192.168.10.10', ok: ctx => cmdDe(ctx, 'F1', c => c.cmd === 'ipconfig') && cmdDe(ctx, 'F1', c => c.cmd === 'ping') },
+            { fixo: true, texto: '1º defeito: F1 com o gateway certo', ok: ctx => marcar(ctx, 'gwF1', (ap(ctx.rede, 'F1') || {}).gateway === '192.168.30.1') },
+            { fixo: true, texto: 'Teste de novo: tracert do F1 para 192.168.10.10 (o sintoma mudou?)', ok: ctx => cmdDe(ctx, 'F1', c => c.cmd === 'tracert' && c.alvo === '192.168.10.10', depois(ctx, 'gwF1')) },
+            { texto: 'Investigue a volta: show ip route no R-Matriz', ok: ctx => cmdDe(ctx, 'R-Matriz', c => c.cmd === 'show') },
+            { texto: 'Todos conversam com todos', ok: ({ rede }) => todosConversam(rede) }
+        ],
+        dicas: ['Passo 2 do método: compare o gateway do F1 com o do F2. Existe alguém com 192.168.30.254?', 'Depois do conserto, o tracert passa do R-Filial e do R-Matriz (o pedido chega ao servidor). Se a resposta não volta, quem precisa saber o caminho até 192.168.30.0?', 'Repare: o F2 também não chegava à Matriz. Então o 2º defeito não é do F1. No R-Matriz: rota 192.168.30.0/24 via 10.0.0.2.'],
+        pergunta: { texto: 'Por que o primeiro conserto "não resolveu"?', opcoes: ['Havia dois defeitos: o gateway escondia o segundo (a rota de volta no R-Matriz), que só apareceu depois', 'O gateway certo era outro', 'O servidor estava desligado'], certa: 0,
+            explicacao: 'Um defeito pode esconder outro. Com o gateway errado, o pacote nem saía da Filial. Depois do conserto, ele chegava ao servidor, mas a resposta morria no R-Matriz, que não sabia voltar para 192.168.30.0. Regra: consertou, teste de novo e compare o sintoma. Se mudou, você avançou; ainda não acabou.' }
+    },
+    {
+        id: 'p8-chamado-dns', grupo: 'Projeto 8 · Diagnóstico do caminho', titulo: 'Chamado: resolve o nome, mas vai para o lugar errado', tipo: 'chamado',
+        historia: 'Na Filial, o sistema interno www.matriz.local não abre. O F1 jura que o DNS funciona: "o nslookup responde!". Por IP (192.168.10.10), o servidor responde normalmente.',
+        inicio: () => redeDiagnostico({}, (r, n) => { n('Servidor').servicoDns.registros['www.matriz.local'] = '192.168.10.100'; }),
+        desafios: [{ titulo: 'Qual IP o DNS devolveu para www.matriz.local?', campos: [{ rotulo: 'IP devolvido', certo: '192.168.10.100', tipo: 'final' }], msg: 'Isso. Agora compare com o IP verdadeiro do Servidor (ipconfig nele, ou o painel).' }],
+        objetivos: [
+            { texto: 'No F1: nslookup www.matriz.local', ok: ctx => cmdDe(ctx, 'F1', c => c.cmd === 'nslookup') },
+            { texto: 'No F1: ping www.matriz.local e ping 192.168.10.10 (compare)', ok: ctx => cmdDe(ctx, 'F1', c => c.cmd === 'ping' && c.nome === 'www.matriz.local') && cmdDe(ctx, 'F1', c => c.cmd === 'ping' && !c.nome && c.alvo === '192.168.10.10') },
+            { fixo: true, texto: 'Leia o IP que o DNS devolveu (no cartão)', ok: ({ acoes }) => desafioFeito(acoes, 0) },
+            { texto: 'Registro corrigido e ping www.matriz.local respondendo no F1', ok: ctx => { const sv = ap(ctx.rede, 'Servidor'); return !!sv && sv.servicoDns.registros['www.matriz.local'] === '192.168.10.10' && cmdDe(ctx, 'F1', c => c.cmd === 'ping' && c.nome === 'www.matriz.local' && c.ok > 0); } }
+        ],
+        dicas: ['O nslookup respondeu, então o F1 alcança o DNS. A pergunta é: a resposta está certa?', 'Selecione o Servidor e veja os registros DNS. O registro A de www.matriz.local aponta para o IP dele mesmo?', 'Remova o registro errado e crie www.matriz.local → 192.168.10.10. Depois, ping www.matriz.local no F1.'],
+        pergunta: { texto: 'Qual era a causa?', opcoes: ['O registro A apontava para 192.168.10.100, um IP onde não há servidor', 'O F1 estava sem servidor DNS', 'O roteador bloqueava o DNS'], certa: 0,
+            explicacao: 'Nome resolvido não é nome certo. O DNS respondeu (então o caminho até ele está bom), mas com o IP errado. Confira sempre: o IP que o nslookup devolveu é o IP real do aparelho? Diferente do chamado do Projeto 6, em que o PC apontava para um DNS inexistente e o nome nem resolvia.' }
+    },
+    {
+        id: 'p8-chamado-relay', grupo: 'Projeto 8 · Diagnóstico do caminho', titulo: 'Chamado: o notebook novo da Filial fica com 169.254', tipo: 'chamado',
+        historia: 'A Filial ganhou o Note-Filial, em DHCP. Ele sempre fica com 169.254.x.x. O servidor DHCP fica na Matriz (192.168.10.10) e os PCs da Matriz pegam IP normalmente.',
+        inicio: () => redeDiagnostico({ notebook: true, helper: false, poolFilial: false }),
+        objetivos: [
+            { texto: 'No Note-Filial: ipconfig (e leia o motivo no ipconfig /renew)', ok: ctx => cmdDe(ctx, 'Note-Filial', c => c.cmd === 'ipconfig' || c.cmd === 'dhcp') },
+            { fixo: true, texto: '1º defeito: relay (helper) na porta do R-Filial que fica do lado do notebook', ok: ctx => { const ro = ap(ctx.rede, 'R-Filial'); const p = ro && portaDoLado(ctx.rede, ro, 'SW-Filial'); return marcar(ctx, 'helper', !!p && p.helper === '192.168.10.10'); } },
+            { fixo: true, texto: 'Teste de novo: ipconfig /renew no Note-Filial (o motivo mudou?)', ok: ctx => cmdDe(ctx, 'Note-Filial', c => c.cmd === 'dhcp', depois(ctx, 'helper')) },
+            { texto: 'Note-Filial com IP da Filial (192.168.30.x) e alcançando o Servidor', ok: ({ rede }) => { const nb = ap(rede, 'Note-Filial'); return !!nb && /^192\.168\.30\./.test(ipDe(nb)) && conversa(rede, 'Note-Filial', 'Servidor'); } }
+        ],
+        dicas: ['O Discover é broadcast, e broadcast não atravessa roteador. Quem leva o pedido até a Matriz?', 'No R-Filial, porta Gi0/0 (a da Filial): relay DHCP = 192.168.10.10. No Cisco: interface g0/0 → ip helper-address 192.168.10.10.', 'Se o pedido já chega e mesmo assim falha, olhe os pools do Servidor: existe faixa para 192.168.30.0? Crie 192.168.30.100 a 192.168.30.150, máscara /24, gateway 192.168.30.1, DNS 192.168.10.10.'],
+        pergunta: { texto: 'O que o relay DHCP precisa para funcionar?', opcoes: ['Dos dois lados: o roteador da Filial repassando o pedido (helper) e o servidor com um pool para a rede da Filial', 'Só do helper-address no roteador da Matriz', 'Só de um pool maior na Matriz'], certa: 0,
+            explicacao: 'O helper fica na porta onde o cliente está (a Gi0/0 do R-Filial) e transforma o broadcast em unicast até o servidor. O servidor escolhe o pool pela rede da porta que repassou (o giaddr, 192.168.30.1). Sem pool para 192.168.30.0, ele não tem o que oferecer. Sem resposta, o Windows se dá um 169.254 (APIPA).' }
+    },
+    {
+        id: 'p8-prova-fogo', grupo: 'Projeto 8 · Diagnóstico do caminho', titulo: 'Prova de fogo: a Filial não acessa o servidor', tipo: 'chamado',
+        historia: 'Segunda-feira, nada funciona direito na Filial. Há TRÊS defeitos, de tipos que você já consertou. Sem pista de onde estão: use o método (cabo → ipconfig → gateway → tracert → rotas → nome). Para cada defeito, anote 3 linhas: o que viu, a causa e o conserto. Leve o relatório à Sala de Aula. Cada dica aberta conta como um ponto de revisão.',
+        inicio: () => redeDiagnostico({}, (r, n) => { M.porta(n('SW-Filial'), 'Fa0/2').ligada = false; n('F1').gateway = '192.168.30.10'; n('R-Matriz').rotas = []; }),
+        objetivos: [
+            { texto: 'Use o tracert num PC da Filial', ok: ctx => cmdDe(ctx, 'F1', c => c.cmd === 'tracert') || cmdDe(ctx, 'F2', c => c.cmd === 'tracert') },
+            { texto: 'Olhe a tabela de rotas de um roteador (show ip route)', ok: ctx => cmdDe(ctx, 'R-Matriz', c => c.cmd === 'show') || cmdDe(ctx, 'R-Filial', c => c.cmd === 'show') },
+            { texto: 'F1 alcança o Servidor', ok: ({ rede }) => conversa(rede, 'F1', 'Servidor') },
+            { texto: 'F2 alcança o Servidor', ok: ({ rede }) => conversa(rede, 'F2', 'Servidor') },
+            { texto: 'Todos conversam com todos', ok: ({ rede }) => todosConversam(rede) }
+        ],
+        dicas: ['Passo 1: olhe todas as luzes dos cabos da Filial.', 'Passo 2: compare o ipconfig do F1 com o do F2.', 'Passo 4 e 5: se o tracert passa pelos dois roteadores e a resposta não volta, olhe as rotas do roteador do outro lado.'],
+        pergunta: { texto: 'Por que seguir a ordem (de baixo para cima) acha os defeitos mais rápido?', opcoes: ['Porque cada camada depende da de baixo: sem enlace não adianta olhar IP, e sem gateway não adianta olhar rota', 'Porque a ordem não importa, é só costume', 'Porque o roteador só aceita comandos nessa ordem'], certa: 0,
+            explicacao: 'Diagnóstico por camadas: físico (luz), enlace e IP local (ipconfig), primeiro salto (gateway), caminho (tracert e rotas, ida E volta) e, por fim, aplicação (DNS). Os defeitos daqui: porta Fa0/2 do SW-Filial desligada (F2 ilhado), gateway do F1 apontando para 192.168.30.10 (não existe) e o R-Matriz sem a rota de volta para 192.168.30.0.' }
+    },
+    {
+        id: 'p8-por-dentro', grupo: 'Projeto 8 · Diagnóstico do caminho', titulo: 'Ver por dentro: o caminho completo por nome', tipo: 'simulacao',
+        historia: 'Agora com tudo certo, acompanhe o F1 acessando www.matriz.local. Primeiro o nome vira IP (DNS); depois o ping atravessa os dois roteadores. Repare no que muda e no que não muda a cada trecho.',
+        inicio: () => redeDiagnostico(),
+        objetivos: [
+            { texto: 'Troque o modo para Simulação', ok: ({ sim }) => sim.modo === 'simulacao' },
+            { texto: 'No F1: ping www.matriz.local', ok: ctx => cmdDe(ctx, 'F1', c => c.cmd === 'ping' && c.nome === 'www.matriz.local') },
+            { texto: 'Veja a consulta DNS chegar ao Servidor (ela também atravessa os roteadores)', ok: ({ sim }) => sim.vistos.some(e => e.tipo === 'DNS' && e.para === 'Servidor') },
+            { texto: 'Veja o ICMP chegar ao Servidor com TTL 126 (saiu com 128 e passou por 2 roteadores)', ok: ({ sim }) => sim.vistos.some(e => e.tipo === 'ICMP' && e.para === 'Servidor' && e.ttl === 126) }
+        ],
+        dicas: ['Use "Próximo ▶". Os primeiros pacotes são do DNS: o PC ainda não sabe o IP do nome.', 'Compare dois trechos (F1→R-Filial e R-Matriz→Servidor): os MACs são outros, mas origem e destino IP continuam 192.168.30.11 → 192.168.10.10.'],
+        pergunta: { texto: 'Do F1 até o Servidor, o que muda a cada trecho?', opcoes: ['Os MACs (cada trecho tem os seus) e o TTL (cai 1 por roteador); os IPs de origem e destino não mudam', 'Os IPs mudam a cada roteador e os MACs não', 'Nada muda: é o mesmo quadro do começo ao fim'], certa: 0,
+            explicacao: 'Camada 2 é local: a cada trecho o roteador monta um quadro novo, com MAC de origem e destino daquele cabo. Camada 3 é fim a fim: o IP de origem e o de destino ficam iguais (sem NAT no caminho). O TTL cai 1 em cada roteador: 128 → 127 → 126. E o DNS usa a mesma estrada que o ping.' }
     }
 ];
 

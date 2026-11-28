@@ -79,13 +79,25 @@ export function interfaces(a) {
     const lista = [];
     for (const p of a.portas) {
         lista.push(p);
-        for (const s of (p.subs || [])) { s.fisica = p.nome; s.mac = p.mac; s.ligada = p.ligada; lista.push(s); }
+        for (const s of (p.subs || [])) { s.fisica = p.nome; s.mac = p.mac; s.ligada = p.ligada; s.semLinha = p.semLinha; lista.push(s); }
     }
     return lista;
 }
 // IP de rede ou de broadcast não serve para aparelho (o Windows nem aceita): a porta fica como se não tivesse IP.
 function ipDeHost(p) { if (!p.ip || ipParaNumero(p.ip) === null) return false; if (p.prefixo >= 31) return true; const c = calcular(p.ip, p.prefixo); return !c.erro && !c.eRede && !c.eBroadcast; }
-function interfacesIp(a) { return interfaces(a).filter(p => ipDeHost(p) && (p.fisica ? p.ligada : true)); }
+function interfacesIp(a) { return interfaces(a).filter(p => ipDeHost(p) && (p.fisica ? p.ligada : true) && !(TIPOS[a.tipo].roteia && (p.semLinha || !p.ligada))); }
+// Estado da porta como o Cisco mostra (Status / Protocol): sem cabo, ou com a outra ponta desligada, a linha cai
+// (down/down) e a rota "C" dessa rede some da tabela. 'admin' = a própria porta em shutdown.
+export function estadoPorta(rede, a, p) {
+    if (!p.ligada) return 'admin';
+    const c = caboDa(rede, a.id, p.nome); if (!c) return 'down';
+    const ponta = c.a.id === a.id ? c.b : c.a; const outro = aparelho(rede, ponta.id); const po = outro && porta(outro, ponta.porta);
+    return po && po.ligada ? 'up' : 'down';
+}
+// Marca nas portas dos roteadores se a linha caiu (chamado no início de cada ping, tracert, DHCP e DNS).
+export function atualizarLinhas(rede) {
+    for (const a of rede.aparelhos) if (TIPOS[a.tipo].roteia) for (const p of a.portas) { if (estadoPorta(rede, a, p) === 'down') p.semLinha = true; else delete p.semLinha; }
+}
 function ifaceLocal(a, ip) {
     return interfacesIp(a).find(p => eLocal({ ip: p.ip, prefixo: p.prefixo }, ip)) || null;
 }
@@ -308,6 +320,7 @@ function apipa(p) {
     return `169.254.${(h >> 8) % 254 + 1}.${(h & 255) % 254 + 1}`;
 }
 export function obterIp(rede, est, hostId) {
+    atualizarLinhas(rede);
     const host = aparelho(rede, hostId); const p = host.portas[0];
     const ev = [], limite = { n: 0 }, avisos = new Set();
     p.ip = ''; host.gateway = '';
@@ -339,6 +352,7 @@ export function concessoes(rede, servidorId) {
 // ---------- DNS (fase 3) ----------
 // Servidor com a.servicoDns = { ativo, registros: { 'www.exemplo.com': '8.8.8.8' } }. Host usa a.dns (configurado ou vindo do DHCP).
 export function resolverNome(rede, est, origemId, nome) {
+    atualizarLinhas(rede);
     const a = aparelho(rede, origemId); const ev = [], limite = { n: 0 }, avisos = new Set();
     const n = String(nome || '').toLowerCase().replace(/\.$/, '');
     if (!a.dns) return { ok: false, motivo: 'sem-dns', explicacao: 'o aparelho não tem servidor DNS configurado', eventos: ev };
@@ -369,6 +383,7 @@ export function traducoesNat(est, rede, id) {
 
 // ---------- comandos do terminal ----------
 export function ping(rede, est, origemId, destinoIp, vezes = 4) {
+    atualizarLinhas(rede);
     const a = aparelho(rede, origemId);
     const linhas = [`Pinging ${destinoIp} with 32 bytes of data:`, ''];
     const tentativas = [];
@@ -460,17 +475,37 @@ export function vlanBrief(rede, id) {
 }
 
 export function tracert(rede, est, origemId, destinoIp) {
+    atualizarLinhas(rede);
     const a = aparelho(rede, origemId);
     const ev = [], limite = { n: 0 }, avisos = new Set();
     const pa = interfacesIp(a)[0];
     const r = enviarIp(rede, est, a, destinoIp, { tipo: 'ICMP', echo: 'pedido', origemIp: pa ? pa.ip : '', ttl: 30 }, ev, limite, avisos);
+    // Cada salto responde à origem (ICMP time exceeded). Se essa resposta não acha o caminho de volta, o salto aparece como * no PC.
+    // Depois de um roteador com NAT, o próprio NAT devolve as respostas: não dá para testar a volta daqui.
+    let atrasNat = false;
+    const volta = (de, i) => {
+        if (atrasNat || !pa) return { ok: true };
+        const res = enviarIp(rede, novoEstado(), de, pa.ip, { tipo: 'ICMP', echo: 'resposta', origemIp: '', ttl: 255 }, [], { n: 0 }, new Set());
+        if (de.nat) atrasNat = true;
+        return res;
+    };
     const linhas = [`Tracing route to ${destinoIp} over a maximum of 30 hops:`, ''];
-    let n = 0;
+    let n = 0, quebra = null;
     for (const s of r.saltos) {
         n++;
-        linhas.push(`  ${n}   <1 ms   <1 ms   <1 ms   ${s.ip}`);
+        const v = volta(s.aparelho);
+        if (v.ok) linhas.push(`  ${n}   <1 ms   <1 ms   <1 ms   ${s.ip}`);
+        else { linhas.push(`  ${n}     *        *        *     Request timed out.`); if (!quebra) quebra = { n, v }; }
     }
-    if (r.ok) linhas.push(`  ${n + 1}   <1 ms   <1 ms   <1 ms   ${destinoIp}`, '', 'Trace complete.');
+    if (r.ok) {
+        const v = volta(r.chegouEm);
+        if (v.ok && !quebra) linhas.push(`  ${n + 1}   <1 ms   <1 ms   <1 ms   ${destinoIp}`, '', 'Trace complete.');
+        else {
+            if (!quebra) quebra = { n: n + 1, v };
+            linhas.push(`  ${n + 1}     *        *        *     Request timed out.`, '', `Parou: a partir do salto ${quebra.n}, as respostas não voltam (${quebra.v.em ? quebra.v.em.nome + ': ' : ''}${MOTIVO[quebra.v.motivo] || quebra.v.motivo}). O pedido vai; a volta é que falha.`);
+        }
+    }
+    else if (r.motivo === 'sem-rota' && r.em && TIPOS[r.em.tipo].roteia && r.saltos.length && !quebra) linhas.push(`  ${n + 1}   ${r.saltos[n - 1].ip}  reports: Destination host unreachable.`, '', 'Trace complete.', `Parou: no ${r.em.nome}, ${MOTIVO[r.motivo]}.`);
     else linhas.push(`  ${n + 1}     *        *        *     Request timed out.`, '', `Parou: ${MOTIVO[r.motivo] || r.motivo}.`);
     return { linhas, eventos: ev };
 }
