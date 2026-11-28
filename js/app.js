@@ -2645,12 +2645,15 @@ async function guardarPerfilDoUsuario(perfil) {
 }
 
 // Na abertura: o perfil mais novo vence (nuvem ou aparelho). Sem rede, fica o do aparelho.
+// Leituras de perfil e fila do dia já iniciadas na abertura (só a 1ª sincronização usa)
+let leiturasCedo = null;
 async function sincronizarPerfil(semNuvem = abertoSemRede) {
     try {
         carregarPerfil(usuarioAtual.id);
         if (semNuvem) return; // sem rede: fica o perfil do aparelho
         const local = obterPerfilAtivo();
-        const nuvem = await lerPerfilNuvem();
+        const nuvem = await (leiturasCedo && leiturasCedo.perfil ? leiturasCedo.perfil : lerPerfilNuvem());
+        if (leiturasCedo) leiturasCedo.perfil = null; // vale só para a abertura
         if (nuvem && (!local || nuvem.atualizadoEm > (local.atualizadoEm || 0))) {
             salvarPerfil(usuarioAtual.id, nuvem.perfil, nuvem.atualizadoEm);
         } else if (local && (!nuvem || (local.atualizadoEm || 0) > nuvem.atualizadoEm)) {
@@ -2668,7 +2671,8 @@ async function sincronizarFilaDoDia(semNuvem = abertoSemRede) {
     try {
         const hoje = diaLocal();
         if (semNuvem) { atualizarFilaDoDia(questoes, historico); return; } // sem rede: fila do aparelho
-        let nuvem = await lerFilaDoDiaNuvem(hoje);
+        let nuvem = await (leiturasCedo && leiturasCedo.fila && leiturasCedo.dia === hoje ? leiturasCedo.fila : lerFilaDoDiaNuvem(hoje));
+        if (leiturasCedo) leiturasCedo.fila = null; // vale só para a abertura
         if (!nuvem) {
             atualizarFilaDoDia(questoes, historico);
             const local = filaGuardadaHoje(hoje);
@@ -2869,6 +2873,15 @@ async function iniciarApp() {
     // A sessão começa a ser lida junto com o teste, para a abertura normal não ficar mais lenta.
     const sessaoChegando = navigator.onLine ? supabaseClient.auth.getSession() : null;
     if (sessaoChegando) sessaoChegando.catch(() => {}); // se o teste falhar, esta resposta é ignorada
+    // Abertura mais rápida (28/11/2026): com login guardado e rede, as questões, o perfil e a fila do
+    // dia já começam a chegar junto com o teste de rede (antes esperavam o teste e depois uma à outra).
+    // Se a nuvem não responder, estas respostas são simplesmente ignoradas.
+    const cedo = (navigator.onLine && salvo) ? {
+        questoes: buscarQuestoes(),
+        perfil: lerPerfilNuvem().catch(() => null),
+        fila: lerFilaDoDiaNuvem(diaLocal()).catch(() => null),
+        dia: diaLocal()
+    } : null;
     const temNuvem = (navigator.onLine && salvo) ? await nuvemResponde() : true;
     if ((!navigator.onLine || !temNuvem) && salvo) {
         usuarioAtual = salvo;
@@ -2899,7 +2912,9 @@ async function iniciarApp() {
 
     // 2. As questões começam a chegar já; enquanto isso, reenvia respostas pendentes
     //    (sem internet) e lê o histórico. Antes era tudo em fila, um depois do outro.
-    const questoesChegando = (usuarioAtual && !abertoSemRede) ? buscarQuestoes() : null;
+    const usarCedo = cedo && usuarioAtual && !abertoSemRede && usuarioAtual.id === salvo.id;
+    leiturasCedo = usarCedo ? { perfil: cedo.perfil, fila: cedo.fila, dia: cedo.dia } : null;
+    const questoesChegando = (usuarioAtual && !abertoSemRede) ? (usarCedo ? cedo.questoes : buscarQuestoes()) : null;
     if (usuarioAtual) container.innerHTML = '<p class="aviso-vazio">Carregando questões...</p>';
     if (!abertoSemRede) await enviarFilaPendente();
 

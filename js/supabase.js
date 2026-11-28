@@ -888,13 +888,35 @@ export async function corrigirResposta(questao, respostaEscolhida) {
  */
 // Lança o erro em caso de falha: quem chama (app.js) mostra o aviso com "Tentar de novo".
 // (Antes devolvia [] e o app não tinha como diferenciar "banco vazio" de "sem conexão".)
+// Abertura mais rápida (28/11/2026): as páginas saem todas juntas, em vez de uma depois da outra.
+// Quantas pedir de uma vez vem do total da última abertura (guardado no aparelho); a 1ª página traz
+// o total atual (count), e, se o banco cresceu, as páginas que faltarem saem juntas logo depois.
+const CHAVE_TOTAL_QUESTOES = 'appEstudos_TotalQuestoes';
 export async function carregarTodasQuestoes() {
-    const data = await buscarTodasAsPaginas(() => supabaseClient
-        .from('questoes')
-        .select('*')
-        .order('id', { ascending: true }));
-
-    return data.map((q, idx) => normalizarQuestao(q, idx));
+    const consulta = (contar) => supabaseClient.from('questoes').select('*', contar ? { count: 'exact' } : undefined).order('id', { ascending: true });
+    const pagina = (n, contar = false) => consulta(contar).range(n * TAMANHO_PAGINA, (n + 1) * TAMANHO_PAGINA - 1);
+    let totalAnterior = 0;
+    try { totalAnterior = Number(localStorage.getItem(CHAVE_TOTAL_QUESTOES)) || 0; } catch (e) { /* sem localStorage */ }
+    const paginasPrevistas = Math.max(1, Math.ceil(totalAnterior / TAMANHO_PAGINA));
+    const respostas = await Promise.all(Array.from({ length: paginasPrevistas }, (_, n) => pagina(n, n === 0)));
+    respostas.forEach(r => { if (r.error) throw r.error; });
+    const total = Number.isFinite(respostas[0].count) ? respostas[0].count : null;
+    const paginasTotais = total === null ? null : Math.ceil(total / TAMANHO_PAGINA);
+    let linhas = respostas.flatMap(r => r.data || []);
+    if (paginasTotais !== null && paginasTotais > paginasPrevistas) {
+        const extras = await Promise.all(Array.from({ length: paginasTotais - paginasPrevistas }, (_, k) => pagina(paginasPrevistas + k)));
+        extras.forEach(r => { if (r.error) throw r.error; });
+        linhas = linhas.concat(extras.flatMap(r => r.data || []));
+    } else if (paginasTotais === null && (respostas[respostas.length - 1].data || []).length === TAMANHO_PAGINA) {
+        // Sem total (count indisponível): continua de página em página, como antes
+        for (let n = paginasPrevistas; ; n++) {
+            const r = await pagina(n); if (r.error) throw r.error;
+            linhas = linhas.concat(r.data || []);
+            if ((r.data || []).length < TAMANHO_PAGINA) break;
+        }
+    }
+    try { localStorage.setItem(CHAVE_TOTAL_QUESTOES, String(total ?? linhas.length)); } catch (e) { /* segue */ }
+    return linhas.map((q, idx) => normalizarQuestao(q, idx));
 }
 
 // ---------- Reportar problema numa questão (U5) ----------
