@@ -35,7 +35,7 @@ import { situacaoDaSubida } from './nivel-praticar.js';
 import { abrirSimulado, abrirResultado, lerSimuladosLocais, guardarSimuladoLocal, mesclarSimulados, novoId } from './simulado-tela.js';
 import { lerReceita, casarReceita, catalogoDe, montarPelaReceita } from './receita.js';
 import { abrirBlocoDoDia } from './bloco-tela.js';
-import { lerBloco, gravarBloco, limparBloco, suspenderBloco, marcarPasso, retestesDoDia, totalRetestesVencidos, lerRetestesLocal, gravarRetestesLocal, mesclarRetestes, usarUsuarioRetestes } from './bloco.js';
+import { lerBloco, gravarBloco, limparBloco, suspenderBloco, marcarPasso, retestesDoDia, totalRetestesVencidos, lerRetestesLocal, gravarRetestesLocal, mesclarRetestes, usarUsuarioRetestes, diaDeHoje, formatarDiaBR } from './bloco.js';
 // ==================== FIM ====================
 
 // ---------- 1.2 Supabase (banco e cliente) ----------
@@ -1500,7 +1500,7 @@ if (btnModoRevisao) {
             const fora = Math.max(0, (fila.venciam || 0) - fila.total);
             let msg;
             if (fila.total > 0) {
-                msg = `Revisão de hoje concluída: ${fila.feitas} questão(ões).${fora ? ` Outras ${fora} esperam no Caderno de erros.` : ''}`;
+                msg = `Revisão de hoje concluída: ${fila.feitas} questão(ões).${fora ? ` Outras ${fora} vencidas ficam para os próximos dias (teto de ${TETO_DIARIO} por dia).` : ''}`;
             } else {
                 // Mostra quando é a próxima, para não parecer que a revisão sumiu
                 const futuras = Object.values(historico).map(h => h && h.revisaoEm).filter(d => d && d > hoje).sort();
@@ -1518,7 +1518,7 @@ if (btnModoRevisao) {
         if (foco) entrarFoco(paraHoje, { silencioso: true });
         else renderizarQuestoes(container, paraHoje, historico, "", { restaurarRespostas: false });
         const fora = Math.max(0, (fila.venciam || 0) - fila.total);
-        showToast(`${paraHoje.length} para revisar hoje${fora ? ` (outras ${fora} no Caderno de erros)` : ''}. Responda sem olhar o gabarito.`, "info");
+        showToast(`${paraHoje.length} para revisar hoje${fora ? ` (outras ${fora} ficam para os próximos dias)` : ''}. Responda sem olhar o gabarito.`, "info");
     });
 }
 
@@ -2236,23 +2236,30 @@ if (btnMeuDia && modalMeuDia) {
         usarUsuarioRetestes(usuarioAtual.id);
         if (!retestes.length) retestes = lerRetestesLocal();
         const b = lerBloco();
-        const nFila = questoes.filter(q => venceHoje(historico[String(q.id)])).length;
+        // C1 (auditoria 22/11): o número de hoje é o da fila (teto diário), o mesmo do Início e do Bloco.
+        // As vencidas que não couberam aparecem à parte, como o que entra nos próximos dias.
+        atualizarFilaDoDia(questoes, historico);
+        const nFila = filaDeHoje().restantes.length;
+        const nVencidas = questoes.filter(q => venceHoje(historico[String(q.id)])).length;
+        const atrasadas = Math.max(0, nVencidas - nFila);
         const nRet = totalRetestesVencidos(retestes);
         const pendentes = [nFila ? `${nFila} ${nFila === 1 ? 'questão' : 'questões'}` : '', nRet ? `${nRet} ${nRet === 1 ? 'reteste' : 'retestes'}` : ''].filter(Boolean).join(' · ');
+        const blocoAntigo = b && b.dia && b.dia !== diaDeHoje();
         const revisaoPrimeiro = Boolean(nFila || nRet);
         const el = document.createElement('section');
         el.className = 'md-bloco';
         el.innerHTML = `
             <p class="md-bloco-rotulo">Primeiro passo</p>
             <p class="md-bloco-titulo">Revisar hoje</p>
-            <p class="md-bloco-sub">${pendentes ? esc(pendentes) + ' pendentes' : 'Nada pendente hoje'}</p>
+            <p class="md-bloco-sub">${pendentes ? esc(pendentes) + ' para hoje' : 'Nada pendente hoje'}</p>
+            ${atrasadas ? `<p class="md-bloco-sub">+${atrasadas} ${atrasadas === 1 ? 'atrasada entra' : 'atrasadas entram'} nos próximos dias (até ${TETO_DIARIO} por dia).</p>` : ''}
             <div class="md-bloco-acoes">
                 <button type="button" class="${revisaoPrimeiro ? 'btn-primary' : 'btn-secondary'}" data-md="revisar"${nFila ? '' : ' disabled'}>Iniciar revisão</button>
                 ${nRet ? '<button type="button" class="btn-secondary" data-md="retestes">Ver retestes</button>' : ''}
             </div>
-            <p class="md-bloco-rotulo">Bloco do dia</p>
+            <p class="md-bloco-rotulo">${blocoAntigo ? `Bloco escolhido em ${esc(formatarDiaBR(b.dia))}` : 'Bloco do dia'}</p>
             <p class="md-bloco-titulo">${b ? esc(b.assunto) : 'Nenhum bloco escolhido'}</p>
-            <p class="md-bloco-sub">${b ? (b.suspenso ? 'Suspenso: você está vendo todos os assuntos' : esc(b.materia)) : 'Escolha o assunto de hoje, ou fique só na revisão.'}</p>
+            <p class="md-bloco-sub">${b ? (b.suspenso ? 'Suspenso: você está vendo todos os assuntos' : esc(b.materia) + (blocoAntigo ? ' · continue nele ou troque' : '')) : 'Escolha o assunto de hoje, ou fique só na revisão.'}</p>
             <div class="md-bloco-acoes">
                 <button type="button" class="${revisaoPrimeiro ? 'btn-secondary' : 'btn-primary'}" data-md="bloco">${b ? 'Continuar bloco' : 'Escolher bloco'}</button>
                 ${b ? '<button type="button" class="btn-secondary" data-md="bloco">Alterar</button>' : ''}

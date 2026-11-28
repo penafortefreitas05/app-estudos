@@ -12,6 +12,7 @@
 import { esc } from './ui.js';
 import { icone } from './icones.js';
 import { montarPlano, TIPOS_DIA } from './plano.js';
+import { lerBloco, diaDeHoje, formatarDiaBR } from './bloco.js';
 import { ordenarAssuntos } from './ordem-assuntos.js';
 import { carregarVideos, videosDoAssunto, abrirVideo, videoVisto } from './video-aprenda.js';
 import { montarTrilha, resumoTrilha, indiceParaRetomar, abrirFeed } from './feed-videos.js';
@@ -170,14 +171,17 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
     function desenharTopo(aprendidos) {
         const feitos = lista.filter(a => estadoDe(a, aprendidos) === 'feitos').length;
         q('.at-sub').textContent = `${feitos} de ${lista.length} assuntos aprendidos · ${lista.reduce((n, a) => n + a.cartoes.length, 0)} cartões`;
-        const c = escolherContinuar(grupos, lerUltimo(), aprendidos);
+        // C2: com Bloco do dia ativo (e com cartões), o destaque do topo é o assunto do bloco
+        const bl = lerBloco();
+        const doBloco = bl && !bl.suspenso ? lista.find(x => x.materia === bl.materia && x.assunto === bl.assunto) : null;
+        const c = doBloco ? { materia: doBloco.materia, assunto: doBloco.assunto, tipo: 'bloco' } : escolherContinuar(grupos, lerUltimo(), aprendidos);
         const area = q('.at-continuar-area');
         if (!c) {
             area.innerHTML = '<p class="at-tudo">Você marcou todos os assuntos como aprendidos. Abra qualquer um para ler de novo.</p>';
             return;
         }
         const a = lista.find(x => x.materia === c.materia && x.assunto === c.assunto);
-        const rotulo = c.tipo === 'continuar' ? 'Retomar leitura · de onde parei' : (c.tipo === 'proximo' ? 'Próximo assunto' : 'Começar por aqui');
+        const rotulo = c.tipo === 'bloco' ? 'Bloco do dia' : c.tipo === 'continuar' ? 'Retomar leitura · de onde parei' : (c.tipo === 'proximo' ? 'Próximo assunto' : 'Começar por aqui');
         area.innerHTML = `
             <button type="button" class="at-continuar" data-acao="continuar" data-materia="${esc(c.materia)}" data-assunto="${esc(c.assunto)}">
                 <span class="at-continuar-rotulo">${rotulo}</span>
@@ -218,8 +222,19 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
                 <p class="at-plano-texto">Faça um simulado e veja o resultado por matéria. Os erros vão para o Caderno e orientam a próxima semana.</p>
                 <div class="at-plano-acoes"><button type="button" class="at-plano-btn" data-acao="ir-simulado">Fazer simulado</button></div>`;
         } else if (hoje) {
-            topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Estudar pelo plano · hoje${tag(hoje)}, ${esc(hoje.nome.toLowerCase())}</p>${blocosHtml(hoje)}
+            // C2 (auditoria 22/11; decisão de 21/11): com Bloco do dia ativo, quem manda é o bloco.
+            // O plano da semana vira referência, para não haver dois assuntos "de hoje".
+            const bloco = lerBloco();
+            if (bloco && !bloco.suspenso) {
+                const antigo = bloco.dia && bloco.dia !== diaDeHoje();
+                topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}${antigo ? `Bloco escolhido em ${esc(formatarDiaBR(bloco.dia))}` : 'Hoje: o assunto do Bloco do dia'}</p>
+                    <div class="at-plano-bloco"><p class="at-plano-materia">${esc(bloco.materia)}</p>
+                    <button type="button" class="at-plano-assunto" data-acao="assunto" data-materia="${esc(bloco.materia)}" data-assunto="${esc(bloco.assunto)}"><span aria-hidden="true">○</span> ${esc(bloco.assunto)}</button></div>
+                    <p class="at-plano-texto">${antigo ? 'Continue nele ou troque o bloco no Meu dia. ' : ''}O plano da semana fica como referência em "Ver a semana".</p>`;
+            } else {
+                topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Estudar pelo plano · hoje${tag(hoje)}, ${esc(hoje.nome.toLowerCase())}</p>${blocosHtml(hoje)}
                 <p class="at-plano-q">${icone("alvo", "ic-azul")}<b>${hoje.questoes} questões</b> <span>(a revisão do dia entra nessa conta)</span></p>`;
+            }
         } else {
             const prox = plano.proximo || plano.dias[0];
             topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Hoje é dia de descanso</p>
