@@ -56,6 +56,7 @@
     function etapa(nome, extra) {
         atual.etapa = String(nome);
         atual.ms = Date.now() - inicio;
+        atual.t = atual.t || {}; atual.t[atual.etapa] = atual.ms; // tempo (ms) em que cada etapa terminou
         if (extra && extra.modo) atual.modo = String(extra.modo);
         if (extra && Number.isFinite(extra.questoes)) atual.questoes = extra.questoes;
         gravar();
@@ -115,6 +116,7 @@
                 ' | etapa ' + (r.etapa || '?') + (r.modo ? ' (' + r.modo + ')' : '') +
                 (Number.isFinite(r.ms) ? ' em ' + (r.ms / 1000).toFixed(1) + ' s' : '') +
                 (Number.isFinite(r.questoes) ? ' | ' + r.questoes + ' questões' : '') +
+                (r.t ? ' | ' + Object.keys(r.t).map(function (k) { return k + ' ' + (r.t[k] / 1000).toFixed(1); }).join(', ') : '') +
                 (r.erro ? ' | ERRO: ' + r.erro : '');
         });
         return 'FocoPro: registro de aberturas (' + linhas.length + ')\n' +
