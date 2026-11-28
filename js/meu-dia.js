@@ -63,7 +63,7 @@ export function renderizarMeuDia(raiz, dias, { vencidas = 0 } = {}) {
     const hoje = dias[dias.length - 1];
     const meta = metaDeNovas(vencidas);
     const feitas = hoje.nova.n;
-    const linhaMeta = `<p class="dia-meta">Meta de questões novas hoje: <strong>${Math.min(feitas, meta)} de ${meta}</strong>${feitas >= meta ? ' · meta cumprida' : ''}${meta < META_NOVAS ? ` (fila de revisão acima de ${LIMITE_FILA_CHEIA}: meta menor até ela baixar)` : ''}</p>`;
+    const linhaMeta = `<p class="dia-meta">Meta de questões novas hoje: <strong>${Math.min(feitas, meta)} de ${meta}</strong>${feitas >= meta ? ' · meta cumprida' : ''}${meta < META_NOVAS ? ` (${vencidas} revisões vencidas no total, acima de ${LIMITE_FILA_CHEIA}: meta menor até baixar)` : ''}</p>`;
     const total = { n: hoje.nova.n + hoje.revisao.n, ac: hoje.nova.ac + hoje.revisao.ac };
     let html = `<div class="dia-hoje">
         ${linhaGrupo(`${icone('repetir', 'ic-azul')}Revisão`, hoje.revisao)}
