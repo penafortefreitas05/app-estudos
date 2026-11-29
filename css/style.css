@@ -3208,3 +3208,16 @@ body.modo-bancada { overflow: hidden; }
 .so-dl-cond li b { color: #e2e8f0; }
 .so-passos li.recusado b { color: #f87171; }
 @media (max-width: 899px) { .so-dl-grade { grid-template-columns: 1fr; } }
+/* Laboratório de Banco de Dados (js/lab/bd.js, 29/11) */
+.bd-editor { width: 100%; box-sizing: border-box; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; background: #0b1222; color: #e2e8f0; border: 1px solid #334155; border-radius: 8px; padding: 10px; resize: vertical; }
+.bd-editor:focus { outline: 2px solid #3b82f6; }
+.bd-ctrl { margin: 8px 0 10px; align-items: center; }
+.bancada .bd-ctrl button:disabled { opacity: .45; cursor: not-allowed; }
+.bd-tab td { font-family: ui-monospace, monospace; }
+.bd-nulo { color: #f59e0b; font-style: italic; }
+.bd-ok { color: #4ade80; }
+.bd-erro { color: #fca5a5; background: #450a0a; border: 1px solid #ef444466; border-radius: 8px; padding: 8px 10px; }
+.bd-titulo { margin: 14px 0 4px; color: #93c5fd; }
+.bd-lista { max-height: 160px; }
+.bd-lista code { font-size: 11px; color: #cbd5e1; word-break: break-all; }
+.bd .so-painel > button { text-align: left; }

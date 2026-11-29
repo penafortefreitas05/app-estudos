@@ -6,6 +6,7 @@
 // escolha. Missões em js/lab/so-missoes.js; motor em js/lab/escalonador.js.
 
 import { esc } from '../ui.js';
+import { irPara, BOTOES_LAB } from './navegar.js';
 import { escalonar, ALGORITMOS, fmt } from './escalonador.js';
 import { MISSOES_SO, MISSOES_MEM, MISSOES_DL } from './so-missoes.js';
 import * as DL from './deadlock.js';
@@ -34,7 +35,7 @@ function confere(v, c) {
     return Number.isFinite(a) && Math.abs(a - b) < 0.006;
 }
 
-export function abrirLabSO({ aoIrParaRedes } = {}) {
+export function abrirLabSO() {
     if (document.querySelector('.bancada')) return;
     const salvo = ler(CHAVE_ATUAL, null);
     let procs = salvo && Array.isArray(salvo.procs) && salvo.procs.length ? salvo.procs : clonar(MISSOES_SO[0].inicio().procs);
@@ -66,7 +67,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     el.innerHTML = `
         <header class="bc-topo">
             <div class="bc-titulo"><span class="bc-faixa">Laboratório</span></div>
-            <div class="bc-modo bc-lab-tipo" role="group" aria-label="Qual laboratório"><button type="button" data-acao="redes">📡 Redes</button><button type="button" aria-pressed="true">🧠 Sistemas Operacionais</button></div>
+            ${BOTOES_LAB('so')}
             <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões</button></div>
             <button type="button" class="bc-sair" data-acao="fechar" aria-label="Sair do laboratório">✕</button>
         </header>
@@ -414,6 +415,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         if (b.dataset.alg) { alg = b.dataset.alg; run = null; desenharTudo(); return; }
         if (b.dataset.tirar !== undefined) { procs.splice(Number(b.dataset.tirar), 1); run = null; desenharTudo(); return; }
         if (b.dataset.iniciar !== undefined) { iniciarMissao(TODAS[Number(b.dataset.iniciar)]); return; }
+        if (b.dataset.ir) { const destino = b.dataset.ir; fechar(); irPara(destino); return; }
         if (b.dataset.modulo) { modulo = b.dataset.modulo; desenharTudo(); return; }
         if (b.dataset.dl) { agirDl(b.dataset.dl); return; }
         if (b.dataset.algp) { algPag = b.dataset.algp; runMem = null; desenharTudo(); return; }
@@ -434,7 +436,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         }
         const ac = b.dataset.acao;
         if (ac === 'fechar') return fechar();
-        if (ac === 'redes') { fechar(); if (aoIrParaRedes) aoIrParaRedes(); return; }
+
         if (ac === 'missoes') return listaMissoes();
         if (ac === 'fechar-dialogo') { $('.bc-dialogo').hidden = true; return; }
         if (ac === 'por-proc') { const n = procs.length + 1; let nome = `P${n}`; while (procs.some(p => p.nome === nome)) nome += "'"; procs.push({ nome, cheg: 0, dur: 2, prio: 1 }); run = null; desenharTudo(); return; }

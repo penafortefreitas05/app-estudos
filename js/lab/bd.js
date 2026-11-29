@@ -1,0 +1,245 @@
+// ============================================================
+// js/lab/bd.js - Laboratório de Banco de Dados: consultas SQL com chamados (FocoPro, 29/11/2026)
+// ============================================================
+// Tela cheia irmã das bancadas de Redes e de SO. SQL de verdade (SQLite via sql.js, o mesmo motor do
+// Laboratório SQL das questões). O banco "Empresa" é recriado a cada execução e os comandos que mudam
+// o banco (INSERT, UPDATE, DELETE, BEGIN, COMMIT, ROLLBACK...) ficam num histórico que é refeito antes
+// do próximo comando: assim o aluno trabalha como num banco de verdade e pode recomeçar quando quiser.
+
+import { esc } from '../ui.js';
+import { rodarLab, tabelasLab, traduzirErro } from '../laboratorio-sql.js';
+import { MISSOES_BD } from './bd-missoes.js';
+import { irPara, BOTOES_LAB } from './navegar.js';
+
+const CHAVE_MISSOES = 'focopro_lab_bd_missoes';
+const LIMITE = 60;
+const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? padrao : v; } catch (e) { return padrao; } };
+const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
+const MUDA = /^\s*(insert|update|delete|create|drop|alter|begin|commit|end|rollback|replace|savepoint|release)\b/i;
+
+// Separa comandos por ';' fora de aspas
+function comandos(sql) {
+    const out = []; let atual = '', aspas = null;
+    for (const ch of sql) {
+        if (aspas) { atual += ch; if (ch === aspas) aspas = null; continue; }
+        if (ch === "'" || ch === '"') { aspas = ch; atual += ch; continue; }
+        if (ch === ';') { if (atual.trim()) out.push(atual.trim() + ';'); atual = ''; continue; }
+        atual += ch;
+    }
+    if (atual.trim()) out.push(atual.trim() + ';');
+    return out;
+}
+function numero(v) {
+    let t = String(v || '').trim();
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, '');
+    const n = Number(t.replace(',', '.'));
+    return Number.isFinite(n) ? n : NaN;
+}
+
+export function abrirLabBD() {
+    if (document.querySelector('.bancada')) return;
+    let historico = [];
+    let missao = null; // { def, execs, acoes, feitos, dicas, resposta, aberta, tabelasVistas }
+    let saidaHTML = '', ocupado = false;
+    const execsLivres = [];
+
+    const el = document.createElement('div');
+    el.className = 'bancada so bd';
+    el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Laboratório: banco de dados');
+    el.innerHTML = `
+        <header class="bc-topo">
+            <div class="bc-titulo"><span class="bc-faixa">Laboratório</span></div>
+            ${BOTOES_LAB('bd')}
+            <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões</button></div>
+            <button type="button" class="bc-sair" data-acao="fechar" aria-label="Sair do laboratório">✕</button>
+        </header>
+        <div class="so-corpo">
+            <aside class="so-painel">
+                <p class="bc-rot">Banco: Empresa</p>
+                <p class="bc-nota">departamento (id, nome, cidade) · empregado (id, nome, salario, departamento_id, gerente_id, admissao) · projeto (id, nome, departamento_id) · alocacao (empregado_id, projeto_id, horas)</p>
+                <button type="button" data-acao="tabelas">▦ Ver tabelas</button>
+                <div class="bd-hist"></div>
+                <button type="button" data-acao="recomecar">↺ Recomeçar o banco</button>
+                <p class="bc-nota">SQLite aqui no aparelho. Termine cada comando com ";". Ctrl+Enter executa.</p>
+            </aside>
+            <section class="so-area">
+                <div class="so-palco">
+                    <textarea class="bd-editor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Comandos SQL"></textarea>
+                    <div class="so-ctrl bd-ctrl"><button type="button" class="bc-destaque" data-acao="executar">▶ Executar</button><span class="bc-nota bd-trava" hidden></span></div>
+                    <div class="bd-saida" aria-live="polite"></div>
+                </div>
+                <div class="bc-missao" hidden></div>
+                <div class="bc-dialogo" hidden></div>
+            </section>
+        </div>`;
+    document.body.appendChild(el);
+    document.body.classList.add('modo-bancada');
+    const $ = s => el.querySelector(s);
+    const editor = $('.bd-editor');
+    editor.value = 'SELECT * FROM empregado;';
+    const progresso = () => ler(CHAVE_MISSOES, {});
+    const travado = () => !!(missao && missao.def.travar && missao.def.desafios && !missao.def.desafios.every((_, i) => (missao.acoes.desafios || [])[i]));
+
+    function tabelaHTML(r) {
+        const linhas = r.values.slice(0, LIMITE);
+        return `<div class="so-tab-rolar"><table class="so-tab-res bd-tab"><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+            <tbody>${linhas.map(l => `<tr>${l.map(v => v === null ? '<td class="bd-nulo">NULL</td>' : `<td>${esc(String(typeof v === 'number' ? Math.round(v * 100) / 100 : v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            <p class="bc-nota">${r.values.length} linha(s)${r.values.length > LIMITE ? ` · mostrando ${LIMITE}` : ''}.</p>`;
+    }
+    function desenharLado() {
+        $('.bd-hist').innerHTML = historico.length
+            ? `<p class="bc-rot">Mudanças no banco (refeitas a cada execução)</p><ol class="so-passos bd-lista">${historico.map(c => `<li><code>${esc(c.length > 70 ? c.slice(0, 70) + '…' : c)}</code></li>`).join('')}</ol>`
+            : '<p class="bc-nota">Banco original: nenhuma mudança ainda.</p>';
+        const trava = travado();
+        el.querySelector('[data-acao="executar"]').disabled = trava;
+        $('.bd-trava').hidden = !trava;
+        $('.bd-trava').textContent = trava ? '✎ Faça a previsão no cartão primeiro.' : '';
+    }
+    function desenharSaida() { $('.bd-saida').innerHTML = saidaHTML; }
+
+    async function executarSql() {
+        if (ocupado || travado()) return;
+        const sql = editor.value;
+        if (!sql.trim()) return;
+        ocupado = true;
+        saidaHTML = '<p class="bc-nota">Executando… (na primeira vez o motor SQL demora alguns segundos para carregar)</p>'; desenharSaida();
+        const registro = { sql, results: [], erro: null, estado: [] };
+        try {
+            const r = await rodarLab(historico, sql);
+            registro.results = r.results; registro.estado = r.estado;
+            historico.push(...comandos(sql).filter(c => MUDA.test(c)));
+            const mudou = comandos(sql).some(c => MUDA.test(c));
+            saidaHTML = (r.results.length ? r.results.map(tabelaHTML).join('') : '')
+                + (mudou ? `<p class="bd-ok">✓ Banco alterado. A mudança ficou no histórico à esquerda.${historico.some(c => /^\s*begin\b/i.test(c)) ? ' (Atenção a transações abertas: sem COMMIT, nada está confirmado.)' : ''}</p>` : '')
+                + (!r.results.length && !mudou ? '<p class="bd-ok">✓ Executado, sem linhas de resultado.</p>' : '');
+        } catch (e) {
+            registro.erro = e.message;
+            saidaHTML = `<p class="bd-erro">✕ ${esc(traduzirErro(e.message, sql))}</p>`;
+        }
+        (missao ? missao.execs : execsLivres).push(registro);
+        ocupado = false;
+        desenharSaida(); desenharLado(); desenharMissao();
+    }
+    async function verTabelas() {
+        saidaHTML = '<p class="bc-nota">Carregando as tabelas…</p>'; desenharSaida();
+        try {
+            const ts = await tabelasLab(historico);
+            saidaHTML = ts.map(t => `<p class="bc-rot bd-titulo">${esc(t.titulo)}</p>${tabelaHTML(t)}`).join('');
+            if (missao) missao.tabelasVistas = true;
+        } catch (e) { saidaHTML = `<p class="bd-erro">✕ ${esc(traduzirErro(e.message, ''))}</p>`; }
+        desenharSaida(); desenharMissao();
+    }
+
+    // ---------- missões ----------
+    function ordemOpcoes(d) {
+        let h = 0; for (const ch of d.id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+        const idx = d.pergunta.opcoes.map((_, i) => i);
+        for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
+        return idx;
+    }
+    function avaliar() {
+        const ctx = { tabelasVistas: missao.tabelasVistas, execs: missao.execs, historico, desafios: missao.acoes.desafios || [] };
+        return missao.def.objetivos.map((o, i) => {
+            if (o.fixo && missao.feitos.has(i)) return true;
+            let ok = false; try { ok = !!o.ok(ctx); } catch (e) { ok = false; }
+            if (ok && o.fixo) missao.feitos.add(i);
+            return ok;
+        });
+    }
+    function iniciarMissao(def) {
+        missao = { def, execs: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true, tabelasVistas: false };
+        historico = [...(def.historicoInicial || [])];
+        editor.value = def.inicial || '';
+        saidaHTML = ''; $('.bc-dialogo').hidden = true;
+        desenharSaida(); desenharLado(); desenharMissao();
+    }
+    function painelDesafio(d) {
+        if (!d.desafios) return '';
+        const feitos = missao.acoes.desafios || [];
+        const i = d.desafios.findIndex((_, k) => !feitos[k]);
+        if (i < 0) return `<p class="bc-bom bc-desafio-ok">✓ Previsão certa.</p>${missao.acoes.msg ? `<p class="bc-nota bc-bom">${esc(missao.acoes.msg)}</p>` : ''}`;
+        const ds = d.desafios[i];
+        return `<form class="bc-desafio" data-desafio="${i}"><p class="bc-rot">✎ ${esc(ds.titulo)}</p>
+            <div class="bc-desafio-campos">${ds.campos.map((c, k) => `<label>${esc(c.rotulo)}<input name="c${k}" autocomplete="off" inputmode="decimal" value="${esc((missao.acoes.rascunho || {})[`${i}-${k}`] || '')}"></label>`).join('')}</div>
+            <button>Conferir</button>${missao.acoes.msg ? `<p class="bc-nota ${missao.acoes.msgOk ? 'bc-bom' : 'bc-ruim'}">${esc(missao.acoes.msg)}</p>` : ''}</form>`;
+    }
+    function desenharMissao() {
+        const box = $('.bc-missao');
+        if (!missao) { box.hidden = true; return; }
+        box.hidden = false;
+        const d = missao.def;
+        const res = avaliar();
+        const proximo = res.indexOf(false);
+        const tudo = res.every(Boolean);
+        if (!missao.aberta) { box.innerHTML = `<button type="button" class="bc-missao-mini" data-missao="abrir">🎯 ${res.filter(Boolean).length}/${res.length} · ${esc(d.titulo)}</button>`; return; }
+        const pergunta = tudo ? `<div class="bc-pergunta"><p><b>${esc(d.pergunta.texto)}</b></p>
+            ${ordemOpcoes(d).map(i => `<button type="button" data-resp="${i}" class="${missao.resposta === null ? '' : i === d.pergunta.certa ? 'certa' : i === missao.resposta ? 'errada' : ''}" ${missao.resposta !== null ? 'disabled' : ''}>${esc(d.pergunta.opcoes[i])}</button>`).join('')}
+            ${missao.resposta !== null ? `<p class="bc-nota">${missao.resposta === d.pergunta.certa ? '<b class="bc-bom">Isso.</b> ' : '<b class="bc-ruim">Não foi isso.</b> '}${esc(d.pergunta.explicacao)}</p><p class="bc-bom"><b>Missão concluída ✓</b></p><button type="button" data-acao="missoes">Próxima missão</button>` : ''}</div>` : '';
+        box.innerHTML = `<div class="bc-missao-cab"><p class="bc-rot">🎯 ${esc(d.grupo)}</p><button type="button" data-missao="recolher" aria-label="Recolher a missão">–</button></div>
+            <p class="bc-missao-tit">${esc(d.titulo)}</p><p class="bc-nota">${esc(d.historia)}</p>
+            <ul class="bc-objetivos">${d.objetivos.map((o, i) => `<li class="${res[i] ? 'ok' : ''} ${i === proximo && o.como ? 'agora' : ''}"><span aria-hidden="true">${res[i] ? '✓' : '○'}</span> ${esc(o.texto)}<span class="sr-only">${res[i] ? ' (feito)' : ' (falta)'}</span></li>`).join('')}</ul>
+            ${proximo >= 0 && d.objetivos[proximo].como ? `<p class="bc-agora"><b>Agora:</b> ${esc(d.objetivos[proximo].como)}</p>` : ''}
+            ${painelDesafio(d)}
+            ${d.dicas.slice(0, missao.dicas).map(t => `<p class="bc-dica-m">💡 ${esc(t)}</p>`).join('')}
+            ${!tudo && missao.dicas < d.dicas.length ? `<button type="button" data-missao="dica">💡 Dica ${missao.dicas + 1} de ${d.dicas.length}</button>` : ''}
+            ${pergunta}
+            <button type="button" class="bc-link" data-missao="sair">Sair da missão</button>`;
+    }
+    function listaMissoes() {
+        const feitas = progresso(); let grupo = '';
+        const tipo = m => m.tipo === 'chamado' ? 'Chamado: ache o erro na consulta e conserte' : m.tipo === 'tutorial' ? 'Tutorial: primeiras consultas' : 'Preveja antes de executar';
+        const d = $('.bc-dialogo');
+        d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Banco de Dados</p>
+            ${MISSOES_BD.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
+                return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${feitas[m.id] ? '✓' : '○'}</span><span><b>${esc(m.titulo)}</b><small>${tipo(m)}</small></span></button>`; }).join('')}
+            <p class="bc-nota">Em breve: parte 2 (transações e concorrência, normalização).</p>
+            <button type="button" data-acao="fechar-dialogo">Fechar</button></div>`;
+        d.hidden = false;
+    }
+
+    // ---------- eventos ----------
+    el.addEventListener('submit', (ev) => {
+        const f = ev.target.closest('.bc-desafio'); if (!f || !missao) return;
+        ev.preventDefault();
+        const i = Number(f.dataset.desafio); const ds = missao.def.desafios[i];
+        const ac = missao.acoes; ac.rascunho = ac.rascunho || {};
+        const certos = ds.campos.map((c, k) => { const v = f.elements[`c${k}`].value; ac.rascunho[`${i}-${k}`] = v; return Math.abs(numero(v) - numero(c.certo)) < 0.006; });
+        if (certos.every(Boolean)) { ac.desafios = ac.desafios || []; ac.desafios[i] = true; ac.msg = ds.msg || 'Certo!'; ac.msgOk = true; }
+        else { ac.msg = `Ainda não: ${certos.filter(x => !x).length} de ${certos.length} campo(s) errado(s). Olhe as tabelas e refaça.`; ac.msgOk = false; }
+        desenharLado(); desenharMissao();
+    });
+    el.addEventListener('click', (ev) => {
+        const b = ev.target.closest('button'); if (!b || b.closest('.bc-desafio')) return;
+        if (b.dataset.iniciar !== undefined) { iniciarMissao(MISSOES_BD[Number(b.dataset.iniciar)]); return; }
+        if (b.dataset.ir) { const destino = b.dataset.ir; fechar(); irPara(destino); return; }
+        if (b.closest('.bc-missao') && missao) {
+            const k = b.dataset.missao;
+            if (b.dataset.acao === 'missoes') { listaMissoes(); return; }
+            if (k === 'dica') missao.dicas++;
+            if (k === 'recolher') missao.aberta = false;
+            if (k === 'abrir') missao.aberta = true;
+            if (k === 'sair') { missao = null; desenharLado(); desenharMissao(); return; }
+            if (b.dataset.resp !== undefined && missao.resposta === null) {
+                missao.resposta = Number(b.dataset.resp);
+                const t = progresso(); const acertou = missao.resposta === missao.def.pergunta.certa;
+                t[missao.def.id] = { feita: true, acertou: (t[missao.def.id] && t[missao.def.id].acertou) || acertou, em: new Date().toISOString().slice(0, 10) };
+                gravar(CHAVE_MISSOES, t);
+            }
+            desenharMissao(); return;
+        }
+        const ac = b.dataset.acao;
+        if (ac === 'fechar') return fechar();
+        if (ac === 'missoes') return listaMissoes();
+        if (ac === 'fechar-dialogo') { $('.bc-dialogo').hidden = true; return; }
+        if (ac === 'executar') return executarSql();
+        if (ac === 'tabelas') return verTabelas();
+        if (ac === 'recomecar') { historico = missao ? [...(missao.def.historicoInicial || [])] : []; saidaHTML = '<p class="bc-nota">Banco de volta ao começo.</p>'; desenharSaida(); desenharLado(); desenharMissao(); }
+    });
+    editor.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); executarSql(); } });
+    const tecla = (ev) => { if (ev.key === 'Escape') { if (!$('.bc-dialogo').hidden) { $('.bc-dialogo').hidden = true; return; } fechar(); } };
+    document.addEventListener('keydown', tecla);
+    function fechar() { document.removeEventListener('keydown', tecla); document.body.classList.remove('modo-bancada'); el.remove(); }
+
+    if (!Object.keys(progresso()).length) iniciarMissao(MISSOES_BD[0]); // primeira visita: tutorial
+    else { desenharLado(); desenharSaida(); }
+}
