@@ -3173,3 +3173,38 @@ body.modo-bancada { overflow: hidden; }
 .so-placar { font-size: 14px; color: #cbd5e1; }
 .so-f { color: #f87171; } .so-a { color: #4ade80; }
 .so-hist { margin-top: 14px; } .so-hist-seq { font-family: ui-monospace, monospace; font-size: 12px; color: #94a3b8; text-align: left !important; }
+/* Laboratório de SO, parte 3: deadlock (grafo de alocação de recursos) */
+.so-painel-dl { display: flex; flex-direction: column; gap: 8px; }
+.so-painel-dl[hidden] { display: none; }
+.so-painel-dl select { font: inherit; background: #0b1222; color: #e2e8f0; border: 1px solid #334155; border-radius: 6px; padding: 5px 7px; min-width: 150px; }
+.so-dl-botoes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.bancada .so-dl-botoes button:disabled { opacity: .45; cursor: not-allowed; }
+.so-chave { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; color: #cbd5e1; }
+.so-chave input { margin-top: 3px; }
+.so-dl-estado { border-radius: 10px; padding: 9px 12px; margin-bottom: 10px; }
+.so-dl-estado.ruim { background: #450a0a; border: 1px solid #ef4444; color: #fecaca; }
+.so-dl-estado.bom { background: #052e16; border: 1px solid #16a34a; color: #bbf7d0; }
+.so-dl-grade { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.so-dl-svg { width: 100%; height: auto; background: #111c33; border: 1px solid #1e293b; border-radius: 10px; }
+.so-dl-svg text { fill: #e2e8f0; font-size: 17px; font-weight: 700; text-anchor: middle; font-family: inherit; }
+.so-dl-svg .so-dl-tag { font-size: 13px; font-weight: 500; fill: #fbbf24; }
+.so-dl-p circle { fill: #1d4ed8; stroke: #93c5fd; stroke-width: 2; }
+.so-dl-p.espera circle { fill: #78350f; stroke: #f59e0b; }
+.so-dl-p.ciclo circle { fill: #7f1d1d; stroke: #ef4444; stroke-width: 3; }
+.so-dl-p.fora { opacity: .35; }
+.so-dl-p.fora .so-dl-tag { fill: #94a3b8; }
+.so-dl-r rect { fill: #1e293b; stroke: #64748b; stroke-width: 2; }
+.so-dl-r circle { fill: #94a3b8; }
+.so-dl-atrib { stroke: #60a5fa; stroke-width: 2.5; }
+.so-dl-pedido { stroke: #f59e0b; stroke-width: 2.5; stroke-dasharray: 7 5; }
+.so-dl-atrib.ciclo, .so-dl-pedido.ciclo { stroke: #ef4444; stroke-width: 3.5; }
+.so-dl-legenda { font-size: 12px; color: #94a3b8; display: flex; gap: 12px; flex-wrap: wrap; margin: 6px 0; }
+.so-dl-legenda .l-a { color: #60a5fa; } .so-dl-legenda .l-l { color: #f59e0b; } .so-dl-legenda .l-v { color: #ef4444; }
+.so-dl-cond { list-style: none; margin: 0; padding: 0; }
+.so-dl-cond li { padding: 6px 8px; border-radius: 8px; margin-bottom: 5px; font-size: 13px; color: #94a3b8; background: #111c33; border: 1px solid #1e293b; }
+.so-dl-cond li span { margin-right: 6px; }
+.so-dl-cond li.sim { color: #fecaca; border-color: #ef444466; }
+.so-dl-cond li.sim span { color: #ef4444; }
+.so-dl-cond li b { color: #e2e8f0; }
+.so-passos li.recusado b { color: #f87171; }
+@media (max-width: 899px) { .so-dl-grade { grid-template-columns: 1fr; } }
