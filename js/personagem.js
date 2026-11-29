@@ -85,6 +85,7 @@ export function renderizarPersonagem(questoes, historico) {
                     <p class="pers-nivel"><span class="pers-selo" aria-hidden="true">★</span> Nível ${s.indice + 1} · ${esc(s.nome)}</p>
                     <p class="pers-pontos"><b>${s.pontos}</b> pontos · ${falta}</p>
                     <span class="pers-barra-nivel" role="progressbar" aria-valuenow="${s.pct}" aria-valuemin="0" aria-valuemax="100" aria-label="Progresso até o próximo nível"><span style="width:${s.pct}%"></span></span>
+                </div>
                     <ul class="pers-atributos">
                         ${atr.map(a => `<li><button type="button" class="pers-atr${aberto === a.id ? ' aberto' : ''}" data-atr="${a.id}" aria-expanded="${aberto === a.id}">
                             <span class="pers-atr-ic" aria-hidden="true">${a.icone}</span>
@@ -94,7 +95,6 @@ export function renderizarPersonagem(questoes, historico) {
                             ${aberto === a.id ? `<p class="pers-atr-conta">${esc(a.conta)} <b>Agora: ${esc(a.detalhe)}.</b></p>` : ''}</li>`).join('')}
                     </ul>
                     ${s.emQueda ? `<p class="pers-aviso">Você errou questões que estavam dominadas: o nível fica, mas só volta a avançar quando recuperar ${s.faltaParaManter} pontos.</p>` : ''}
-                </div>
             </div>`;
     };
     if (!raiz.dataset.ligado) {
