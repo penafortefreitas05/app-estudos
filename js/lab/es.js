@@ -5,7 +5,7 @@
 // cada escolha. O resultado fica salvo no aparelho (focopro_lab_es_missoes).
 
 import { esc } from '../ui.js';
-import { MISSOES_ES } from './es-missoes.js';
+import { MISSOES_ES, RESUMOS } from './es-missoes.js';
 import { irPara, BOTOES_LAB } from './navegar.js';
 
 const CHAVE = 'focopro_lab_es_missoes';
@@ -27,23 +27,19 @@ export function abrirLabES() {
             <button type="button" class="bc-sair" data-acao="fechar" aria-label="Sair do laboratório">✕</button>
         </header>
         <div class="so-corpo">
-            <aside class="so-painel">
-                <p class="bc-rot">Requisitos: o resumo</p>
-                <ul class="nf-regras">
-                    <li><b>Funcional</b> o que o sistema FAZ</li>
-                    <li><b>Não funcional</b> quão bem (desempenho, segurança, usabilidade...)</li>
-                    <li><b>Regra de negócio</b> regra da empresa ou da lei</li>
-                </ul>
-                <p class="bc-rot">Requisito bom</p>
-                <ul class="nf-regras"><li><b>Claro</b> uma só leitura</li><li><b>Único</b> uma coisa por requisito</li><li><b>Testável</b> tem número ou critério</li><li><b>O quê</b>, não como</li></ul>
-            </aside>
+            <aside class="so-painel es-resumo"></aside>
             <section class="so-area"><div class="so-palco es-palco"></div><div class="bc-dialogo" hidden></div></section>
         </div>`;
     document.body.appendChild(el);
     document.body.classList.add('modo-bancada');
     const $ = s => el.querySelector(s);
 
+    function painel() {
+        const tema = (m && m.tema) || 'req';
+        $('.es-resumo').innerHTML = RESUMOS[tema].map(([t, li]) => `<p class="bc-rot">${esc(t)}</p><ul class="nf-regras">${li.map(x => `<li>${x}</li>`).join('')}</ul>`).join('');
+    }
     function palco() {
+        painel();
         const p = $('.es-palco');
         if (!m) { p.innerHTML = '<p class="bc-nota">Toque em "🎯 Missões" para começar.</p>'; return; }
         if (pos >= m.itens.length) {
@@ -67,7 +63,7 @@ export function abrirLabES() {
     }
     function listaMissoes() {
         const feitas = ler(); let grupo = '';
-        const tipo = x => x.tipo === 'tutorial' ? 'Tutorial' : x.tipo === 'defeito' ? 'Ache o defeito' : 'Classifique';
+        const tipo = x => x.tipo === 'tutorial' ? 'Tutorial' : x.tipo === 'defeito' ? 'Ache o defeito' : x.tema === 'pad' ? 'Escolha o padrão' : 'Escolha a melhor opção';
         const d = $('.bc-dialogo');
         d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Engenharia de Software</p>
             ${MISSOES_ES.map((x, i) => { const g = x.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = x.grupo))}</p>` : '';
