@@ -2797,6 +2797,12 @@ body.prova-ativa .card-foco .tentativas { display: none !important; }
 .md-bloco-rotulo { margin: 0.2rem 0 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #818cf8; }
 .md-bloco-titulo { margin: 0.1rem 0 0; font-size: 1.1rem; font-weight: 700; color: #f1f5f9; overflow-wrap: anywhere; }
 .md-bloco-sub { margin: 0.1rem 0 0.5rem; font-size: 0.85rem; color: #94a3b8; }
+.md-vencidas { margin: 0.2rem 0 0.9rem; font-size: 0.85rem; }
+.md-vencidas summary { cursor: pointer; color: #a5b4fc; font-weight: 600; padding: 0.3rem 0; }
+.md-venc-materia { margin: 0.6rem 0 0.2rem; color: #e2e8f0; font-weight: 600; display: flex; justify-content: space-between; }
+.md-venc-lista { list-style: none; margin: 0; padding: 0 0 0 0.6rem; }
+.md-venc-lista li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.15rem 0; color: #94a3b8; border-bottom: 1px solid rgba(148,163,184,0.12); }
+.md-venc-lista em { color: #fbbf24; font-style: normal; font-size: 0.78rem; }
 .md-bloco-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.8rem; }
 .md-bloco-acoes button { min-height: 2.6rem; }
 .faixa-bloco-btn.destaque { background: #2563eb; border-color: #2563eb; color: #fff; }
