@@ -3269,3 +3269,13 @@ body.modo-bancada { overflow: hidden; }
 .so-ctrl { flex-wrap: wrap; }
 @media (max-width: 899px) { .so-corpo { overflow-x: hidden; } .so-area, .so-palco { min-width: 0; max-width: 100%; } .nf-tabs { grid-template-columns: 1fr; } }
 @media (max-width: 899px) { .so-corpo { grid-template-columns: minmax(0, 1fr); } .so-painel { min-width: 0; } }
+
+/* Lab ES (v225) */
+.es-frase { margin: 8px 0 12px; padding: 10px 12px; border-left: 3px solid #3b82f6; background: #0f172a; border-radius: 6px; color: #fff; font-size: 16px; line-height: 1.4; }
+.es-op { width: 100%; text-align: left; }
+.es-op.es-certa { border-color: #22c55e; background: #14301f; }
+.es-op.es-errada { border-color: #ef4444; background: #3a1616; }
+.es-op:disabled { opacity: 1; }
+.es-porque { margin-top: 10px; color: #e2e8f0; }
+.es-placar { font-size: 32px; font-weight: 800; margin: 4px 0 10px; color: #fff; }
+.es .so-palco { display: block; padding: 14px; overflow: auto; }
