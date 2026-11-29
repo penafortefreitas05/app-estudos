@@ -38,6 +38,22 @@ export function executar(rede, est, a, cmdTxt) {
             linhas(M.ipconfig(rede, a.id));
         }
     } else if (c === 'ipconfig') linhas(M.ipconfig(rede, a.id));
+    else if (c === 'ping' && /[a-z]/i.test(args[0] || '')) {
+        const rn = M.resolverNome(rede, est, a.id, args[0]);
+        if (!rn.ok) out.push({ t: '', texto: `Ping request could not find host ${args[0]}. Please check the name and try again.` }, { t: 'ruim', texto: `Por quê: ${rn.explicacao}.` });
+        else {
+            const r = M.ping(rede, est, a.id, rn.ip);
+            out.push({ t: '', texto: `Pinging ${args[0]} [${rn.ip}] with 32 bytes of data:` }); linhas(r.linhas.slice(1));
+            if (r.explicacao) out.push({ t: r.ok === 4 ? 'ok' : 'ruim', texto: `Por quê: o DNS (${rn.servidor}) respondeu ${rn.ip}. ${r.explicacao}` });
+        }
+    } else if (c === 'nslookup') linhas(M.nslookup(rede, est, a.id, args[0]).linhas);
+    else if (c === 'show' && /^vlan/.test(resto)) linhas(M.vlanBrief(rede, a.id));
+    else if (c === 'show' && resto === 'ip nat translations') linhas(M.traducoesNat(est, rede, a.id));
+    else if (c === 'show' && resto === 'ip nat statistics') {
+        out.push({ t: a.nat ? '' : 'ruim', texto: `NAT com sobrecarga (PAT): ${a.nat ? 'ligado' : 'desligado'}` });
+        out.push({ t: '', texto: `Inside interfaces: ${a.portas.filter(p => p.nat === 'inside').map(p => p.nome).join(', ') || '(nenhuma)'}` });
+        out.push({ t: '', texto: `Outside interfaces: ${a.portas.filter(p => p.nat === 'outside').map(p => p.nome).join(', ') || '(nenhuma)'}` });
+    }
     else if (c === 'ping') {
         const r = M.ping(rede, est, a.id, args[0]);
         linhas(r.linhas);
@@ -172,7 +188,7 @@ export function abrirBolso() {
         return `${cabecalhoMissao()}<div class="bo-corpo">
             <p class="bo-pergunta">Qual conserto você aplica? O app aplica e roda o teste: <code>${esc(m.teste[0])} › ${esc(m.teste[1])}</code></p>
             <div class="bo-ops">${ordem.map(i => `<button type="button" class="bo-op${tentouFix.has(i) ? ' errada' : ''}" data-fix="${i}" ${tentouFix.has(i) ? 'disabled' : ''}>${esc(m.consertos[i].texto)}</button>`).join('')}</div>
-            ${msgFix ? `<p class="bo-aviso">✕ O teste ainda falha. ${esc(msgFix)} A rede voltou ao estado anterior.</p>${terminal(ultimoTeste)}` : ''}
+            ${msgFix ? `<p class="bo-aviso">✕ Não resolve o chamado. ${esc(msgFix)} A rede voltou ao estado anterior.</p>${terminal(ultimoTeste)}` : ''}
         </div>`;
     }
 
