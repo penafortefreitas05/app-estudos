@@ -98,6 +98,8 @@ export function abrirBancada() {
     // ---------- desenho da área ----------
     function desenharArea() {
         const r = projeto.rede;
+        const stp = M.calcularStp(r);
+        const luz = (A, p, ativo) => !ativo ? 'off' : M.bloqueadaStp(stp, A, p.nome) ? 'blq' : 'on';
         const caboSvg = r.cabos.map((c, i) => {
             const A = ap(c.a.id), B = ap(c.b.id); if (!A || !B) return '';
             const a = centro(A), b = centro(B);
@@ -108,7 +110,7 @@ export function abrirBancada() {
             return `<g class="bc-cabo-g ${caboSel === i ? 'sel' : ''}" data-cabo="${i}">
                 <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="bc-fio ${c.tipo}"/>
                 <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" class="bc-fio-toque"/>
-                <circle cx="${la.x}" cy="${la.y}" r="5" class="bc-luz ${ativo ? 'on' : 'off'}"/><circle cx="${lb.x}" cy="${lb.y}" r="5" class="bc-luz ${ativo ? 'on' : 'off'}"/>
+                <circle cx="${la.x}" cy="${la.y}" r="5" class="bc-luz ${luz(A, pa, ativo)}"/><circle cx="${lb.x}" cy="${lb.y}" r="5" class="bc-luz ${luz(B, pb, ativo)}"/>
                 <text x="${la.x}" y="${la.y - 9}" class="bc-porta-rot">${esc(c.a.porta)}</text><text x="${lb.x}" y="${lb.y - 9}" class="bc-porta-rot">${esc(c.b.porta)}</text></g>`;
         }).join('');
         const apSvg = r.aparelhos.map(a => {
@@ -167,6 +169,9 @@ export function abrirBancada() {
             ${portas.map(linhaPorta).join('')}
             ${a.tipo === 'servidor' ? painelDhcp(a) + painelDns(a) + painelServicos(a) : ''}
             ${t.roteia ? painelAcl(a) : ''}
+            ${a.tipo === 'switch' ? `<div class="bc-servico"><div class="bc-porta-cab"><b>Spanning Tree (STP)</b><label class="bc-liga"><input type="checkbox" data-stp="ativo" ${a.stp !== false ? 'checked' : ''}> ${a.stp !== false ? 'ligado' : 'desligado'}</label></div>
+                <label class="bc-nome-ap">Prioridade<select data-stp="prioridade">${Array.from({ length: 16 }, (_, i) => i * 4096).map(v => `<option value="${v}" ${M.prioridadeDe(a) === v ? 'selected' : ''}>${v}${v === 32768 ? ' (padrão)' : ''}</option>`).join('')}</select></label>
+                <p class="bc-nota">Menor prioridade vence a eleição da raiz (empate: menor MAC, aqui ${esc(M.macBase(a))}). Luz laranja = porta bloqueada pelo STP. No Cisco: spanning-tree vlan 1 priority 4096.</p></div>` : ''}
             ${a.tipo === 'switch' ? `<p class="bc-nota">Switch não precisa de IP para encaminhar: ele aprende sozinho em que porta está cada MAC. Porta access = uma VLAN; trunk = várias, com etiqueta 802.1Q (para outro switch ou roteador).</p>` : ''}
             ${t.roteia ? `<div class="bc-servico"><div class="bc-porta-cab"><b>NAT com sobrecarga (PAT)</b><label class="bc-liga"><input type="checkbox" data-nat="ativo" ${a.nat ? 'checked' : ''}> ${a.nat ? 'ligado' : 'desligado'}</label></div><p class="bc-nota">Quem entra por uma porta inside e sai por uma outside passa a usar o IP da porta outside. No Cisco: ip nat inside source list 1 interface g0/1 overload.</p></div>` : ''}
             ${t.roteia ? `<p class="bc-rot">Rotas estáticas</p>
@@ -177,7 +182,7 @@ export function abrirBancada() {
         term.hidden = false;
         $('.bc-term-tit').textContent = `Terminal · ${a.nome}`;
         $('.bc-prompt').textContent = a.tipo === 'switch' || a.tipo === 'roteador' ? `${a.nome}#` : `C:\\>`;
-        if (!terminais[a.id]) terminais[a.id] = [a.tipo === 'switch' ? 'Comandos: show mac address-table, show vlan brief, clear' : a.tipo === 'roteador' ? 'Comandos: ping, show ip route, show ip interface brief, show ip nat translations, show access-lists, show arp, clear' : 'Comandos: ping, nslookup, ipconfig, ipconfig /renew, arp -a, tracert, telnet <ip> <porta>, curl <ip ou nome>, cls, help'];
+        if (!terminais[a.id]) terminais[a.id] = [a.tipo === 'switch' ? 'Comandos: show mac address-table, show vlan brief, show spanning-tree, clear' : a.tipo === 'roteador' ? 'Comandos: ping, show ip route, show ip interface brief, show ip nat translations, show access-lists, show arp, clear' : 'Comandos: ping, nslookup, ipconfig, ipconfig /renew, arp -a, tracert, telnet <ip> <porta>, curl <ip ou nome>, cls, help'];
         desenharTerminal();
     }
     function opcoesAcl(a, atual) {
@@ -297,6 +302,7 @@ export function abrirBancada() {
         else if (c === 'arp' && resto === '-a' || c === 'show' && resto === 'arp') out.push(...M.arpA(est, projeto.rede, a.id));
         else if (c === 'show' && /^ip nat/.test(resto)) { registro.cmd = 'show-nat'; out.push(...M.traducoesNat(est, projeto.rede, a.id)); }
         else if (c === 'show' && /^vlan/.test(resto)) { registro.cmd = 'show-vlan'; out.push(...M.vlanBrief(projeto.rede, a.id)); }
+        else if (c === 'show' && /^span/.test(resto) && a.tipo === 'switch') { registro.cmd = 'show-stp'; out.push(...M.showSpanningTree(projeto.rede, a.id)); }
         else if (c === 'show' && /^mac/.test(resto)) { registro.cmd = 'show-mac'; out.push(...M.tabelaMac(est, projeto.rede, a.id)); }
         else if (c === 'show' && resto === 'ip route') {
             const linhas = ['Codes: C - connected, S - static, S* - default', ''];
@@ -434,11 +440,11 @@ export function abrirBancada() {
         if (i < 0) return `<p class="bc-bom bc-desafio-ok">✓ Todas as contas certas.</p>`;
         const ds = d.desafios[i]; const erros = (missao.acoes.erros || [])[i] || 0;
         return `<form class="bc-desafio" data-desafio="${i}"><p class="bc-rot">✎ ${esc(ds.titulo)}</p>
-            <div class="bc-desafio-campos">${ds.campos.map((c, k) => `<label>${esc(c.rotulo)}<input name="c${k}" autocomplete="off" inputmode="decimal" value="${esc((missao.acoes.rascunho || {})[`${i}-${k}`] || '')}"></label>`).join('')}</div>
+            <div class="bc-desafio-campos">${ds.campos.map((c, k) => `<label>${esc(c.rotulo)}<input name="c${k}" autocomplete="off" inputmode="${c.tipo === 'texto' ? 'text' : 'decimal'}" value="${esc((missao.acoes.rascunho || {})[`${i}-${k}`] || '')}"></label>`).join('')}</div>
             <button>Conferir</button>${missao.acoes.msg ? `<p class="bc-nota ${missao.acoes.msgOk ? 'bc-bom' : 'bc-ruim'}">${esc(missao.acoes.msg)}</p>` : ''}
             ${erros >= 2 ? '<p class="bc-nota">Método: passo = 256 − último número da máscara. Rede = início do bloco onde o IP cai; broadcast = próximo início − 1; hosts = passo − 2.</p>' : ''}</form>`;
     }
-    const normalizar = (v, tipo) => { const t = String(v || '').trim().replace(/^\./, ''); if (tipo === 'numero') return t.replace(/\D/g, ''); const partes = t.split('.'); return partes[partes.length - 1]; };
+    const normalizar = (v, tipo) => { const t = String(v || '').trim().replace(/^\./, ''); if (tipo === 'texto') return t.toUpperCase().replace(/[\s-]/g, ''); if (tipo === 'numero') return t.replace(/\D/g, ''); const partes = t.split('.'); return partes[partes.length - 1]; };
     function listaMissoes() {
         const feitas = progresso(); let grupo = '';
         const d = $('.bc-dialogo');
@@ -457,7 +463,7 @@ export function abrirBancada() {
         const ac = missao.acoes; ac.rascunho = ac.rascunho || {};
         const certos = ds.campos.map((c, k) => { const v = f.elements[`c${k}`].value; ac.rascunho[`${i}-${k}`] = v; return normalizar(v, c.tipo) === normalizar(c.certo, c.tipo); });
         if (certos.every(Boolean)) { ac.desafios = ac.desafios || []; ac.desafios[i] = true; ac.msg = ds.msg || 'Certo! Agora, se quiser, troque a máscara no painel e confira.'; ac.msgOk = true; }
-        else { ac.erros = ac.erros || []; ac.erros[i] = (ac.erros[i] || 0) + 1; ac.msg = `Ainda não: ${certos.filter(x => !x).length} de ${certos.length} campo(s) errado(s). Refaça a conta (sem trocar a máscara antes).`; ac.msgOk = false; }
+        else { ac.erros = ac.erros || []; ac.erros[i] = (ac.erros[i] || 0) + 1; ac.msg = `Ainda não: ${certos.filter(x => !x).length} de ${certos.length} campo(s) errado(s). ${ds.campos.some(c => c.tipo === 'texto') ? 'Refaça a eleição: menor prioridade, depois menor MAC.' : 'Refaça a conta (sem trocar a máscara antes).'}`; ac.msgOk = false; }
         desenharMissao();
     });
     $('.bc-missao').addEventListener('click', (ev) => {
@@ -579,6 +585,8 @@ export function abrirBancada() {
     // Configuração: aplica ao sair do campo (e no Enter)
     $('.bc-config').addEventListener('change', (ev) => {
         const inp = ev.target; const a = ap(sel);
+        if (a && inp.dataset.stp === 'ativo') { a.stp = inp.checked; M.limparTabelas(est); desenharTudo(); return; }
+        if (a && inp.dataset.stp === 'prioridade') { a.prioridade = Number(inp.value); M.limparTabelas(est); desenharTudo(); return; }
         if (a && inp.dataset.nat === 'ativo') { a.nat = inp.checked; M.limparTabelas(est); desenharTudo(); return; }
         if (a && inp.dataset.servico) { a.servicos = a.servicos || {}; a.servicos[inp.dataset.servico] = inp.checked; M.limparTabelas(est); desenharTudo(); return; }
         if (a && inp.dataset.dnsserv === 'ativo') { a.servicoDns = a.servicoDns || { ativo: false, registros: {} }; a.servicoDns.ativo = inp.checked; desenharTudo(); return; }
