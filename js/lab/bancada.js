@@ -149,6 +149,7 @@ export function abrirBancada() {
                 ${ipConf ? `<div class="bc-campos"><label>IP<input data-campo="ip" value="${esc(p.ip)}" placeholder="192.168.1.10" ${a.dhcp ? 'disabled' : ''}></label>
                     <label>Máscara<input data-campo="mascara" value="${p.ip ? esc(calc && !calc.erro ? calc.mascara : '') : ''}" placeholder="255.255.255.0 ou /24" ${a.dhcp ? 'disabled' : ''}></label></div>
                     ${t.roteia ? `<label class="bc-helper">NAT nesta porta<select data-campo="nat"><option value="" ${!p.nat ? 'selected' : ''}>—</option><option value="inside" ${p.nat === 'inside' ? 'selected' : ''}>inside (rede interna)</option><option value="outside" ${p.nat === 'outside' ? 'selected' : ''}>outside (para a internet)</option></select></label>` : ''}
+                    ${t.roteia ? `<div class="bc-campos bc-acl-porta"><label>ACL entrada (in)<select data-campo="aclin">${opcoesAcl(a, p.aclIn)}</select></label><label>ACL saída (out)<select data-campo="aclout">${opcoesAcl(a, p.aclOut)}</select></label></div>` : ''}
                     ${t.roteia ? `<label class="bc-helper">ip helper-address (relay DHCP)<input data-campo="helper" value="${esc(p.helper || '')}" placeholder="IP do servidor DHCP, se estiver em outra rede"></label>` : ''}
                     ${calc && !calc.erro ? `<p class="bc-nota">Rede ${esc(calc.rede)}/${p.prefixo} · broadcast ${esc(calc.broadcast)} · ${calc.hosts} hosts${calc.eRede || calc.eBroadcast ? ' · <b class="bc-ruim">esse IP é o endereço de rede/broadcast: não serve para aparelho</b>' : ''}</p>` : ''}` : `${a.tipo === 'switch' ? `<div class="bc-campos bc-vlan"><label>Modo<select data-campo="modo"><option value="access" ${p.modo !== 'trunk' ? 'selected' : ''}>access</option><option value="trunk" ${p.modo === 'trunk' ? 'selected' : ''}>trunk (802.1Q)</option></select></label>
                     ${p.modo === 'trunk' ? `<label>VLANs permitidas<input data-campo="permitidas" value="${esc(p.permitidas || '')}" placeholder="todas (ou 10,20)"></label>` : `<label>VLAN<input data-campo="vlan" type="number" min="1" max="4094" value="${Number(p.vlan) || 1}"></label>`}</div>` : `<p class="bc-nota">MAC ${esc(p.mac)}</p>`}`}
@@ -164,7 +165,8 @@ export function abrirBancada() {
                 <label class="bc-nome-ap">Gateway padrão<input data-campo="gateway" value="${esc(a.gateway || '')}" placeholder="vazio = sem gateway" ${a.dhcp ? 'disabled' : ''}></label>
                 <label class="bc-nome-ap">Servidor DNS<input data-campo="dns" value="${esc(a.dns || '')}" placeholder="ex.: 8.8.8.8 (vazio = sem DNS)" ${a.dhcp ? 'disabled' : ''}></label>` : ''}
             ${portas.map(linhaPorta).join('')}
-            ${a.tipo === 'servidor' ? painelDhcp(a) + painelDns(a) : ''}
+            ${a.tipo === 'servidor' ? painelDhcp(a) + painelDns(a) + painelServicos(a) : ''}
+            ${t.roteia ? painelAcl(a) : ''}
             ${a.tipo === 'switch' ? `<p class="bc-nota">Switch não precisa de IP para encaminhar: ele aprende sozinho em que porta está cada MAC. Porta access = uma VLAN; trunk = várias, com etiqueta 802.1Q (para outro switch ou roteador).</p>` : ''}
             ${t.roteia ? `<div class="bc-servico"><div class="bc-porta-cab"><b>NAT com sobrecarga (PAT)</b><label class="bc-liga"><input type="checkbox" data-nat="ativo" ${a.nat ? 'checked' : ''}> ${a.nat ? 'ligado' : 'desligado'}</label></div><p class="bc-nota">Quem entra por uma porta inside e sai por uma outside passa a usar o IP da porta outside. No Cisco: ip nat inside source list 1 interface g0/1 overload.</p></div>` : ''}
             ${t.roteia ? `<p class="bc-rot">Rotas estáticas</p>
@@ -175,8 +177,37 @@ export function abrirBancada() {
         term.hidden = false;
         $('.bc-term-tit').textContent = `Terminal · ${a.nome}`;
         $('.bc-prompt').textContent = a.tipo === 'switch' || a.tipo === 'roteador' ? `${a.nome}#` : `C:\\>`;
-        if (!terminais[a.id]) terminais[a.id] = [a.tipo === 'switch' ? 'Comandos: show mac address-table, show vlan brief, clear' : a.tipo === 'roteador' ? 'Comandos: ping, show ip route, show ip interface brief, show ip nat translations, show arp, clear' : 'Comandos: ping, nslookup, ipconfig, ipconfig /renew, arp -a, tracert, cls, help'];
+        if (!terminais[a.id]) terminais[a.id] = [a.tipo === 'switch' ? 'Comandos: show mac address-table, show vlan brief, clear' : a.tipo === 'roteador' ? 'Comandos: ping, show ip route, show ip interface brief, show ip nat translations, show access-lists, show arp, clear' : 'Comandos: ping, nslookup, ipconfig, ipconfig /renew, arp -a, tracert, telnet <ip> <porta>, curl <ip ou nome>, cls, help'];
         desenharTerminal();
+    }
+    function opcoesAcl(a, atual) {
+        const nomes = Object.keys(a.acls || {}).sort();
+        return `<option value="">— nenhuma</option>${nomes.map(n => `<option value="${esc(n)}" ${atual === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}`;
+    }
+    function painelServicos(a) {
+        const sv = a.servicos || {};
+        return `<div class="bc-servico"><div class="bc-porta-cab"><b>Serviços e portas</b></div>
+            ${M.SERVICOS.map(x => `<label class="bc-liga bc-serv-lin"><input type="checkbox" data-servico="${x.k}" ${sv[x.k] ? 'checked' : ''}> ${esc(x.nome)} <span class="bc-nota">${x.proto.toUpperCase()} ${x.porta}</span></label>`).join('')}
+            <p class="bc-nota">Serviço desligado = ninguém escuta naquela porta: o servidor responde "recusado" (RST). DNS e DHCP (UDP 53 e 67) têm painel próprio acima.</p></div>`;
+    }
+    function painelAcl(a) {
+        const nomes = Object.keys(a.acls || {}).sort();
+        return `<div class="bc-servico"><div class="bc-porta-cab"><b>ACLs (listas de acesso)</b></div>
+            ${nomes.map(n => `<div class="bc-acl"><p class="bc-rot">ACL ${esc(n)} <button type="button" data-acao="tirar-acl" data-nome="${esc(n)}" aria-label="Apagar a ACL ${esc(n)}">apagar</button></p>
+                ${a.acls[n].map((r, i) => `<p class="bc-rota"><span class="bc-nota">${(i + 1) * 10}</span> ${esc(M.textoRegra(r))} <button type="button" data-acao="tirar-regra" data-nome="${esc(n)}" data-i="${i}" aria-label="Remover regra">✕</button></p>`).join('') || '<p class="bc-nota">Sem regras (tudo cai no deny implícito).</p>'}
+                <p class="bc-nota">+ deny ip any any (implícito, sempre no fim)</p></div>`).join('') || '<p class="bc-nota">Nenhuma. A regra nova entra no FIM da lista, e a primeira que casar decide.</p>'}
+            <form class="bc-nova-acl"><div class="bc-campos"><input name="nome" placeholder="ACL (ex.: 101)" size="8"><select name="acao"><option>permit</option><option>deny</option></select><select name="proto"><option>tcp</option><option>udp</option><option>icmp</option><option>ip</option></select></div>
+                <div class="bc-campos"><input name="origem" placeholder="origem: any, host 1.2.3.4 ou 10.0.0.0/24"><input name="po" placeholder="porta origem (opc.)" inputmode="numeric"></div>
+                <div class="bc-campos"><input name="destino" placeholder="destino: any, host ... ou rede/máscara"><input name="pd" placeholder="porta destino (opc.)" inputmode="numeric"></div>
+                <button>+ regra</button></form>
+            <p class="bc-nota">Aplique a lista numa porta (campos "ACL entrada/saída" de cada porta). No Cisco: access-list 101 permit tcp any host 10.0.0.5 eq 80; interface g0/0; ip access-group 101 in.</p></div>`;
+    }
+    function lerBloco(t) {
+        t = String(t || '').trim().toLowerCase(); if (!t || t === 'any') return { ok: true, v: null };
+        let m = t.match(/^host\s+(\S+)$/); if (m) return ipParaNumero(m[1]) === null ? { ok: false } : { ok: true, v: { ip: m[1], prefixo: 32 } };
+        m = t.match(/^(\d+\.\d+\.\d+\.\d+)\s*\/\s*(\d{1,2})$/); if (m && ipParaNumero(m[1]) !== null && Number(m[2]) <= 32) return { ok: true, v: { ip: calcular(m[1], Number(m[2])).rede || m[1], prefixo: Number(m[2]) } };
+        if (ipParaNumero(t) !== null) return { ok: true, v: { ip: t, prefixo: 32 } };
+        return { ok: false };
     }
     function painelDhcp(a) {
         const sv = a.servicoDhcp || { ativo: false, pools: [], concessoes: {} };
@@ -227,11 +258,14 @@ export function abrirBancada() {
         let eventos = null;
         const registro = { de: a.id, cmd: c, alvo: args[0] || '', ok: 0 };
         if (c === 'cls' || c === 'clear') { terminais[a.id] = []; desenharTerminal(); return; }
-        if (c === 'help' || c === '?') out.push(a.tipo === 'roteador' ? 'ping <ip> · show ip route · show ip interface brief · show ip nat translations · show arp' : 'ping <ip ou nome> · nslookup <nome> · ipconfig · ipconfig /renew · ipconfig /release · arp -a · tracert <ip> · cls');
+        if (c === 'help' || c === '?') out.push(a.tipo === 'roteador' ? 'ping <ip> · show ip route · show ip interface brief · show ip nat translations · show access-lists · show arp' : 'ping <ip ou nome> · nslookup <nome> · ipconfig · ipconfig /renew · ipconfig /release · arp -a · tracert <ip> · telnet <ip> <porta> · curl <ip ou nome> · cls');
         else if (c === 'nslookup' && args[0]) {
             const r = M.nslookup(projeto.rede, est, a.id, args[0]); out.push(...r.linhas);
             registro.cmd = 'nslookup'; registro.alvo = args[0].toLowerCase(); registro.ok = r.ok ? 1 : 0; eventos = r.eventos;
         }
+        else if (c === 'telnet' && args[0] && !M.TIPOS[a.tipo].roteia) { const r = comandoPorta(a, args[0], Number(args[1] || 23), out, registro, 'telnet'); eventos = r.eventos; }
+        else if (c === 'curl' && args[0] && !M.TIPOS[a.tipo].roteia) { const r = comandoPorta(a, args[0].replace(/^https?:\/\//, '').replace(/\/.*$/, ''), /^https:/i.test(args[0]) ? 443 : 80, out, registro, 'curl', /^https:/i.test(args[0])); eventos = r.eventos; }
+        else if (c === 'show' && /^access-lists?/.test(resto) && M.TIPOS[a.tipo].roteia) { registro.cmd = 'show-acl'; out.push(...M.listarAcls(est, projeto.rede, a.id)); }
         else if (c === 'ping' && args[0] && ipParaNumero(args[0]) === null && /[a-z]/i.test(args[0])) {
             const rn = M.resolverNome(projeto.rede, est, a.id, args[0]);
             registro.nome = args[0].toLowerCase();
@@ -283,6 +317,28 @@ export function abrirBancada() {
         desenharMissao();
     }
 
+    // telnet <ip> <porta> e curl <ip|nome>: abrem uma conexão TCP de verdade na simulação.
+    function comandoPorta(a, alvo, porta, out, registro, cmd, seguro) {
+        let ip = alvo; let evPrev = [];
+        if (!(porta >= 1 && porta <= 65535)) { out.push('Porta inválida: use 1 a 65535.'); return { eventos: null }; }
+        if (ipParaNumero(ip) === null) {
+            const rn = M.resolverNome(projeto.rede, est, a.id, alvo); evPrev = rn.eventos || []; registro.nome = alvo.toLowerCase();
+            if (!rn.ok) { out.push(cmd === 'curl' ? `curl: não foi possível resolver o host "${alvo}"` : `Could not resolve host ${alvo}.`, { tipo: 'ruim', texto: `Por quê: ${rn.explicacao}.` }); return { eventos: evPrev }; }
+            ip = rn.ip;
+        }
+        const r = M.conectar(projeto.rede, est, a.id, ip, porta);
+        registro.cmd = cmd; registro.alvo = ip; registro.porta = porta; registro.estado = r.estado; registro.ok = r.ok ? 1 : 0;
+        if (r.ok) {
+            if (cmd === 'curl') out.push(`HTTP/1.1 200 OK`, `<html><body>Bem-vindo ao ${r.servidor.nome} (${seguro ? 'HTTPS, porta 443' : 'HTTP, porta 80'})</body></html>`);
+            else out.push(`Connecting To ${ip}... conectado: a porta ${porta}/TCP está aberta.`);
+            out.push({ tipo: 'ok', texto: `Por quê: ${r.explicacao}.` });
+        } else {
+            out.push(cmd === 'curl' ? `curl: (7) falha ao conectar em ${ip} porta ${porta}` : `Connecting To ${ip}...Could not open connection to the host, on port ${porta}: Connect failed`);
+            out.push({ tipo: 'ruim', texto: `Por quê: ${r.estado === 'sem-resposta' || r.estado === 'sem-ip' ? 'não houve resposta (' + r.explicacao + ')' : r.explicacao}.` });
+            if (r.estado === 'recusada') out.push({ tipo: 'aviso', texto: '⚠ "Recusada" (RST) quer dizer que o servidor está lá e respondeu "aqui não tem nada nessa porta". Se nada voltasse (timeout), o suspeito seria firewall/ACL.' });
+        }
+        return { eventos: [...evPrev, ...r.eventos] };
+    }
     // ---------- modo simulação ----------
     function prepararSimulacao(eventos) {
         simulacao = { eventos, i: -1, rodando: false };
@@ -299,7 +355,7 @@ export function abrirBancada() {
         box.innerHTML = `<div class="bc-sim-cab"><p class="bc-rot">Simulação · ${simulacao.i + 1} de ${ev.length}</p>
             <div><button type="button" data-sim="reiniciar">⏮</button><button type="button" data-sim="passo">Próximo ▶</button><button type="button" data-sim="tocar">${simulacao.rodando ? '⏸ Pausar' : '▶▶ Tocar'}</button></div></div>
             ${atual ? `<div class="bc-detalhe"><p><b>${esc(atual.quadro.resumo)}</b></p>
-                <p class="bc-nota">Camada 2 (Ethernet): de ${esc(atual.quadro.origemMac)} para ${esc(atual.quadro.destinoMac)}${atual.quadro.destinoMac === 'FF:FF:FF:FF:FF:FF' ? ' (broadcast: todos da mesma VLAN recebem)' : ''}</p>${atual.quadro.vlan ? `<p class="bc-nota"><span class="bc-tag">802.1Q</span> etiqueta VLAN ${atual.quadro.vlan}: neste cabo (trunk) o quadro leva a marca de qual VLAN ele é.</p>` : ''}${atual.perdido ? `<p class="bc-nota bc-ruim">Descartado: ${esc(atual.perdido)}.</p>` : ''}${atual.quadro.nat ? `<p class="bc-nota"><span class="bc-tag bc-tag-nat">NAT</span> ${esc(atual.quadro.nat)}</p>` : ''}
+                ${atual.quadro.origemMac ? `<p class="bc-nota">Camada 2 (Ethernet): de ${esc(atual.quadro.origemMac)} para ${esc(atual.quadro.destinoMac)}${atual.quadro.destinoMac === 'FF:FF:FF:FF:FF:FF' ? ' (broadcast: todos da mesma VLAN recebem)' : ''}</p>` : ''}${atual.quadro.vlan ? `<p class="bc-nota"><span class="bc-tag">802.1Q</span> etiqueta VLAN ${atual.quadro.vlan}: neste cabo (trunk) o quadro leva a marca de qual VLAN ele é.</p>` : ''}${atual.perdido ? `<p class="bc-nota bc-ruim">Descartado: ${esc(atual.perdido)}.</p>` : ''}${atual.quadro.nat ? `<p class="bc-nota"><span class="bc-tag bc-tag-nat">NAT</span> ${esc(atual.quadro.nat)}</p>` : ''}
                 ${atual.quadro.tipo === 'ARP' ? `<p class="bc-nota">ARP ${atual.quadro.op === 'pedido' ? 'pedido' : 'resposta'}: IP ${esc(atual.quadro.origemIp)} pergunta/responde sobre ${esc(atual.quadro.alvoIp)}</p>` : `<p class="bc-nota">Camada 3 (IP): de ${esc(atual.quadro.origemIp)} para ${esc(atual.quadro.destinoIp)} · TTL ${atual.quadro.ttl}</p>${atual.quadro.origemIp === '0.0.0.0' ? '<p class="bc-nota">Origem 0.0.0.0: o aparelho ainda não tem IP. Destino 255.255.255.255: broadcast, todos da rede local recebem.</p>' : ''}`}</div>` : ''}
             <ol class="bc-eventos">${ev.map((e, i) => `<li class="${i === simulacao.i ? 'atual' : ''} ${e.quadro.tipo}" data-ev="${i}"><b>${e.quadro.tipo}${e.quadro.tipo === 'DHCP' && e.quadro.op ? ' ' + e.quadro.op : ''}</b>${e.quadro.vlan ? ` <span class="bc-tag">VLAN ${e.quadro.vlan}</span>` : ''}${e.quadro.nat ? ' <span class="bc-tag bc-tag-nat">NAT</span>' : ''} ${esc(nome(e.de))} → ${esc(nome(e.para))}${e.perdido ? ` <span class="bc-ruim">✕ ${esc(e.perdido)}</span>` : ''}</li>`).join('')}</ol>`;
         const atualLi = box.querySelector('.bc-eventos li.atual'); if (atualLi) atualLi.scrollIntoView({ block: 'nearest' });
@@ -308,7 +364,7 @@ export function abrirBancada() {
         const e = simulacao.eventos[i]; const g = svg.querySelector('.bc-pacotes');
         const A = ap(e.de), B = ap(e.para); if (!A || !B || !g) { if (depois) depois(); return; }
         const a = centro(A), b = centro(B);
-        g.innerHTML = `<g class="bc-pacote ${e.quadro.tipo}"><rect x="-11" y="-8" width="22" height="16" rx="3"/><text y="4">${e.quadro.tipo === 'ARP' ? 'A' : e.quadro.tipo === 'DHCP' ? 'D' : e.quadro.tipo === 'DNS' ? 'N' : 'I'}</text></g>`;
+        g.innerHTML = `<g class="bc-pacote ${e.quadro.tipo}"><rect x="-11" y="-8" width="22" height="16" rx="3"/><text y="4">${e.quadro.tipo === 'ARP' ? 'A' : e.quadro.tipo === 'DHCP' ? 'D' : e.quadro.tipo === 'DNS' ? 'N' : e.quadro.tipo === 'TCP' ? 'T' : 'I'}</text></g>`;
         const p = g.firstChild; const t0 = performance.now(), dur = 650;
         const passo = (t) => {
             const k = Math.min(1, (t - t0) / dur), lim = e.perdido ? 0.5 : 1, kk = Math.min(k, lim);
@@ -511,6 +567,8 @@ export function abrirBancada() {
             desenharTudo(); desenharTerminal(); return;
         }
         if (ac === 'renovar') { const a = ap(sel); M.limparTabelas(est); pedirIp(a); desenharTudo(); return; }
+        if (ac === 'tirar-acl') { const a = ap(sel); delete a.acls[b.dataset.nome]; a.portas.forEach(p => { if (p.aclIn === b.dataset.nome) p.aclIn = ''; if (p.aclOut === b.dataset.nome) p.aclOut = ''; }); M.limparTabelas(est); desenharTudo(); return; }
+        if (ac === 'tirar-regra') { const a = ap(sel); const l = a.acls[b.dataset.nome]; l.splice(Number(b.dataset.i), 1); if (!l.length) delete a.acls[b.dataset.nome]; M.limparTabelas(est); desenharTudo(); return; }
         if (ac === 'tirar-dns') { const a = ap(sel); delete a.servicoDns.registros[b.dataset.nome]; desenharTudo(); return; }
         if (ac === 'tirar-sub') { const a = ap(sel); const pf = M.porta(a, b.closest('[data-porta]').dataset.porta); pf.subs.splice(Number(b.dataset.i), 1); M.limparTabelas(est); desenharTudo(); return; }
         if (ac === 'tirar-pool') { const a = ap(sel); a.servicoDhcp.pools.splice(Number(b.dataset.i), 1); desenharTudo(); return; }
@@ -522,6 +580,7 @@ export function abrirBancada() {
     $('.bc-config').addEventListener('change', (ev) => {
         const inp = ev.target; const a = ap(sel);
         if (a && inp.dataset.nat === 'ativo') { a.nat = inp.checked; M.limparTabelas(est); desenharTudo(); return; }
+        if (a && inp.dataset.servico) { a.servicos = a.servicos || {}; a.servicos[inp.dataset.servico] = inp.checked; M.limparTabelas(est); desenharTudo(); return; }
         if (a && inp.dataset.dnsserv === 'ativo') { a.servicoDns = a.servicoDns || { ativo: false, registros: {} }; a.servicoDns.ativo = inp.checked; desenharTudo(); return; }
         if (a && inp.dataset.dhcp === 'ativo') { a.servicoDhcp = a.servicoDhcp || { ativo: false, pools: [], concessoes: {} }; a.servicoDhcp.ativo = inp.checked; desenharTudo(); return; }
         if (!a || !inp.dataset.campo) return;
@@ -537,6 +596,7 @@ export function abrirBancada() {
         if (inp.dataset.campo === 'dns') { if (v && ipParaNumero(v) === null) { status(`DNS "${v}" não é um IPv4 válido.`); return; } a.dns = v; }
         if (p && inp.dataset.campo === 'vlan') { const v = Number(v0()); if (!(v >= 1 && v <= 4094)) { status('VLAN vai de 1 a 4094.'); return; } p.vlan = v; }
         if (p && inp.dataset.campo === 'permitidas') { if (v && !/^(all|todas|[\d\s,]+)$/i.test(v)) { status('VLANs permitidas: deixe vazio (todas) ou liste os números, ex.: 10,20.'); return; } p.permitidas = v; }
+        if (p && (inp.dataset.campo === 'aclin' || inp.dataset.campo === 'aclout')) { p[inp.dataset.campo === 'aclin' ? 'aclIn' : 'aclOut'] = inp.value; }
         if (p && inp.dataset.campo === 'helper') { if (v && ipParaNumero(v) === null) { status(`"${v}" não é um IPv4 válido.`); return; } p.helper = v; }
         M.limparTabelas(est); status(''); desenharTudo();
     });
@@ -549,6 +609,16 @@ export function abrirBancada() {
             if ((gw && ipParaNumero(gw) === null) || (dns && ipParaNumero(dns) === null)) { status('Pool: gateway e DNS, se preenchidos, precisam ser IPv4 válidos.'); return; }
             a.servicoDhcp = a.servicoDhcp || { ativo: true, pools: [], concessoes: {} };
             a.servicoDhcp.pools.push({ inicio: ini, fim, prefixo: pre, gateway: gw, dns }); status(''); desenharTudo(); return;
+        }
+        if (f.classList.contains('bc-nova-acl')) {
+            const nome = f.nome.value.trim(); const proto = f.proto.value; const o = lerBloco(f.origem.value), d = lerBloco(f.destino.value);
+            const po = f.po.value.trim() ? Number(f.po.value) : null, pd = f.pd.value.trim() ? Number(f.pd.value) : null;
+            if (!/^[A-Za-z0-9_-]{1,12}$/.test(nome)) { status('ACL: dê um número ou nome à lista (ex.: 101).'); return; }
+            if (!o.ok || !d.ok) { status('Origem e destino: any, host 1.2.3.4 ou rede/máscara (10.0.0.0/24).'); return; }
+            if ((po || pd) && proto !== 'tcp' && proto !== 'udp') { status('Porta só vale com tcp ou udp (ip e icmp não têm porta).'); return; }
+            if ((po !== null && !(po >= 1 && po <= 65535)) || (pd !== null && !(pd >= 1 && pd <= 65535))) { status('Porta vai de 1 a 65535.'); return; }
+            a.acls = a.acls || {}; (a.acls[nome] = a.acls[nome] || []).push({ acao: f.acao.value, proto, origem: o.v, destino: d.v, po, pd });
+            M.limparTabelas(est); status(''); desenharTudo(); return;
         }
         if (f.classList.contains('bc-novo-dns')) {
             const nome = f.nome.value.trim().toLowerCase().replace(/\.$/, ''), ip = f.ip.value.trim();
