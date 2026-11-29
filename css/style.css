@@ -3245,3 +3245,27 @@ body.modo-bancada { overflow: hidden; }
 .tx-linha td.espera { background: #422006; }
 .tx-linha td.deadlock { background: #450a0a; }
 .tx-res.ruim { border-color: #ef4444; } .tx-res.bom { border-color: #16a34a; }
+/* Laboratório de BD, parte 3: normalização */
+.bd-painel-nf, .bd-palco-nf { display: flex; flex-direction: column; gap: 8px; }
+.bd-painel-nf[hidden], .bd-palco-nf[hidden] { display: none; }
+.nf-ex { font-size: 11px; } .nf-ex th { white-space: nowrap; }
+.nf-dfs, .nf-regras { margin: 0; padding-left: 18px; font-size: 13px; color: #cbd5e1; }
+.nf-dfs li { margin: 3px 0; font-family: ui-monospace, monospace; font-size: 12px; }
+.nf-regras li { margin: 2px 0; }
+.nf-tabs { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+.nf-tab { background: #111c33; border: 1px solid #334155; border-radius: 10px; padding: 10px; }
+.nf-tab-cab { display: flex; gap: 6px; margin-bottom: 8px; }
+.nf-tab-cab input { flex: 1; font-weight: 700; }
+.nf-attrs { display: flex; flex-wrap: wrap; gap: 5px; }
+.nf-chip { display: inline-flex; border-radius: 999px; overflow: hidden; border: 1px solid #334155; }
+.bancada .nf-chip button { border: 0; border-radius: 0; padding: 3px 9px; font-size: 12px; background: #0b1222; color: #64748b; font-family: ui-monospace, monospace; }
+.nf-chip.on { border-color: #3b82f6; }
+.bancada .nf-chip.on button { background: #1e3a8a; color: #fff; }
+.bancada .nf-chip .nf-key { padding: 3px 6px; opacity: .35; background: #1e293b; }
+.bancada .nf-chip .nf-key.on { opacity: 1; background: #a16207; }
+.nf-veredito { font-weight: 700; margin: 8px 0 2px; }
+.nf-veredito.fn3 { color: #4ade80; } .nf-veredito.fn2 { color: #fbbf24; } .nf-veredito.fn1, .nf-veredito.fn0 { color: #f87171; }
+.nf-geral.bom { border-color: #16a34a; } .nf-geral.ruim { border-color: #ef4444; }
+.so-ctrl { flex-wrap: wrap; }
+@media (max-width: 899px) { .so-corpo { overflow-x: hidden; } .so-area, .so-palco { min-width: 0; max-width: 100%; } .nf-tabs { grid-template-columns: 1fr; } }
+@media (max-width: 899px) { .so-corpo { grid-template-columns: minmax(0, 1fr); } .so-painel { min-width: 0; } }

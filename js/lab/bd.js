@@ -8,10 +8,11 @@
 
 import { esc } from '../ui.js';
 import { rodarLab, tabelasLab, traduzirErro } from '../laboratorio-sql.js';
-import { MISSOES_BD, MISSOES_TX } from './bd-missoes.js';
+import { MISSOES_BD, MISSOES_TX, MISSOES_NF, PROBLEMAS_NF } from './bd-missoes.js';
+import { conferirTudo } from './normalizacao.js';
 import * as TX from './transacoes.js';
 
-const TODAS = [...MISSOES_BD, ...MISSOES_TX];
+const TODAS = [...MISSOES_BD, ...MISSOES_TX, ...MISSOES_NF];
 const TX_LIVRE = { T1: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 10 }, { tipo: 'commit' }], T2: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 20 }, { tipo: 'commit' }] };
 import { irPara, BOTOES_LAB } from './navegar.js';
 
@@ -49,6 +50,10 @@ export function abrirLabBD() {
     // Parte 2 (transações concorrentes)
     let modulo = 'sql', roteiroTx = TX_LIVRE, nivelTx = 'RC', simTx = TX.novaSimulacao(TX_LIVRE, 'RC'), registrouTx = false;
     const reiniciarTx = () => { simTx = TX.novaSimulacao(roteiroTx, nivelTx); registrouTx = false; };
+    // Parte 3 (normalização)
+    let problemaNf = PROBLEMAS_NF.pedido, tabelasNf = [], resultadoNf = null;
+    const reiniciarNf = () => { tabelasNf = [{ nome: problemaNf.nome, attrs: [...problemaNf.attrs], chave: [...problemaNf.chave] }]; resultadoNf = null; };
+    reiniciarNf();
 
     const el = document.createElement('div');
     el.className = 'bancada so bd';
@@ -62,7 +67,8 @@ export function abrirLabBD() {
         </header>
         <div class="so-corpo">
             <aside class="so-painel">
-                <div class="bc-modo so-modulo" role="group" aria-label="Assunto"><button type="button" data-modulo="sql">⌨️ Consultas SQL</button><button type="button" data-modulo="tx">⇄ Transações</button></div>
+                <div class="bc-modo so-modulo" role="group" aria-label="Assunto"><button type="button" data-modulo="sql" title="Consultas SQL">⌨️ SQL</button><button type="button" data-modulo="tx">⇄ Transações</button><button type="button" data-modulo="nf">🧱 Normalização</button></div>
+                <div class="bd-painel-nf"></div>
                 <div class="bd-painel-tx"></div>
                 <div class="bd-painel-sql">
                 <p class="bc-rot">Banco: Empresa</p>
@@ -75,6 +81,7 @@ export function abrirLabBD() {
             </aside>
             <section class="so-area">
                 <div class="so-palco bd-palco-tx"></div>
+                <div class="so-palco bd-palco-nf"></div>
                 <div class="so-palco bd-palco-sql">
                     <textarea class="bd-editor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Comandos SQL"></textarea>
                     <div class="so-ctrl bd-ctrl"><button type="button" class="bc-destaque" data-acao="executar">▶ Executar</button><span class="bc-nota bd-trava" hidden></span></div>
@@ -102,7 +109,46 @@ export function abrirLabBD() {
         el.querySelectorAll('[data-modulo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modulo === modulo)));
         $('.bd-painel-sql').hidden = $('.bd-palco-sql').hidden = modulo !== 'sql';
         $('.bd-painel-tx').hidden = $('.bd-palco-tx').hidden = modulo !== 'tx';
+        $('.bd-painel-nf').hidden = $('.bd-palco-nf').hidden = modulo !== 'nf';
         if (modulo === 'tx') desenharTx();
+        if (modulo === 'nf') desenharNf();
+    }
+    function desenharNf() {
+        const p = problemaNf;
+        $('.bd-painel-nf').innerHTML = `<p class="bc-rot">Tabela original: ${esc(p.nome)}</p>
+            <div class="so-tab-rolar"><table class="so-tab-res bd-tab nf-ex"><thead><tr>${p.attrs.map(a => `<th>${p.chave.includes(a) ? '🔑 ' : ''}${esc(a)}</th>`).join('')}</tr></thead>
+            <tbody>${p.exemplo.map(l => `<tr>${l.map(v => `<td>${esc(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+            <p class="bc-rot">Dependências funcionais (quem determina quem)</p>
+            <ul class="nf-dfs">${p.dfs.map(d => `<li><b>${esc(d.de.join(', '))}</b> → ${esc(d.para.join(', '))}</li>`).join('')}${(p.multivalorados || []).map(a => `<li><b>${esc(a)}</b>: guarda vários valores (lista)</li>`).join('')}</ul>
+            <p class="bc-rot">As regras</p>
+            <ul class="nf-regras"><li><b>1FN</b> um valor por célula (sem listas)</li><li><b>2FN</b> nada depende de PARTE da chave</li><li><b>3FN</b> nada depende de quem não é chave</li></ul>`;
+        const travaNf = travado();
+        const cartao = (t, i) => {
+            const r = resultadoNf && resultadoNf.porTabela[i];
+            return `<div class="nf-tab">
+                <div class="nf-tab-cab"><input data-nf-nome="${i}" value="${esc(t.nome)}" aria-label="Nome da tabela" maxlength="20">${tabelasNf.length > 1 ? `<button type="button" data-nf-tirar="${i}" aria-label="Tirar a tabela">✕</button>` : ''}</div>
+                <div class="nf-attrs">${p.attrs.map(a => { const tem = t.attrs.includes(a), ch = t.chave.includes(a);
+                    return `<span class="nf-chip${tem ? ' on' : ''}"><button type="button" data-nf-attr="${i}|${a}">${esc(a)}</button>${tem ? `<button type="button" class="nf-key${ch ? ' on' : ''}" data-nf-chave="${i}|${a}" aria-label="Chave: ${esc(a)}">🔑</button>` : ''}</span>`; }).join('')}</div>
+                ${r ? `<p class="nf-veredito fn${r.fn}">${r.fn >= 3 && !r.problemas.length ? '✓ 3FN' : `Está na ${r.fn ? r.fn + 'FN' : 'nenhuma forma normal'}`}</p>${r.problemas.map(x => `<p class="bc-nota bc-ruim">${esc(x)}</p>`).join('')}` : ''}
+            </div>`;
+        };
+        const g = resultadoNf;
+        $('.bd-palco-nf').innerHTML = `<p class="bc-nota">Toque numa coluna para pôr ou tirar da tabela; toque na 🔑 para marcar a chave primária. Colunas iguais em duas tabelas viram a ligação (chave estrangeira).</p>
+            <div class="nf-tabs">${tabelasNf.map(cartao).join('')}</div>
+            <div class="so-ctrl"><button type="button" data-acao="nf-nova">+ Nova tabela</button><button type="button" class="bc-destaque" data-acao="nf-conferir"${travaNf ? ' disabled' : ''}>✓ Conferir</button><button type="button" data-acao="nf-recomecar">↺ Começar de novo</button></div>
+            ${travaNf ? '<p class="bc-nota">✎ Faça a previsão no cartão primeiro.</p>' : ''}
+            ${g ? `<div class="so-agora nf-geral ${g.ok && g.fnMin >= 3 ? 'bom' : 'ruim'}">
+                <p>${g.ok && g.fnMin >= 3 ? '✓ <b>Tudo em 3FN</b>, sem perder informação.' : `Forma normal do conjunto: <b>${g.fnMin ? g.fnMin + 'FN' : 'nenhuma'}</b> (vale a pior tabela).`}</p>
+                ${g.faltam.length ? `<p class="bc-ruim">Faltam colunas: ${esc(g.faltam.join(', '))}.</p>` : ''}
+                ${g.dfsPerdidas.length ? `<p class="bc-ruim">Dependências que ficaram espalhadas (nenhuma tabela tem os dois lados): ${esc(g.dfsPerdidas.join('; '))}.</p>` : ''}
+                ${!g.semPerda ? `<p class="bc-ruim">Junção com perda: nenhuma tabela guarda a chave original (${esc(p.chave.join(', '))}). Juntando as tabelas, não dá para voltar à original.</p>` : ''}
+            </div>` : ''}`;
+    }
+    function conferirNf() {
+        if (travado()) return;
+        resultadoNf = conferirTudo(tabelasNf, problemaNf);
+        if (missao) missao.conferencias.push({ r: resultadoNf });
+        desenharNf(); desenharMissao();
     }
     function desenharTx() {
         const trava = travado();
@@ -192,7 +238,7 @@ export function abrirLabBD() {
         return idx;
     }
     function avaliar() {
-        const ctx = { tabelasVistas: missao.tabelasVistas, execs: missao.execs, historico, sims: missao.sims, desafios: missao.acoes.desafios || [] };
+        const ctx = { tabelasVistas: missao.tabelasVistas, execs: missao.execs, historico, sims: missao.sims, conferencias: missao.conferencias, tabelas: tabelasNf, desafios: missao.acoes.desafios || [] };
         return missao.def.objetivos.map((o, i) => {
             if (o.fixo && missao.feitos.has(i)) return true;
             let ok = false; try { ok = !!o.ok(ctx); } catch (e) { ok = false; }
@@ -201,8 +247,9 @@ export function abrirLabBD() {
         });
     }
     function iniciarMissao(def) {
-        missao = { def, execs: [], sims: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true, tabelasVistas: false };
-        modulo = def.modulo === 'tx' ? 'tx' : 'sql';
+        missao = { def, execs: [], sims: [], conferencias: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true, tabelasVistas: false };
+        modulo = ['tx', 'nf'].includes(def.modulo) ? def.modulo : 'sql';
+        if (modulo === 'nf') { problemaNf = PROBLEMAS_NF[def.problema]; reiniciarNf(); }
         if (modulo === 'tx') { const ini = def.inicio(); roteiroTx = ini.roteiro; nivelTx = ini.nivel; reiniciarTx(); }
         historico = [...(def.historicoInicial || [])];
         editor.value = def.inicial || '';
@@ -248,12 +295,13 @@ export function abrirLabBD() {
         d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Banco de Dados</p>
             ${TODAS.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
                 return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${feitas[m.id] ? '✓' : '○'}</span><span><b>${esc(m.titulo)}</b><small>${tipo(m)}</small></span></button>`; }).join('')}
-            <p class="bc-nota">Em breve: normalização (1FN, 2FN, 3FN).</p>
+            <p class="bc-nota">Banco de Dados: consultas, transações e normalização.</p>
             <button type="button" data-acao="fechar-dialogo">Fechar</button></div>`;
         d.hidden = false;
     }
 
     // ---------- eventos ----------
+    el.addEventListener('change', (ev) => { const i = ev.target.dataset.nfNome; if (i !== undefined) { tabelasNf[Number(i)].nome = ev.target.value.trim().slice(0, 20) || `Tabela${Number(i) + 1}`; } });
     el.addEventListener('submit', (ev) => {
         const f = ev.target.closest('.bc-desafio'); if (!f || !missao) return;
         ev.preventDefault();
@@ -262,7 +310,7 @@ export function abrirLabBD() {
         const certos = ds.campos.map((c, k) => { const v = f.elements[`c${k}`].value; ac.rascunho[`${i}-${k}`] = v; return Math.abs(numero(v) - numero(c.certo)) < 0.006; });
         if (certos.every(Boolean)) { ac.desafios = ac.desafios || []; ac.desafios[i] = true; ac.msg = ds.msg || 'Certo!'; ac.msgOk = true; }
         else { ac.msg = `Ainda não: ${certos.filter(x => !x).length} de ${certos.length} campo(s) errado(s). Olhe as tabelas e refaça.`; ac.msgOk = false; }
-        desenharLado(); if (modulo === 'tx') desenharTx(); desenharMissao();
+        desenharLado(); if (modulo === 'tx') desenharTx(); if (modulo === 'nf') desenharNf(); desenharMissao();
     });
     el.addEventListener('click', (ev) => {
         const b = ev.target.closest('button'); if (!b || b.closest('.bc-desafio')) return;
@@ -270,6 +318,9 @@ export function abrirLabBD() {
         if (b.dataset.modulo) { modulo = b.dataset.modulo; desenharModulo(); return; }
         if (b.dataset.nivel) { nivelTx = b.dataset.nivel; reiniciarTx(); desenharTx(); desenharMissao(); return; }
         if (b.dataset.tx) { passoTx(b.dataset.tx); return; }
+        if (b.dataset.nfAttr) { const [i, a] = b.dataset.nfAttr.split('|'); const t = tabelasNf[Number(i)]; if (t.attrs.includes(a)) { t.attrs = t.attrs.filter(x => x !== a); t.chave = t.chave.filter(x => x !== a); } else t.attrs = problemaNf.attrs.filter(x => x === a || t.attrs.includes(x)); resultadoNf = null; desenharNf(); return; }
+        if (b.dataset.nfChave) { const [i, a] = b.dataset.nfChave.split('|'); const t = tabelasNf[Number(i)]; t.chave = t.chave.includes(a) ? t.chave.filter(x => x !== a) : problemaNf.attrs.filter(x => x === a || t.chave.includes(x)); resultadoNf = null; desenharNf(); return; }
+        if (b.dataset.nfTirar !== undefined) { tabelasNf.splice(Number(b.dataset.nfTirar), 1); resultadoNf = null; desenharNf(); return; }
         if (b.dataset.ir) { const destino = b.dataset.ir; fechar(); irPara(destino); return; }
         if (b.closest('.bc-missao') && missao) {
             const k = b.dataset.missao;
@@ -293,6 +344,9 @@ export function abrirLabBD() {
         if (ac === 'executar') return executarSql();
         if (ac === 'tabelas') return verTabelas();
         if (ac === 'tx-recomecar') { reiniciarTx(); desenharTx(); return; }
+        if (ac === 'nf-nova') { if (tabelasNf.length < 6) tabelasNf.push({ nome: `Tabela${tabelasNf.length + 1}`, attrs: [], chave: [] }); resultadoNf = null; desenharNf(); return; }
+        if (ac === 'nf-conferir') return conferirNf();
+        if (ac === 'nf-recomecar') { reiniciarNf(); desenharNf(); return; }
         if (ac === 'recomecar') { historico = missao ? [...(missao.def.historicoInicial || [])] : []; saidaHTML = '<p class="bc-nota">Banco de volta ao começo.</p>'; desenharSaida(); desenharLado(); desenharMissao(); }
     });
     editor.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); executarSql(); } });
