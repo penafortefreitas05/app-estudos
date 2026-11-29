@@ -8,7 +8,11 @@
 
 import { esc } from '../ui.js';
 import { rodarLab, tabelasLab, traduzirErro } from '../laboratorio-sql.js';
-import { MISSOES_BD } from './bd-missoes.js';
+import { MISSOES_BD, MISSOES_TX } from './bd-missoes.js';
+import * as TX from './transacoes.js';
+
+const TODAS = [...MISSOES_BD, ...MISSOES_TX];
+const TX_LIVRE = { T1: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 10 }, { tipo: 'commit' }], T2: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 20 }, { tipo: 'commit' }] };
 import { irPara, BOTOES_LAB } from './navegar.js';
 
 const CHAVE_MISSOES = 'focopro_lab_bd_missoes';
@@ -42,6 +46,9 @@ export function abrirLabBD() {
     let missao = null; // { def, execs, acoes, feitos, dicas, resposta, aberta, tabelasVistas }
     let saidaHTML = '', ocupado = false;
     const execsLivres = [];
+    // Parte 2 (transações concorrentes)
+    let modulo = 'sql', roteiroTx = TX_LIVRE, nivelTx = 'RC', simTx = TX.novaSimulacao(TX_LIVRE, 'RC'), registrouTx = false;
+    const reiniciarTx = () => { simTx = TX.novaSimulacao(roteiroTx, nivelTx); registrouTx = false; };
 
     const el = document.createElement('div');
     el.className = 'bancada so bd';
@@ -55,15 +62,20 @@ export function abrirLabBD() {
         </header>
         <div class="so-corpo">
             <aside class="so-painel">
+                <div class="bc-modo so-modulo" role="group" aria-label="Assunto"><button type="button" data-modulo="sql">⌨️ Consultas SQL</button><button type="button" data-modulo="tx">⇄ Transações</button></div>
+                <div class="bd-painel-tx"></div>
+                <div class="bd-painel-sql">
                 <p class="bc-rot">Banco: Empresa</p>
                 <p class="bc-nota">departamento (id, nome, cidade) · empregado (id, nome, salario, departamento_id, gerente_id, admissao) · projeto (id, nome, departamento_id) · alocacao (empregado_id, projeto_id, horas)</p>
                 <button type="button" data-acao="tabelas">▦ Ver tabelas</button>
                 <div class="bd-hist"></div>
                 <button type="button" data-acao="recomecar">↺ Recomeçar o banco</button>
                 <p class="bc-nota">SQLite aqui no aparelho. Termine cada comando com ";". Ctrl+Enter executa.</p>
+                </div>
             </aside>
             <section class="so-area">
-                <div class="so-palco">
+                <div class="so-palco bd-palco-tx"></div>
+                <div class="so-palco bd-palco-sql">
                     <textarea class="bd-editor" rows="7" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Comandos SQL"></textarea>
                     <div class="so-ctrl bd-ctrl"><button type="button" class="bc-destaque" data-acao="executar">▶ Executar</button><span class="bc-nota bd-trava" hidden></span></div>
                     <div class="bd-saida" aria-live="polite"></div>
@@ -85,6 +97,48 @@ export function abrirLabBD() {
         return `<div class="so-tab-rolar"><table class="so-tab-res bd-tab"><thead><tr>${r.columns.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead>
             <tbody>${linhas.map(l => `<tr>${l.map(v => v === null ? '<td class="bd-nulo">NULL</td>' : `<td>${esc(String(typeof v === 'number' ? Math.round(v * 100) / 100 : v))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
             <p class="bc-nota">${r.values.length} linha(s)${r.values.length > LIMITE ? ` · mostrando ${LIMITE}` : ''}.</p>`;
+    }
+    function desenharModulo() {
+        el.querySelectorAll('[data-modulo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modulo === modulo)));
+        $('.bd-painel-sql').hidden = $('.bd-palco-sql').hidden = modulo !== 'sql';
+        $('.bd-painel-tx').hidden = $('.bd-palco-tx').hidden = modulo !== 'tx';
+        if (modulo === 'tx') desenharTx();
+    }
+    function desenharTx() {
+        const trava = travado();
+        const s = simTx;
+        const coluna = t => { const x = s.tx[t]; return `<div class="tx-col"><p class="bc-rot">${t} · <span class="tx-est ${x.estado}">${x.estado === 'ativa' ? (x.esperando ? 'esperando' : 'ativa') : x.estado}</span></p>
+            <ol class="tx-ops">${x.ops.map((o, k) => `<li class="${k < x.i ? 'feito' : k === x.i && x.estado === 'ativa' ? 'prox' : ''}">${esc(TX.opTexto(o))}</li>`).join('')}</ol>
+            <button type="button" class="bc-destaque" data-tx="${t}"${trava || x.estado !== 'ativa' ? ' disabled' : ''}>▶ Próximo de ${t}</button></div>`; };
+        $('.bd-painel-tx').innerHTML = `<p class="bc-rot">Nível de isolamento</p>
+            <div class="so-algs">${Object.entries(TX.NIVEIS).map(([k, n]) => `<button type="button" data-nivel="${k}" aria-pressed="${k === nivelTx}"><b>${esc(n.nome)}</b><small>${esc(n.curto)}</small></button>`).join('')}</div>
+            <p class="bc-nota">Trocar o nível recomeça a simulação.</p>
+            <div class="tx-cols">${coluna('T1')}${coluna('T2')}</div>
+            <button type="button" data-acao="tx-recomecar">↺ Recomeçar</button>
+            ${trava ? '<p class="bc-nota">✎ Faça a previsão no cartão primeiro.</p>' : ''}`;
+        const r = TX.resumo(s);
+        const cel = (e, t) => e.t === t ? `<td class="${e.tipo}"><b>${esc(e.op)}</b><br>${esc(e.msg)}</td>` : '<td></td>';
+        const info = t => { const x = s.tx[t]; return `<div class="tx-info"><b>${t}</b> leu: <b>${x.lido === null ? '—' : x.lido}</b> · escrita pendente: <b>${x.escreveu === null || x.estado !== 'ativa' ? '—' : x.escreveu}</b>${s.lockX === t ? ' · 🔒 escrita' : ''}${s.lockS.includes(t) ? ' · 🔐 leitura' : ''}</div>`; };
+        $('.bd-palco-tx').innerHTML = `
+            <div class="tx-topo"><div class="tx-saldo"><small>Saldo confirmado no banco</small><b>${s.confirmado}</b></div><div>${info('T1')}${info('T2')}<p class="bc-nota">Nível: <b>${esc(TX.NIVEIS[s.nivel].nome)}</b></p></div></div>
+            <p class="bc-rot">Linha do tempo (o escalonamento)</p>
+            ${s.log.length ? `<div class="so-tab-rolar"><table class="so-tab-res tx-linha"><thead><tr><th>#</th><th>T1</th><th>T2</th></tr></thead><tbody>${s.log.map((e, k) => `<tr><td>${k + 1}</td>${cel(e, 'T1')}${cel(e, 'T2')}</tr>`).join('')}</tbody></table></div>` : '<p class="bc-nota">Toque em "Próximo de T1" ou "Próximo de T2" à esquerda. Você escolhe a ordem.</p>'}
+            ${r.terminou ? `<div class="so-agora tx-res ${r.perdida ? 'ruim' : 'bom'}"><p>Saldo final <b>${r.final}</b> · esperado pelas transações confirmadas <b>${r.esperado}</b>.</p>
+                ${r.perdida ? '<p class="bc-ruim">⚠ Atualização perdida: um depósito confirmado sumiu.</p>' : '<p class="bc-bom">✓ Nenhum depósito confirmado se perdeu.</p>'}
+                ${r.leituraSuja ? '<p class="bc-ruim">⚠ Houve leitura suja: alguém leu um valor que não estava confirmado.</p>' : ''}
+                ${r.naoRepetivel ? '<p class="bc-ruim">⚠ Leitura não repetível: a mesma transação leu o saldo duas vezes e achou valores diferentes.</p>' : ''}
+                ${r.deadlock ? '<p>Houve deadlock: o SGBD desfez a vítima. Na vida real ela seria repetida.</p>' : ''}</div>` : ''}`;
+    }
+    function passoTx(t) {
+        if (travado()) return;
+        TX.passo(simTx, t);
+        const r = TX.resumo(simTx);
+        if (r.terminou && !registrouTx && missao) {
+            registrouTx = true;
+            const t2 = simTx.tx.T2.leituras;
+            missao.sims.push({ nivel: simTx.nivel, r, t2leu: t2.length ? t2[0] : null, houveEspera: simTx.log.some(e => e.tipo === 'espera') });
+        }
+        desenharTx(); desenharMissao();
     }
     function desenharLado() {
         $('.bd-hist').innerHTML = historico.length
@@ -138,7 +192,7 @@ export function abrirLabBD() {
         return idx;
     }
     function avaliar() {
-        const ctx = { tabelasVistas: missao.tabelasVistas, execs: missao.execs, historico, desafios: missao.acoes.desafios || [] };
+        const ctx = { tabelasVistas: missao.tabelasVistas, execs: missao.execs, historico, sims: missao.sims, desafios: missao.acoes.desafios || [] };
         return missao.def.objetivos.map((o, i) => {
             if (o.fixo && missao.feitos.has(i)) return true;
             let ok = false; try { ok = !!o.ok(ctx); } catch (e) { ok = false; }
@@ -147,11 +201,13 @@ export function abrirLabBD() {
         });
     }
     function iniciarMissao(def) {
-        missao = { def, execs: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true, tabelasVistas: false };
+        missao = { def, execs: [], sims: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true, tabelasVistas: false };
+        modulo = def.modulo === 'tx' ? 'tx' : 'sql';
+        if (modulo === 'tx') { const ini = def.inicio(); roteiroTx = ini.roteiro; nivelTx = ini.nivel; reiniciarTx(); }
         historico = [...(def.historicoInicial || [])];
         editor.value = def.inicial || '';
         saidaHTML = ''; $('.bc-dialogo').hidden = true;
-        desenharSaida(); desenharLado(); desenharMissao();
+        desenharSaida(); desenharLado(); desenharModulo(); desenharMissao();
     }
     function painelDesafio(d) {
         if (!d.desafios) return '';
@@ -190,9 +246,9 @@ export function abrirLabBD() {
         const tipo = m => m.tipo === 'chamado' ? 'Chamado: ache o erro na consulta e conserte' : m.tipo === 'tutorial' ? 'Tutorial: primeiras consultas' : 'Preveja antes de executar';
         const d = $('.bc-dialogo');
         d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Banco de Dados</p>
-            ${MISSOES_BD.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
+            ${TODAS.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
                 return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${feitas[m.id] ? '✓' : '○'}</span><span><b>${esc(m.titulo)}</b><small>${tipo(m)}</small></span></button>`; }).join('')}
-            <p class="bc-nota">Em breve: parte 2 (transações e concorrência, normalização).</p>
+            <p class="bc-nota">Em breve: normalização (1FN, 2FN, 3FN).</p>
             <button type="button" data-acao="fechar-dialogo">Fechar</button></div>`;
         d.hidden = false;
     }
@@ -206,11 +262,14 @@ export function abrirLabBD() {
         const certos = ds.campos.map((c, k) => { const v = f.elements[`c${k}`].value; ac.rascunho[`${i}-${k}`] = v; return Math.abs(numero(v) - numero(c.certo)) < 0.006; });
         if (certos.every(Boolean)) { ac.desafios = ac.desafios || []; ac.desafios[i] = true; ac.msg = ds.msg || 'Certo!'; ac.msgOk = true; }
         else { ac.msg = `Ainda não: ${certos.filter(x => !x).length} de ${certos.length} campo(s) errado(s). Olhe as tabelas e refaça.`; ac.msgOk = false; }
-        desenharLado(); desenharMissao();
+        desenharLado(); if (modulo === 'tx') desenharTx(); desenharMissao();
     });
     el.addEventListener('click', (ev) => {
         const b = ev.target.closest('button'); if (!b || b.closest('.bc-desafio')) return;
-        if (b.dataset.iniciar !== undefined) { iniciarMissao(MISSOES_BD[Number(b.dataset.iniciar)]); return; }
+        if (b.dataset.iniciar !== undefined) { iniciarMissao(TODAS[Number(b.dataset.iniciar)]); return; }
+        if (b.dataset.modulo) { modulo = b.dataset.modulo; desenharModulo(); return; }
+        if (b.dataset.nivel) { nivelTx = b.dataset.nivel; reiniciarTx(); desenharTx(); desenharMissao(); return; }
+        if (b.dataset.tx) { passoTx(b.dataset.tx); return; }
         if (b.dataset.ir) { const destino = b.dataset.ir; fechar(); irPara(destino); return; }
         if (b.closest('.bc-missao') && missao) {
             const k = b.dataset.missao;
@@ -233,6 +292,7 @@ export function abrirLabBD() {
         if (ac === 'fechar-dialogo') { $('.bc-dialogo').hidden = true; return; }
         if (ac === 'executar') return executarSql();
         if (ac === 'tabelas') return verTabelas();
+        if (ac === 'tx-recomecar') { reiniciarTx(); desenharTx(); return; }
         if (ac === 'recomecar') { historico = missao ? [...(missao.def.historicoInicial || [])] : []; saidaHTML = '<p class="bc-nota">Banco de volta ao começo.</p>'; desenharSaida(); desenharLado(); desenharMissao(); }
     });
     editor.addEventListener('keydown', (ev) => { if (ev.key === 'Enter' && (ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); executarSql(); } });
@@ -241,5 +301,5 @@ export function abrirLabBD() {
     function fechar() { document.removeEventListener('keydown', tecla); document.body.classList.remove('modo-bancada'); el.remove(); }
 
     if (!Object.keys(progresso()).length) iniciarMissao(MISSOES_BD[0]); // primeira visita: tutorial
-    else { desenharLado(); desenharSaida(); }
+    else { desenharLado(); desenharSaida(); desenharModulo(); }
 }

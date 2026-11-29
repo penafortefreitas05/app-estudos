@@ -114,3 +114,66 @@ export const MISSOES_BD = [
             explicacao: 'Transação = tudo ou nada. COMMIT confirma; ROLLBACK desfaz tudo desde o BEGIN. É o "A" do ACID (atomicidade). Os outros: consistência, isolamento e durabilidade (depois do COMMIT, sobrevive a falhas). E a lição prática: UPDATE e DELETE sem WHERE atingem a tabela inteira.' }
     }
 ];
+
+// ============================================================
+// Parte 2 · Transações concorrentes (29/11/2026)
+// ============================================================
+// ctx (módulo tx) = { sims: [{ nivel, r (resumo), t2leu }], desafios }
+const GT = 'BD · Parte 2 · Transações concorrentes';
+const DEP = { T1: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 10 }, { tipo: 'commit' }], T2: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 20 }, { tipo: 'commit' }] };
+const SUJA = { T1: [{ tipo: 'escrever', delta: 50 }, { tipo: 'rollback' }], T2: [{ tipo: 'ler' }, { tipo: 'commit' }] };
+const RELAT = { T1: [{ tipo: 'ler' }, { tipo: 'ler' }, { tipo: 'commit' }], T2: [{ tipo: 'escrever', delta: 30 }, { tipo: 'commit' }] };
+const sim = (ctx, f) => ctx.sims.some(f);
+
+export const MISSOES_TX = [
+    {
+        id: 'tx-0', modulo: 'tx', grupo: GT, titulo: 'Primeiros passos: duas transações, um saldo', tipo: 'tutorial',
+        historia: 'O saldo da conta é 100. Duas transações chegam ao mesmo tempo: T1 deposita 10 e T2 deposita 20. Cada uma LÊ o saldo, ESCREVE "lido + depósito" e dá COMMIT. Você decide a ordem dos passos, como o SGBD faria.',
+        inicio: () => ({ roteiro: DEP, nivel: 'RC' }),
+        objetivos: [
+            { texto: 'Rode T1 inteira e depois T2 inteira', como: 'Toque 3 vezes em "Próximo de T1" e depois 3 vezes em "Próximo de T2". Olhe a linha do tempo e o saldo no banco.', ok: ctx => sim(ctx, s => s.r.terminou && s.r.final === 130) },
+            { texto: 'Leia o resultado: 100 + 10 + 20 = 130', como: 'Quando as duas terminam, o quadro compara o saldo final com o esperado.', ok: ctx => sim(ctx, s => s.r.terminou && s.r.final === 130 && !s.r.perdida) }
+        ],
+        dicas: ['Cada transação só enxerga o que leu. "Escrever" usa o valor que ELA leu, não o saldo atual do banco.'],
+        pergunta: { texto: 'Uma depois da outra, sem misturar passos: como se chama esse escalonamento?', opcoes: ['Serial: sempre correto, mas sem concorrência', 'Concorrente', 'Deadlock'], certa: 0,
+            explicacao: 'Escalonamento serial = uma transação inteira, depois a outra. É sempre correto. O SGBD quer misturar passos (concorrência) para ganhar desempenho; o problema começa aí. Um escalonamento concorrente é "serializável" quando dá o mesmo resultado de algum serial.' }
+    },
+    {
+        id: 'tx-1', modulo: 'tx', grupo: GT, titulo: 'Chamado: "um depósito sumiu"', tipo: 'chamado',
+        historia: 'Os dois depósitos (10 e 20) caíram no mesmo segundo e o saldo terminou em 120, não 130. O banco usa READ COMMITTED. Reproduza o problema misturando os passos e depois mostre que o SERIALIZABLE não deixa isso acontecer.',
+        inicio: () => ({ roteiro: DEP, nivel: 'RC' }),
+        objetivos: [
+            { texto: 'Reproduza: termine com um depósito perdido em READ COMMITTED', ok: ctx => sim(ctx, s => s.nivel === 'RC' && s.r.perdida) },
+            { texto: 'Mesma mistura de passos em SERIALIZABLE, sem depósito perdido', ok: ctx => sim(ctx, s => s.nivel === 'SER' && s.r.terminou && !s.r.perdida) }
+        ],
+        dicas: ['O problema aparece quando as DUAS leem antes de alguma escrever: T1 lê, T2 lê, T1 escreve e confirma, T2 escreve e confirma.', 'Troque o nível para SERIALIZABLE (ele recomeça) e tente a mesma ordem. Leia o que o SGBD faz quando os dois esperam um pelo outro.'],
+        pergunta: { texto: 'Como o SERIALIZABLE evitou o depósito perdido?', opcoes: ['Com bloqueios: um esperou o outro e, no impasse, o SGBD desfez uma transação, que teria de tentar de novo', 'Somando os dois depósitos sozinho', 'Ignorando a segunda escrita'], certa: 0,
+            explicacao: 'Atualização perdida (lost update): duas transações leem o mesmo valor e a escrita de uma apaga a da outra. Com bloqueio compartilhado na leitura, nenhuma consegue escrever enquanto a outra segura o saldo; o impasse vira deadlock e o SGBD desfaz uma (vítima). Nada se perde: a vítima é repetida. Mais isolamento = mais correção, menos concorrência.' }
+    },
+    {
+        id: 'tx-2', modulo: 'tx', grupo: GT, titulo: 'Prever antes de ver: a leitura suja', tipo: 'contas', travar: true,
+        historia: 'T1 escreve "saldo + 50" e depois desiste (ROLLBACK). No meio, T2 lê o saldo para um relatório. O banco está em READ UNCOMMITTED. Se T2 ler DEPOIS da escrita de T1 e ANTES do ROLLBACK, que valor ela vê?',
+        inicio: () => ({ roteiro: SUJA, nivel: 'RU' }),
+        desafios: [{ titulo: 'Em READ UNCOMMITTED, que valor T2 lê?', campos: [{ rotulo: 'Valor lido', certo: '150', tipo: 'numero' }], msg: 'Isso: 150, um dinheiro que nunca existiu. Faça na tela e depois repita em READ COMMITTED.' }],
+        objetivos: [
+            { fixo: true, texto: 'Previsão certa no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'Faça a leitura suja em READ UNCOMMITTED', ok: ctx => sim(ctx, s => s.nivel === 'RU' && s.r.leituraSuja) },
+            { texto: 'Mesma ordem em READ COMMITTED: T2 lê 100', ok: ctx => sim(ctx, s => s.nivel === 'RC' && s.r.terminou && s.t2leu === 100) }
+        ],
+        dicas: ['Ordem: T1 escreve, T2 lê, T1 dá ROLLBACK, T2 dá COMMIT.'],
+        pergunta: { texto: 'Qual é o nível MAIS BAIXO que impede a leitura suja?', opcoes: ['READ COMMITTED', 'READ UNCOMMITTED', 'SERIALIZABLE'], certa: 0,
+            explicacao: 'Leitura suja (dirty read) = ler o que outra transação escreveu e ainda não confirmou. Se ela desfaz, quem leu usou um valor que nunca existiu. READ UNCOMMITTED permite; a partir de READ COMMITTED, não.' }
+    },
+    {
+        id: 'tx-3', modulo: 'tx', grupo: GT, titulo: 'Chamado: "o relatório mostrou dois saldos"', tipo: 'chamado',
+        historia: 'Um relatório (T1) lê o saldo duas vezes na mesma transação e mostrou valores diferentes. No meio, um depósito de 30 (T2) foi confirmado. O banco usa READ COMMITTED. Reproduza e evite subindo o nível.',
+        inicio: () => ({ roteiro: RELAT, nivel: 'RC' }),
+        objetivos: [
+            { texto: 'Reproduza as duas leituras diferentes em READ COMMITTED', ok: ctx => sim(ctx, s => s.nivel === 'RC' && s.r.naoRepetivel) },
+            { texto: 'Evite em REPEATABLE READ (mesma ideia de ordem)', ok: ctx => sim(ctx, s => s.nivel === 'RR' && s.r.terminou && !s.r.naoRepetivel && s.houveEspera) }
+        ],
+        dicas: ['Ordem: T1 lê, T2 escreve, T2 confirma, T1 lê de novo.', 'Em REPEATABLE READ, a leitura de T1 segura o saldo: T2 vai ter de esperar. Continue com T1 até o COMMIT e depois termine T2.'],
+        pergunta: { texto: 'Qual tabela está certa?', opcoes: ['READ COMMITTED evita leitura suja; REPEATABLE READ evita também a não repetível; SERIALIZABLE evita também o fantasma', 'READ UNCOMMITTED evita leitura suja', 'REPEATABLE READ evita o fantasma, e SERIALIZABLE não'], certa: 0,
+            explicacao: 'Leitura não repetível = ler o mesmo dado duas vezes na mesma transação e achar valores diferentes (outra transação mudou e confirmou no meio). Tabela clássica (SQL padrão): RU permite tudo; RC evita leitura suja; RR evita leitura suja e não repetível; SERIALIZABLE evita também o fantasma (linhas novas aparecendo numa consulta repetida).' }
+    }
+];
