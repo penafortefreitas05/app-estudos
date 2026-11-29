@@ -54,6 +54,30 @@ export function executar(rede, est, a, cmdTxt) {
         out.push({ t: '', texto: `Inside interfaces: ${a.portas.filter(p => p.nat === 'inside').map(p => p.nome).join(', ') || '(nenhuma)'}` });
         out.push({ t: '', texto: `Outside interfaces: ${a.portas.filter(p => p.nat === 'outside').map(p => p.nome).join(', ') || '(nenhuma)'}` });
     }
+    else if ((c === 'telnet' || c === 'curl') && args[0]) {
+        const seguro = /^https:/i.test(args[0]); const ip = args[0].replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+        const porta = c === 'telnet' ? Number(args[1] || 23) : seguro ? 443 : 80;
+        const r = M.conectar(rede, est, a.id, ip, porta);
+        if (r.ok) {
+            if (c === 'curl') out.push({ t: '', texto: 'HTTP/1.1 200 OK' }, { t: '', texto: `<html>Bem-vindo ao ${r.servidor.nome} (${seguro ? 'HTTPS, porta 443' : 'HTTP, porta 80'})</html>` });
+            else out.push({ t: '', texto: `Connecting To ${ip}... conectado: a porta ${porta}/TCP está aberta.` });
+            out.push({ t: 'ok', texto: `Por quê: ${r.explicacao}.` });
+        } else {
+            out.push({ t: '', texto: c === 'curl' ? `curl: (7) falha ao conectar em ${ip} porta ${porta}` : `Connecting To ${ip}...Could not open connection to the host, on port ${porta}: Connect failed` });
+            out.push({ t: 'ruim', texto: `Por quê: ${r.explicacao}.` });
+        }
+    }
+    else if (c === 'show' && /^access-lists?/.test(resto)) linhas(M.listarAcls(est, rede, a.id));
+    else if (c === 'show' && /^span/.test(resto)) linhas(M.showSpanningTree(rede, a.id));
+    else if (c === 'show' && resto === 'dns') {
+        const d = a.servicoDns;
+        if (!d) out.push({ t: '', texto: 'Este aparelho não tem serviço DNS.' });
+        else { out.push({ t: d.ativo ? 'ok' : 'ruim', texto: `Serviço DNS: ${d.ativo ? 'LIGADO' : 'DESLIGADO'}` }); Object.entries(d.registros || {}).forEach(([k, v]) => out.push({ t: '', texto: `A  ${k} → ${v}` })); }
+    }
+    else if (c === 'show' && resto === 'servicos') {
+        const sv = a.servicos || {};
+        M.SERVICOS.forEach(x => out.push({ t: sv[x.k] ? 'ok' : 'ruim', texto: `${x.nome.padEnd(20)} porta ${String(x.porta).padEnd(4)} ${sv[x.k] ? 'ouvindo' : 'desligado'}` }));
+    }
     else if (c === 'ping') {
         const r = M.ping(rede, est, a.id, args[0]);
         linhas(r.linhas);
@@ -88,7 +112,7 @@ export function executar(rede, est, a, cmdTxt) {
     } else out.push({ t: '', texto: 'Comando não disponível aqui.' });
     return out;
 }
-const rotuloCmd = c => ({ 'show dhcp': 'ver serviço DHCP', 'show interfaces status': 'show interfaces status' }[c] || c);
+const rotuloCmd = c => ({ 'show dhcp': 'ver serviço DHCP', 'show dns': 'ver registros DNS', 'show servicos': 'ver serviços e portas' }[c] || c);
 
 export function abrirBolso() {
     if (document.querySelector('.bolso')) return;
