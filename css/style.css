@@ -3221,3 +3221,27 @@ body.modo-bancada { overflow: hidden; }
 .bd-lista { max-height: 160px; }
 .bd-lista code { font-size: 11px; color: #cbd5e1; word-break: break-all; }
 .bd .so-painel > button { text-align: left; }
+/* Laboratório de BD, parte 2: transações concorrentes */
+.bd-painel-tx, .bd-painel-sql { display: flex; flex-direction: column; gap: 8px; }
+.bd-painel-tx[hidden], .bd-painel-sql[hidden], .bd-palco-tx[hidden], .bd-palco-sql[hidden] { display: none; }
+.tx-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tx-col { background: #111c33; border: 1px solid #1e293b; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+.tx-col .bc-rot { margin: 0; }
+.tx-ops { margin: 0; padding-left: 18px; font-size: 12px; color: #94a3b8; }
+.tx-ops li.feito { color: #475569; text-decoration: line-through; }
+.tx-ops li.prox { color: #fff; font-weight: 700; }
+.bancada .tx-col button { font-size: 12px; padding: 6px; }
+.bancada .tx-col button:disabled { opacity: .4; cursor: default; }
+.tx-est { font-weight: 600; text-transform: none; letter-spacing: 0; }
+.tx-est.confirmada { color: #4ade80; } .tx-est.desfeita { color: #f87171; }
+.tx-topo { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.tx-saldo { background: #111c33; border: 1px solid #3b82f6; border-radius: 12px; padding: 10px 18px; text-align: center; }
+.tx-saldo small { display: block; color: #94a3b8; font-size: 12px; }
+.tx-saldo b { font-size: 30px; color: #fff; }
+.tx-info { font-size: 13px; color: #cbd5e1; margin: 2px 0; }
+.tx-linha td { text-align: left !important; vertical-align: top; font-size: 12px; color: #94a3b8; min-width: 180px; }
+.tx-linha td:first-child { min-width: 0; color: #64748b; }
+.tx-linha td b { color: #e2e8f0; font-size: 13px; }
+.tx-linha td.espera { background: #422006; }
+.tx-linha td.deadlock { background: #450a0a; }
+.tx-res.ruim { border-color: #ef4444; } .tx-res.bom { border-color: #16a34a; }
