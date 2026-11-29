@@ -45,6 +45,7 @@ export function abrirBancada() {
     el.innerHTML = `
         <header class="bc-topo">
             <div class="bc-titulo"><span class="bc-faixa">Laboratório</span><input class="bc-nome" aria-label="Nome do projeto" value=""></div>
+            <div class="bc-modo bc-lab-tipo" role="group" aria-label="Qual laboratório"><button type="button" aria-pressed="true">📡 Redes</button><button type="button" data-acao="lab-so">🧠 Sistemas Operacionais</button></div>
             <div class="bc-barra">
                 <button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões</button>
                 <span class="bc-sep"></span>
@@ -485,6 +486,7 @@ export function abrirBancada() {
         }
         const ac = b.dataset.acao;
         if (ac === 'fechar') return fechar();
+        if (ac === 'lab-so') { fechar(); import('./so.js').then(m => m.abrirLabSO({ aoIrParaRedes: () => abrirBancada() })); return; }
         if (ac === 'mesmo-assim') { el.classList.add('forcar'); return; }
         if (ac === 'missoes') { listaMissoes(); return; }
         if (ac === 'cabo') { ferramenta = ferramenta ? null : { tipo: 'cabo' }; status(ferramenta ? 'Cabo: clique no primeiro aparelho e escolha a porta. Esc cancela.' : ''); desenharTudo(); return; }

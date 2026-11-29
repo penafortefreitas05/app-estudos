@@ -3085,3 +3085,69 @@ body.modo-bancada { overflow: hidden; }
 .bc-desafio-campos label { display: grid; gap: 2px; font-size: 12px; color: #94a3b8; }
 .bc-desafio p { margin: 0; }
 .bc-desafio-ok { margin: 6px 0; }
+
+/* Laboratório de SO: escalonador (js/lab/so.js, 29/11) */
+.bc-lab-tipo button { font-size: 13px; }
+.so-corpo { flex: 1; display: grid; grid-template-columns: 340px 1fr; min-height: 0; }
+.so-painel { border-right: 1px solid #1e293b; padding: 12px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.so-painel .bc-rot small { color: #64748b; font-weight: 400; text-transform: none; letter-spacing: 0; }
+.so-tab-procs { width: 100%; border-collapse: collapse; }
+.so-tab-procs th { font-size: 11px; color: #94a3b8; text-align: left; font-weight: 500; padding: 2px; }
+.so-tab-procs td { padding: 2px; }
+.so-tab-procs td:first-child { display: flex; align-items: center; gap: 4px; }
+.so-tab-procs input { width: 100%; }
+.so-tab-procs td:not(:first-child) input { width: 52px; text-align: center; }
+.so-tab-procs button { padding: 2px 7px; }
+.so-bola { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; margin-right: 4px; }
+.so-algs { display: grid; gap: 4px; }
+.bancada .so-algs button { text-align: left; display: grid; gap: 1px; padding: 6px 9px; }
+.so-algs small { color: #94a3b8; font-size: 11px; }
+.so-algs button[aria-pressed="true"] small { color: #dbeafe; }
+.so-q { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; color: #cbd5e1; }
+.so-q input { width: 60px; text-align: center; }
+.bancada .so-executar { padding: 9px; font-size: 15px; }
+.bancada .so-executar:disabled { opacity: .45; cursor: not-allowed; }
+.so-area { position: relative; min-width: 0; min-height: 0; overflow: auto; background: #0b1222; }
+.so-palco { padding: 16px 330px 24px 20px; }
+.so-area:has(.bc-missao[hidden]) .so-palco, .so-area:has(.bc-missao-mini) .so-palco { padding-right: 20px; }
+.so-vazio { max-width: 520px; margin-top: 30px; }
+.so-cab { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.so-ctrl { display: flex; gap: 6px; }
+.so-gantt { position: relative; height: 54px; margin-top: 12px; background: #111c33; border: 1px solid #1e293b; border-radius: 6px; overflow: hidden; }
+.so-bloco { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; color: #fff; font-weight: 700; font-size: 13px; border-right: 2px solid #0b1222; overflow: hidden; }
+.so-bloco.novo { animation: so-entra .25s ease-out; }
+.so-bloco span { padding: 0 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-shadow: 0 1px 2px #0008; }
+.so-bloco.ocioso { background: repeating-linear-gradient(45deg, #1e293b, #1e293b 6px, #111c33 6px, #111c33 12px); color: #64748b; }
+@keyframes so-entra { from { opacity: .3; } to { opacity: 1; } }
+.so-eixo { position: relative; height: 18px; margin-bottom: 10px; }
+.so-eixo span { position: absolute; transform: translateX(-50%); font-size: 11px; color: #94a3b8; }
+.so-agora { background: #111c33; border: 1px solid #3b82f6; border-radius: 10px; padding: 8px 12px; margin: 6px 0 10px; }
+.so-agora p { margin: 2px 0; }
+.so-troca { color: #fbbf24; }
+.so-fim-p { color: #34d399; }
+.so-passos { margin: 0 0 12px; padding-left: 20px; max-height: 190px; overflow: auto; font-size: 13px; color: #94a3b8; }
+.so-passos li { margin: 3px 0; }
+.so-passos li b { color: #cbd5e1; margin-right: 4px; }
+.so-passos li.atual { color: #e2e8f0; }
+.so-troca-tag { font-size: 11px; color: #fbbf24; border: 1px solid #fbbf2466; border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+.so-tab-res { border-collapse: collapse; width: 100%; max-width: 640px; font-size: 13px; }
+.so-tab-res th, .so-tab-res td { border-bottom: 1px solid #1e293b; padding: 5px 8px; text-align: center; }
+.so-tab-res th { color: #94a3b8; font-weight: 500; }
+.so-tab-res td:first-child, .so-tab-res th:first-child { text-align: left; }
+.so-tab-res .so-media td { border-top: 2px solid #334155; color: #fff; }
+.so .bc-missao { position: absolute; }
+@media (max-width: 899px) {
+    .so-corpo { grid-template-columns: 1fr; overflow: auto; }
+    .so-painel { border-right: 0; border-bottom: 1px solid #1e293b; overflow: visible; }
+    .so-area { overflow: visible; }
+    .so-palco { padding: 12px; }
+    .so-area { display: flex; flex-direction: column; }
+    .so .bc-missao { position: static; width: auto; margin: 10px; max-height: none; order: -1; flex-shrink: 0; }
+    .so-palco { flex-shrink: 0; }
+    .so-tab-res { font-size: 12px; }
+    .so-tab-res th, .so-tab-res td { padding: 4px 5px; }
+    .so .bc-topo { flex-wrap: wrap; }
+}
+.bancada .so-ctrl button:disabled { opacity: .4; cursor: default; }
+
+.so-tab-rolar { overflow-x: auto; }
