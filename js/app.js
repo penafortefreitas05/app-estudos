@@ -95,7 +95,7 @@ import {
 import { resumirPorDia, renderizarMeuDia } from './meu-dia.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
-import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia } from './revisao.js';
+import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
 import {
@@ -1500,7 +1500,8 @@ if (btnModoRevisao) {
             const fora = Math.max(0, (fila.venciam || 0) - fila.total);
             let msg;
             if (fila.total > 0) {
-                msg = `Revisão de hoje concluída: ${fila.feitas} questão(ões).${fora ? ` Outras ${fora} vencidas ficam para os próximos dias (teto de ${TETO_DIARIO} por dia).` : ''}`;
+                const mais = extrasDisponiveis(questoes, historico);
+                msg = `Revisão de hoje concluída: ${fila.feitas} questão(ões).${mais ? ` Ainda há ${mais} vencidas: para fazer mais, abra o Meu dia e toque em "Revisar mais ${LOTE_EXTRA}".` : fora ? ` Outras ${fora} vencidas ficam para os próximos dias (teto de ${TETO_DIARIO} por dia).` : ''}`;
             } else {
                 // Mostra quando é a próxima, para não parecer que a revisão sumiu
                 const futuras = Object.values(historico).map(h => h && h.revisaoEm).filter(d => d && d > hoje).sort();
@@ -2246,17 +2247,30 @@ if (btnMeuDia && modalMeuDia) {
         const pendentes = [nFila ? `${nFila} ${nFila === 1 ? 'questão' : 'questões'}` : '', nRet ? `${nRet} ${nRet === 1 ? 'reteste' : 'retestes'}` : ''].filter(Boolean).join(' · ');
         const blocoAntigo = b && b.dia && b.dia !== diaDeHoje();
         const revisaoPrimeiro = Boolean(nFila || nRet);
+        // Pedido de 28/11: terminada a fila, ele pode pedir mais lotes de vencidas (sem limite).
+        const fila = filaDeHoje();
+        const nMais = nFila ? 0 : extrasDisponiveis(questoes, historico);
+        const rel = relatorioVencidas(questoes, historico);
+        const relHtml = rel.total ? `
+            <details class="md-vencidas">
+                <summary>Ver vencidas (${rel.total})</summary>
+                <p class="md-bloco-sub">${rel.total} vencidas · ${rel.naFilaHoje} na fila de hoje${rel.pausadas ? ` · ${rel.pausadas} em assuntos em pausa (voltam sozinhas)` : ''} · a mais antiga venceu ${rel.diasMaisAntiga === 0 ? 'hoje' : `há ${rel.diasMaisAntiga} ${rel.diasMaisAntiga === 1 ? 'dia' : 'dias'}`}.</p>
+                ${rel.materias.map(m => `<p class="md-venc-materia">${esc(m.materia)} <b>${m.total}</b></p>
+                    <ul class="md-venc-lista">${m.assuntos.map(a => `<li><span>${esc(a.assunto)}${a.pausado ? ' <em>(pausa)</em>' : ''}</span><b>${a.total}</b></li>`).join('')}</ul>`).join('')}
+            </details>` : '';
         const el = document.createElement('section');
         el.className = 'md-bloco';
         el.innerHTML = `
             <p class="md-bloco-rotulo">Primeiro passo</p>
             <p class="md-bloco-titulo">Revisar hoje</p>
-            <p class="md-bloco-sub">${pendentes ? esc(pendentes) + ' para hoje' : 'Nada pendente hoje'}</p>
-            ${atrasadas ? `<p class="md-bloco-sub">+${atrasadas} ${atrasadas === 1 ? 'atrasada entra' : 'atrasadas entram'} nos próximos dias (até ${TETO_DIARIO} por dia).</p>` : ''}
+            <p class="md-bloco-sub">${pendentes ? esc(pendentes) + ' para hoje' : (fila.feitas ? `Fila de hoje feita: ${fila.feitas} ${fila.feitas === 1 ? 'questão' : 'questões'}` : 'Nada pendente hoje')}</p>
+            ${nFila && fila.feitas ? `<p class="md-bloco-sub">Feitas hoje: ${fila.feitas} de ${fila.total}.</p>` : ''}
+            ${nMais ? `<p class="md-bloco-sub">Ainda há ${nMais} vencidas. Tem tempo? Faça mais um lote.</p>` : atrasadas ? `<p class="md-bloco-sub">+${atrasadas} ${atrasadas === 1 ? 'atrasada entra' : 'atrasadas entram'} nos próximos dias (até ${TETO_DIARIO} por dia).</p>` : ''}
             <div class="md-bloco-acoes">
-                <button type="button" class="${revisaoPrimeiro ? 'btn-primary' : 'btn-secondary'}" data-md="revisar"${nFila ? '' : ' disabled'}>Iniciar revisão</button>
+                ${nMais ? `<button type="button" class="btn-primary" data-md="mais">Revisar mais ${Math.min(LOTE_EXTRA, nMais)}</button>` : `<button type="button" class="${revisaoPrimeiro ? 'btn-primary' : 'btn-secondary'}" data-md="revisar"${nFila ? '' : ' disabled'}>Iniciar revisão</button>`}
                 ${nRet ? '<button type="button" class="btn-secondary" data-md="retestes">Ver retestes</button>' : ''}
             </div>
+            ${relHtml}
             <p class="md-bloco-rotulo">${blocoAntigo ? `Bloco escolhido em ${esc(formatarDiaBR(b.dia))}` : 'Bloco do dia'}</p>
             <p class="md-bloco-titulo">${b ? esc(b.assunto) : 'Nenhum bloco escolhido'}</p>
             <p class="md-bloco-sub">${b ? (b.suspenso ? 'Suspenso: você está vendo todos os assuntos' : esc(b.materia) + (blocoAntigo ? ' · continue nele ou troque' : '')) : 'Escolha o assunto de hoje, ou fique só na revisão.'}</p>
@@ -2270,7 +2284,12 @@ if (btnMeuDia && modalMeuDia) {
         const a = e.target.closest('[data-md]');
         if (!a) return;
         modalMeuDia.classList.remove('visible');
-        if (a.dataset.md === 'revisar') document.getElementById('btn-modo-revisao')?.click();
+        if (a.dataset.md === 'mais') {
+            const n = ampliarFilaDoDia(questoes, historico);
+            if (n) { atualizarPlacar(historico, questoes); document.getElementById('btn-modo-revisao')?.click(); }
+            else showToast('Não há mais vencidas fora de pausa para hoje.', 'info', 4000);
+        }
+        else if (a.dataset.md === 'revisar') document.getElementById('btn-modo-revisao')?.click();
         else document.getElementById('btn-bloco-dia')?.click(); // 'bloco' e 'retestes' abrem a tela do bloco
     });
     btnMeuDia.addEventListener('click', async () => {

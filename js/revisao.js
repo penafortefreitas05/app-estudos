@@ -205,6 +205,9 @@ export function formatarDiaCurto(dia) {
 export const TETO_DIARIO = 15;
 export const POR_ASSUNTO = 3;
 const CHAVE_FILA_DIA = 'appEstudos_FilaDia';
+// Lotes extras do dia ("Revisar mais 10"): ficam só no aparelho. A fila da nuvem continua a do começo do dia.
+const CHAVE_FILA_EXTRA = 'appEstudos_FilaExtra';
+export const LOTE_EXTRA = 10;
 
 export const chaveDoAssunto = (q) => `${q.materia || 'Geral'}|${q.assunto || 'Geral'}`;
 
@@ -271,7 +274,8 @@ export function montarFilaDoDia(questoes, historico, hoje = diaLocal(), { teto =
 
     // Uma de cada assunto por rodada, até o teto: a fila mistura assuntos em vez de despejar um só
     const fila = [];
-    for (let rodada = 0; rodada < porAssunto && fila.length < teto; rodada++) {
+    const rodadas = Math.min(porAssunto, Math.max(0, ...candidatos.map((l) => l.length)));
+    for (let rodada = 0; rodada < rodadas && fila.length < teto; rodada++) {
         for (const lista of candidatos) {
             if (fila.length >= teto) break;
             if (lista[rodada]) fila.push(lista[rodada]);
@@ -303,7 +307,8 @@ export function atualizarFilaDoDia(questoes, historico, hoje = diaLocal()) {
         }
     }
     const porId = new Map(questoes.map((q) => [String(q.id), q]));
-    const presentes = salva.ids.filter((id) => porId.has(id));
+    const extra = lerExtra(hoje).filter((id) => !salva.ids.includes(id));
+    const presentes = [...salva.ids, ...extra].filter((id) => porId.has(id));
     const restantes = presentes
         .filter((id) => venceHoje(historico[id], hoje))
         .map((id) => porId.get(id));
@@ -312,9 +317,70 @@ export function atualizarFilaDoDia(questoes, historico, hoje = diaLocal()) {
         restantes,
         total: presentes.length,
         feitas: presentes.length - restantes.length,
-        venciam: salva.venciam || 0
+        venciam: salva.venciam || 0,
+        extras: extra.length
     };
     return filaAtual;
+}
+
+function lerExtra(hoje) {
+    try {
+        const e = JSON.parse(localStorage.getItem(CHAVE_FILA_EXTRA) || 'null');
+        return e && e.dia === hoje && Array.isArray(e.ids) ? e.ids.map(String) : [];
+    } catch (e) { return []; }
+}
+
+// Vencidas que ainda podem entrar num lote extra hoje, na mesma ordem da fila
+// (erro com certeza primeiro, assuntos misturados). Assuntos em pausa ficam de fora (regra do método).
+function candidatasExtras(questoes, historico, hoje) {
+    const r = montarFilaDoDia(questoes, historico, hoje, { teto: Infinity, porAssunto: Infinity });
+    const ja = new Set([...(lerFilaDoDia() || { ids: [] }).ids, ...lerExtra(hoje)]);
+    return { lista: r.fila.filter((q) => !ja.has(String(q.id))), pausadas: r.pausadas, venciam: r.venciam };
+}
+
+export function extrasDisponiveis(questoes, historico, hoje = diaLocal()) {
+    if (!Array.isArray(questoes) || !questoes.length) return 0;
+    return candidatasExtras(questoes, historico, hoje).lista.length;
+}
+
+/** Põe mais um lote de vencidas na fila de hoje. Devolve quantas entraram. */
+export function ampliarFilaDoDia(questoes, historico, n = LOTE_EXTRA, hoje = diaLocal()) {
+    const novas = candidatasExtras(questoes, historico, hoje).lista.slice(0, n).map((q) => String(q.id));
+    if (!novas.length) return 0;
+    try { localStorage.setItem(CHAVE_FILA_EXTRA, JSON.stringify({ dia: hoje, ids: [...lerExtra(hoje), ...novas] })); } catch (e) { return 0; }
+    atualizarFilaDoDia(questoes, historico, hoje);
+    return novas.length;
+}
+
+/**
+ * Relatório de revisões vencidas (só contagens). Devolve
+ * { total, pausadas, naFilaHoje, maisAntiga (dia), diasMaisAntiga, materias: [{ materia, total, assuntos: [{ assunto, total, pausado, maisAntiga }] }] }
+ */
+export function relatorioVencidas(questoes, historico, hoje = diaLocal()) {
+    const porMateria = new Map();
+    let total = 0, maisAntiga = null;
+    const grupos = new Map();
+    questoes.forEach((q) => { const k = chaveDoAssunto(q); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(q); });
+    let pausadas = 0;
+    grupos.forEach((qs) => {
+        const vencidas = qs.filter((q) => venceHoje(historico[String(q.id)], hoje));
+        if (!vencidas.length) return;
+        const hs = qs.map((q) => historico[String(q.id)]).filter(Boolean);
+        const pausado = pausaDoAssunto(hs, hoje) > 0;
+        if (pausado) pausadas += vencidas.length;
+        const antiga = vencidas.map((q) => historico[String(q.id)].revisaoEm).sort()[0];
+        if (!maisAntiga || antiga < maisAntiga) maisAntiga = antiga;
+        total += vencidas.length;
+        const materia = vencidas[0].materia || 'Geral';
+        if (!porMateria.has(materia)) porMateria.set(materia, { materia, total: 0, assuntos: [] });
+        const m = porMateria.get(materia);
+        m.total += vencidas.length;
+        m.assuntos.push({ assunto: vencidas[0].assunto || 'Geral', total: vencidas.length, pausado, maisAntiga: antiga });
+    });
+    const materias = [...porMateria.values()].sort((a, b) => b.total - a.total);
+    materias.forEach((m) => m.assuntos.sort((a, b) => b.total - a.total || a.assunto.localeCompare(b.assunto)));
+    const dias = maisAntiga ? Math.round((Date.parse(hoje + 'T12:00:00') - Date.parse(maisAntiga + 'T12:00:00')) / 864e5) : 0;
+    return { total, pausadas, naFilaHoje: filaAtual.restantes.length, maisAntiga, diasMaisAntiga: dias, materias };
 }
 
 // Usada na sincronização com a nuvem: a fila gravada no aparelho para hoje (ou null)
