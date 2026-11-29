@@ -234,3 +234,83 @@ export const MISSOES_MEM = [
             explicacao: 'FIFO olha quando a página ENTROU; LRU olha quando foi USADA pela última vez. O 0 entrou cedo (passo 2), mas foi usado no passo 5: para o LRU, ele está "quente". Essa é a diferença que a banca cobra.' }
     }
 ];
+
+// ============================================================
+// Parte 3 · Deadlock (29/11/2026)
+// ============================================================
+// ctx (módulo deadlock) = { sis, logDl: [{ tipo, p, r, ok, recusado }], deadlockVisto, completos: [nomes], desafios }
+const GD = 'SO · Parte 3 · Deadlock';
+const fez = (ctx, tipo, p, r, cond = e => e.ok) => ctx.logDl.some(e => e.tipo === tipo && (!p || e.p === p) && (!r || e.r === r) && cond(e));
+const semCiclo = ctx => !ctx.ciclo.length;
+
+export const MISSOES_DL = [
+    {
+        id: 'dl-0', modulo: 'dl', grupo: GD, titulo: 'Primeiros passos: o abraço mortal', tipo: 'tutorial',
+        historia: 'Dois processos e dois recursos que só um usa por vez: a impressora e o scanner. Cada processo precisa dos dois para terminar. Siga os passos e veja o sistema travar.',
+        inicio: () => ({ procs: ['P1', 'P2'], recs: ['Impressora', 'Scanner'] }),
+        objetivos: [
+            { texto: 'P1 pede a Impressora', como: 'No painel, escolha Processo P1 e Recurso Impressora e toque em "Pedir". No grafo, a seta azul (do recurso para o processo) quer dizer "é dele".', ok: ctx => fez(ctx, 'pedir', 'P1', 'Impressora') },
+            { texto: 'P2 pede o Scanner', como: 'Agora P2 e Scanner, "Pedir".', ok: ctx => fez(ctx, 'pedir', 'P2', 'Scanner') },
+            { texto: 'P1 pede o Scanner (que está com P2)', como: 'P1 e Scanner, "Pedir". A seta laranja tracejada (do processo para o recurso) quer dizer "está esperando".', ok: ctx => fez(ctx, 'pedir', 'P1', 'Scanner') },
+            { texto: 'P2 pede a Impressora (que está com P1)', como: 'P2 e Impressora, "Pedir". Olhe o grafo e as 4 condições.', ok: ctx => ctx.deadlockVisto },
+            { texto: 'Tente fazer P2 liberar o Scanner', como: 'P2 e Scanner, "Liberar". Leia por que não dá.', ok: ctx => fez(ctx, 'liberar', 'P2', 'Scanner', e => !e.ok) }
+        ],
+        dicas: ['Siga o "Agora" do cartão: um pedido por vez.', 'Depois do último pedido, cada um espera o outro: o ciclo fica vermelho no grafo.'],
+        pergunta: { texto: 'O que é um deadlock?', opcoes: ['Processos bloqueados para sempre, cada um esperando um recurso que está com outro do grupo', 'Um processo que usa a CPU por tempo demais', 'Falta de memória para abrir um programa'], certa: 0,
+            explicacao: 'Deadlock (impasse) = um grupo de processos em que cada um espera algo que só outro do grupo pode liberar. Ninguém anda, e nenhum libera, porque processo bloqueado não executa. Sem ajuda do SO, fica assim para sempre.' }
+    },
+    {
+        id: 'dl-1', modulo: 'dl', grupo: GD, titulo: 'As 4 condições e a recuperação', tipo: 'contas', travar: true,
+        historia: 'O sistema já está no deadlock da missão anterior. Olhe o painel das 4 condições (Coffman). Responda no cartão e depois resolva o impasse encerrando um processo.',
+        inicio: () => ({ procs: ['P1', 'P2'], recs: ['Impressora', 'Scanner'], acoes: [['pedir', 'P1', 'Impressora'], ['pedir', 'P2', 'Scanner'], ['pedir', 'P1', 'Scanner'], ['pedir', 'P2', 'Impressora']] }),
+        desafios: [{ titulo: 'Quantas das 4 condições estão presentes agora?', campos: [{ rotulo: 'Condições', certo: '4', tipo: 'decimal' }], msg: 'Isso: as 4 juntas. Basta quebrar UMA para não haver deadlock. Agora encerre um processo.' }],
+        objetivos: [
+            { fixo: true, texto: 'Responda no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'Encerre um processo e veja o ciclo sumir', ok: ctx => fez(ctx, 'encerrar') && semCiclo(ctx) }
+        ],
+        dicas: ['Exclusão mútua, posse e espera, não preempção e espera circular: o painel mostra as 4 acesas.', 'Em "Recuperação", escolha P2 e toque em "Encerrar processo". O Scanner volta e vai para P1.'],
+        pergunta: { texto: 'Quais são as 4 condições necessárias para o deadlock?', opcoes: ['Exclusão mútua, posse e espera, não preempção e espera circular', 'Exclusão mútua, inanição, preempção e prioridade', 'Falta de memória, falta de CPU, espera e ciclo'], certa: 0,
+            explicacao: 'As 4 condições de Coffman precisam ocorrer AO MESMO TEMPO: exclusão mútua (o recurso só serve um), posse e espera (segura um e pede outro), não preempção (ninguém tira à força) e espera circular (ciclo). Encerrar um processo é recuperação: funciona, mas o trabalho dele se perde.' }
+    },
+    {
+        id: 'dl-2', modulo: 'dl', grupo: GD, titulo: 'Prever antes de ver: três em roda', tipo: 'contas', travar: true,
+        historia: 'P1 tem R1 e espera R2; P2 tem R2 e espera R3; P3 tem R3 e ainda não espera nada. Ainda NÃO há deadlock. Preveja: se P3 pedir R1, o que acontece? Depois, desfaça o impasse sem encerrar ninguém.',
+        inicio: () => ({ procs: ['P1', 'P2', 'P3'], recs: ['R1', 'R2', 'R3'], acoes: [['pedir', 'P1', 'R1'], ['pedir', 'P2', 'R2'], ['pedir', 'P3', 'R3'], ['pedir', 'P1', 'R2'], ['pedir', 'P2', 'R3']] }),
+        desafios: [{ titulo: 'Se P3 pedir R1, haverá deadlock? E quantos processos no ciclo?', campos: [{ rotulo: 'Deadlock? (sim ou não)', certo: 'sim', tipo: 'ordem' }, { rotulo: 'Processos no ciclo', certo: '3', tipo: 'decimal' }], msg: 'Certo! Agora faça P3 pedir R1 e veja.' }],
+        objetivos: [
+            { fixo: true, texto: 'Previsão certa no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'P3 pede R1', ok: ctx => fez(ctx, 'pedir', 'P3', 'R1') && ctx.deadlockVisto },
+            { texto: 'Quebre o ciclo tomando um recurso (preempção), sem encerrar ninguém', ok: ctx => ctx.sis.preempcoes > 0 && ctx.sis.encerrados === 0 && semCiclo(ctx) }
+        ],
+        dicas: ['Siga as setas: P1 espera R2 (de P2), P2 espera R3 (de P3), P3 esperaria R1 (de P1). Volta ao começo.', 'Em "Recuperação", escolha um recurso do ciclo (ex.: R1) e toque em "Tomar recurso".'],
+        pergunta: { texto: 'Tomar o recurso à força quebra qual condição?', opcoes: ['Não preempção', 'Exclusão mútua', 'Espera circular'], certa: 0,
+            explicacao: 'Preempção = o SO tira o recurso de quem tem. Isso quebra a "não preempção". O custo: quem perdeu o recurso tem de voltar atrás (rollback) e pedir de novo. Com impressora no meio da folha, por exemplo, nem sempre dá.' }
+    },
+    {
+        id: 'dl-3', modulo: 'dl', grupo: GD, titulo: 'Prevenção: ordem fixa de recursos', tipo: 'chamado',
+        historia: 'Agora a regra da empresa é: todo processo pede os recursos na mesma ordem (1º Impressora, 2º Scanner). A chave "Ordem fixa" está ligada. Repita o roteiro do tutorial e faça os DOIS processos terminarem (cada um com os dois recursos), sem deadlock.',
+        inicio: () => ({ procs: ['P1', 'P2'], recs: ['Impressora', 'Scanner'], ordem: true }),
+        objetivos: [
+            { texto: 'Tente o pedido "fora de ordem" (P2 com Scanner pede Impressora) e veja a recusa', ok: ctx => ctx.logDl.some(e => e.recusado) },
+            { texto: 'P1 chega a ter Impressora e Scanner juntos', ok: ctx => ctx.completos.includes('P1') },
+            { texto: 'P2 chega a ter Impressora e Scanner juntos', ok: ctx => ctx.completos.includes('P2') },
+            { texto: 'Sem nenhum deadlock no caminho', ok: ctx => ctx.completos.includes('P1') && ctx.completos.includes('P2') && !ctx.deadlockVisto }
+        ],
+        dicas: ['P1 pede Impressora, P2 pede Scanner, P1 pede Scanner (espera), P2 pede Impressora: recusado.', 'P2 libera o Scanner: ele vai para P1, que fica com os dois.', 'P1 libera os dois. Depois P2 pede Impressora e Scanner, nessa ordem.'],
+        pergunta: { texto: 'A ordem fixa de recursos previne o deadlock quebrando qual condição?', opcoes: ['Espera circular', 'Exclusão mútua', 'Posse e espera'], certa: 0,
+            explicacao: 'Se todos pedem em ordem crescente, ninguém espera "para trás": o ciclo não fecha. É prevenção: muda as regras para que uma das 4 condições nunca aconteça. Outra prevenção possível: pedir tudo de uma vez (quebra posse e espera).' }
+    },
+    {
+        id: 'dl-4', modulo: 'dl', grupo: GD, titulo: 'Chamado: "o sistema de vendas travou"', tipo: 'chamado',
+        historia: 'Três processos pararam: Vendas, Pagamento e Fiscal. Ninguém responde. Ache o ciclo e destrave perdendo o mínimo possível: uma ação só (encerrar um processo OU tomar um recurso).',
+        inicio: () => ({ procs: ['Vendas', 'Pagamento', 'Fiscal'], recs: ['Estoque', 'Caixa', 'Nota'], acoes: [['pedir', 'Vendas', 'Estoque'], ['pedir', 'Pagamento', 'Caixa'], ['pedir', 'Fiscal', 'Nota'], ['pedir', 'Vendas', 'Caixa'], ['pedir', 'Pagamento', 'Nota'], ['pedir', 'Fiscal', 'Estoque']] }),
+        desafios: [{ titulo: 'Quantos processos estão no ciclo?', campos: [{ rotulo: 'Processos', certo: '3', tipo: 'decimal' }], msg: 'Isso: os três. Agora destrave com uma ação só.' }],
+        objetivos: [
+            { fixo: true, texto: 'Responda no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'Sem ciclo, com uma única ação de recuperação', ok: ctx => semCiclo(ctx) && (ctx.sis.encerrados + ctx.sis.preempcoes) === 1 }
+        ],
+        dicas: ['Siga as setas laranja: Vendas espera Caixa (de Pagamento), Pagamento espera Nota (de Fiscal), Fiscal espera Estoque (de Vendas).', 'Qualquer um dos três: encerrar um processo ou tomar um recurso do ciclo resolve.'],
+        pergunta: { texto: 'O algoritmo do banqueiro é qual estratégia contra deadlock?', opcoes: ['Evitação: só concede um pedido se o sistema continuar em estado seguro', 'Prevenção: proíbe uma das 4 condições', 'Recuperação: encerra processos depois do travamento'], certa: 0,
+            explicacao: 'Quatro jeitos de lidar: prevenção (quebra uma condição, como a ordem fixa), evitação (o banqueiro analisa cada pedido e só concede se continuar em estado seguro), detecção e recuperação (deixa acontecer, acha o ciclo e encerra ou toma recurso, como você fez) e ignorar (o "algoritmo do avestruz", usado em muitos sistemas comuns).' }
+    }
+];

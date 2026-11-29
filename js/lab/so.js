@@ -7,10 +7,12 @@
 
 import { esc } from '../ui.js';
 import { escalonar, ALGORITMOS, fmt } from './escalonador.js';
-import { MISSOES_SO, MISSOES_MEM } from './so-missoes.js';
+import { MISSOES_SO, MISSOES_MEM, MISSOES_DL } from './so-missoes.js';
+import * as DL from './deadlock.js';
 import { paginar, lerSequencia, ALGS_PAG } from './paginacao.js';
 
-const TODAS = [...MISSOES_SO, ...MISSOES_MEM];
+const TODAS = [...MISSOES_SO, ...MISSOES_MEM, ...MISSOES_DL];
+const DL_LIVRE = { procs: ['P1', 'P2', 'P3'], recs: ['R1', 'R2', 'R3'] };
 
 const CHAVE_MISSOES = 'focopro_lab_so_missoes';
 const CHAVE_ATUAL = 'focopro_lab_so_atual';
@@ -40,13 +42,23 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     let quantum = salvo && salvo.quantum ? salvo.quantum : 2;
     let run = null; // { res, alg, quantum, procs, mostrados, passoAPasso, registrado }
     // Parte 2 (memória): sequência de páginas, quadros e algoritmo de substituição
-    let modulo = salvo && salvo.modulo === 'mem' ? 'mem' : 'cpu';
+    let modulo = salvo && ['mem', 'dl'].includes(salvo.modulo) ? salvo.modulo : 'cpu';
     let seqTxt = salvo && salvo.seq ? salvo.seq : '7 0 1 2 0 3 0 4 2 3 0 3 2';
     let nQuadros = salvo && salvo.quadros ? salvo.quadros : 3;
     let algPag = salvo && ALGS_PAG[salvo.algPag] ? salvo.algPag : 'FIFO';
     let runMem = null; // { res, alg, quadros, seq, mostrados, passoAPasso, registrado }
     const historicoMem = []; // execuções vistas até o fim nesta visita: comparar algoritmos e quadros
+    // Parte 3 (deadlock): grafo de alocação de recursos
+    let dlIni = DL_LIVRE, sis = null, logDl = [], deadlockVisto = false, completos = [], selP = '', selR = '', ordemLivre = false;
+    function montarSistema(ini) {
+        dlIni = ini;
+        sis = DL.novoSistema(ini.procs, ini.recs, { ordem: !!ini.ordem || (!missao && ordemLivre) });
+        (ini.acoes || []).forEach(([tipo, p, r]) => DL.agir(sis, { tipo, p, r }));
+        logDl = []; completos = []; deadlockVisto = DL.cicloDeEspera(sis).length > 0;
+        selP = ini.procs[0]; selR = ini.recs[0];
+    }
     let missao = null; // { def, execs, acoes, dicas, resposta, aberta, feitos }
+    montarSistema(DL_LIVRE);
 
     const el = document.createElement('div');
     el.className = 'bancada so';
@@ -60,7 +72,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         </header>
         <div class="so-corpo">
             <aside class="so-painel">
-                <div class="bc-modo so-modulo" role="group" aria-label="Assunto"><button type="button" data-modulo="cpu">⚙️ Escalonador da CPU</button><button type="button" data-modulo="mem">🧩 Memória (páginas)</button></div>
+                <div class="bc-modo so-modulo" role="group" aria-label="Assunto"><button type="button" data-modulo="cpu" title="Escalonador da CPU">⚙️ CPU</button><button type="button" data-modulo="mem">🧩 Memória</button><button type="button" data-modulo="dl">🔒 Deadlock</button></div>
                 <div class="so-painel-cpu">
                 <p class="bc-rot">Processos <small>(chegada e duração em unidades de tempo)</small></p>
                 <div class="so-procs"></div>
@@ -69,6 +81,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
                 <div class="so-quantum"></div>
                 </div>
                 <div class="so-painel-mem"></div>
+                <div class="so-painel-dl"></div>
                 <button type="button" class="bc-destaque so-executar" data-acao="executar">▶ Executar</button>
                 <p class="bc-nota so-trava" hidden></p>
             </aside>
@@ -92,6 +105,27 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         el.querySelectorAll('[data-modulo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modulo === modulo)));
         $('.so-painel-cpu').hidden = modulo !== 'cpu';
         $('.so-painel-mem').hidden = modulo !== 'mem';
+        $('.so-painel-dl').hidden = modulo !== 'dl';
+        $('.so-executar').hidden = modulo === 'dl';
+        if (modulo === 'dl') {
+            const trava = travado();
+            const opP = sis.procs.map(p => `<option${p.nome === selP ? ' selected' : ''}${p.encerrado ? ' disabled' : ''}>${esc(p.nome)}</option>`).join('');
+            const opR = sis.recs.map(r => `<option${r.nome === selR ? ' selected' : ''}>${esc(r.nome)}</option>`).join('');
+            const dis = trava ? ' disabled' : '';
+            $('.so-painel-dl').innerHTML = `<p class="bc-rot">Ação de um processo</p>
+                <label class="so-q">Processo <select data-sel="p">${opP}</select></label>
+                <label class="so-q">Recurso <select data-sel="r">${opR}</select></label>
+                <div class="so-dl-botoes"><button type="button" class="bc-destaque" data-dl="pedir"${dis}>Pedir</button><button type="button" data-dl="liberar"${dis}>Liberar</button></div>
+                <p class="bc-rot">Prevenção</p>
+                <label class="so-chave"><input type="checkbox" data-dl-ordem ${sis.ordem ? 'checked' : ''} ${missao ? 'disabled' : ''}> Ordem fixa de recursos (pedir só nesta ordem: ${sis.recs.map(r => esc(r.nome)).join(' → ')})</label>
+                <p class="bc-rot">Recuperação (o SO intervém)</p>
+                <div class="so-dl-botoes"><button type="button" data-dl="encerrar"${dis}>✕ Encerrar processo</button><button type="button" data-dl="tomar"${dis}>⇄ Tomar recurso</button></div>
+                <p class="bc-nota">"Encerrar" usa o processo escolhido acima; "Tomar" usa o recurso escolhido (preempção).</p>
+                <button type="button" data-acao="dl-recomecar">↺ Recomeçar</button>`;
+            $('.so-trava').hidden = !trava;
+            $('.so-trava').textContent = trava ? '✎ Faça a previsão no cartão da missão primeiro. As ações liberam quando a resposta estiver certa.' : '';
+            return;
+        }
         if (modulo === 'mem') {
             $('.so-painel-mem').innerHTML = `<p class="bc-rot">Páginas pedidas <small>(na ordem, separadas por espaço)</small></p>
                 <input class="so-seq" data-campo="seq" value="${esc(seqTxt)}" aria-label="Sequência de páginas" spellcheck="false">
@@ -125,6 +159,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     function desenharPalco() {
         const palco = $('.so-palco');
         if (modulo === 'mem') return desenharPalcoMem(palco);
+        if (modulo === 'dl') return desenharPalcoDl(palco);
         if (!run) {
             palco.innerHTML = `<div class="so-vazio"><p class="bc-missao-tit">Gráfico de Gantt</p><p class="bc-nota">É a linha do tempo da CPU: cada bloco mostra qual processo usou a CPU e de quando até quando.</p><p class="bc-nota">Monte os processos à esquerda, escolha o algoritmo e toque em <b>▶ Executar</b>.</p></div>`;
             return;
@@ -173,6 +208,58 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
             ${atual ? `<div class="so-agora"><p><b>Passo ${atual.k + 1} (página ${esc(atual.pag)}):</b> ${esc(atual.motivo)}</p>${atual.sai != null ? `<p class="so-troca">↘ Sai a página ${esc(atual.sai)} (volta para o disco); entra a ${esc(atual.pag)} no quadro ${atual.slot + 1}.</p>` : ''}</div>` : ''}
             <p class="so-placar">Até aqui: <b class="so-f">${faltas} ${faltas === 1 ? 'falta' : 'faltas'}</b> · <b class="so-a">${vistos.length - faltas} ${vistos.length - faltas === 1 ? 'acerto' : 'acertos'}</b>${fimVisto ? ` · taxa de faltas <b>${Math.round(res.taxa * 100)}%</b> (${res.faltas} de ${res.passos.length})` : ''}</p>
             ${historicoMem.length > 1 ? `<div class="so-hist"><p class="bc-rot">Para comparar: últimas execuções</p><table class="so-tab-res"><thead><tr><th>Algoritmo</th><th>Quadros</th><th>Faltas</th><th>Sequência</th></tr></thead><tbody>${historicoMem.map(h => `<tr><td>${esc(ALGS_PAG[h.alg].nome)}</td><td>${h.quadros}</td><td><b>${h.faltas}</b> de ${h.total}</td><td class="so-hist-seq">${esc(h.seq)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    }
+    function grafoSVG() {
+        const W = 520, Hh = 290, yP = 62, yR = 228;
+        const xs = (n, i) => (W / (n + 1)) * (i + 1);
+        const ciclo = DL.cicloDeEspera(sis);
+        const posP = {}, posR = {};
+        sis.procs.forEach((p, i) => { posP[p.nome] = xs(sis.procs.length, i); });
+        sis.recs.forEach((r, i) => { posR[r.nome] = xs(sis.recs.length, i); });
+        const linhas = [];
+        sis.recs.forEach(r => {
+            if (r.dono) { const vermelho = ciclo.includes(r.dono) && r.fila.some(n => ciclo.includes(n));
+                linhas.push(`<line x1="${posR[r.nome] + 7}" y1="${yR - 22}" x2="${posP[r.dono] + 7}" y2="${yP + 33}" class="so-dl-atrib${vermelho ? ' ciclo' : ''}" marker-end="url(#so-m-${vermelho ? 'v' : 'a'})"/>`); }
+        });
+        sis.procs.forEach(p => {
+            if (p.esperando) { const vermelho = ciclo.includes(p.nome);
+                linhas.push(`<line x1="${posP[p.nome] - 7}" y1="${yP + 30}" x2="${posR[p.esperando] - 7}" y2="${yR - 25}" class="so-dl-pedido${vermelho ? ' ciclo' : ''}" marker-end="url(#so-m-${vermelho ? 'v' : 'l'})"/>`); }
+        });
+        const seta = (id, cor) => `<marker id="so-m-${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${cor}"/></marker>`;
+        return `<svg class="so-dl-svg" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Grafo de alocação de recursos">
+            <defs>${seta('a', '#60a5fa')}${seta('l', '#f59e0b')}${seta('v', '#ef4444')}</defs>
+            ${linhas.join('')}
+            ${sis.procs.map(p => `<g class="so-dl-p${p.encerrado ? ' fora' : ''}${ciclo.includes(p.nome) ? ' ciclo' : ''}${p.esperando ? ' espera' : ''}"><circle cx="${posP[p.nome]}" cy="${yP}" r="30"/><text x="${posP[p.nome]}" y="${yP + 6}">${esc(p.nome)}</text>${p.encerrado ? `<text x="${posP[p.nome]}" y="${yP - 36}" class="so-dl-tag">encerrado</text>` : p.esperando ? `<text x="${posP[p.nome]}" y="${yP - 36}" class="so-dl-tag">bloqueado</text>` : ''}</g>`).join('')}
+            ${sis.recs.map(r => `<g class="so-dl-r"><rect x="${posR[r.nome] - 62}" y="${yR - 22}" width="124" height="44" rx="6"/><circle cx="${posR[r.nome]}" cy="${yR + 13}" r="3"/><text x="${posR[r.nome]}" y="${yR + 2}">${esc(r.nome)}</text></g>`).join('')}
+        </svg>`;
+    }
+    function desenharPalcoDl(palco) {
+        const c = DL.condicoes(sis);
+        const item = (ok, nome, txt) => `<li class="${ok ? 'sim' : 'nao'}"><span>${ok ? '●' : '○'}</span><b>${nome}</b> ${txt}</li>`;
+        const ult = logDl[logDl.length - 1];
+        palco.innerHTML = `
+            <div class="so-dl-estado ${c.ciclo.length ? 'ruim' : 'bom'}">${c.ciclo.length ? `⚠ <b>Deadlock:</b> ${c.ciclo.map(esc).join(' → ')} → ${esc(c.ciclo[0])}. Cada um espera um recurso que está com o próximo.` : '✓ Sem deadlock: nenhum ciclo de espera.'}</div>
+            <div class="so-dl-grade">
+                <div>${grafoSVG()}<p class="so-dl-legenda"><span class="l-a">━▶ recurso é do processo</span> <span class="l-l">┅▶ processo espera o recurso</span> <span class="l-v">vermelho = ciclo</span></p></div>
+                <div><p class="bc-rot">As 4 condições (Coffman)</p><ul class="so-dl-cond">
+                    ${item(c.exclusao, 'Exclusão mútua', '— cada recurso serve um processo por vez')}
+                    ${item(c.posseEspera, 'Posse e espera', '— alguém segura um recurso e espera outro')}
+                    ${item(c.naoPreempcao, 'Não preempção', '— o SO não tira recurso à força (só se você mandar)')}
+                    ${item(c.esperaCircular, 'Espera circular', '— há um ciclo de espera')}
+                </ul><p class="bc-nota">${c.ciclo.length ? 'As 4 estão presentes: deadlock.' : 'Basta UMA faltar para não haver deadlock.'}${sis.ordem ? ' Ordem fixa ligada (prevenção).' : ''}</p></div>
+            </div>
+            ${ult ? `<div class="so-agora"><p class="${ult.ok ? '' : 'bc-ruim'}">${esc(ult.msg)}</p></div>` : '<p class="bc-nota">Escolha um processo e um recurso à esquerda e toque em "Pedir".</p>'}
+            ${logDl.length ? `<ol class="so-passos">${logDl.map((e, k) => `<li class="${k === logDl.length - 1 ? 'atual' : ''}${e.ok ? '' : ' recusado'}"><b>${esc(e.p || '')}${e.tipo === 'tomar' ? 'SO' : ''} ${({ pedir: 'pede', liberar: 'libera', encerrar: 'encerrado', tomar: 'toma' })[e.tipo]} ${esc(e.r || '')}</b> ${esc(e.msg)}</li>`).join('')}</ol>` : ''}`;
+        const ag = palco.querySelector('.so-passos li.atual'); if (ag) ag.scrollIntoView({ block: 'nearest' });
+    }
+    function agirDl(tipo) {
+        if (travado()) return;
+        const r = DL.agir(sis, { tipo, p: selP, r: selR });
+        logDl.push({ tipo, p: tipo === 'tomar' ? '' : selP, r: tipo === 'encerrar' ? '' : selR, ok: r.ok, recusado: !!r.recusado, msg: r.msg });
+        if (DL.cicloDeEspera(sis).length) deadlockVisto = true;
+        sis.procs.forEach(p => { if (!p.encerrado && sis.recs.every(x => x.dono === p.nome) && !completos.includes(p.nome)) completos.push(p.nome); });
+        const ativo = sis.procs.find(p => p.nome === selP); if (ativo && ativo.encerrado) { const outro = sis.procs.find(p => !p.encerrado); if (outro) selP = outro.nome; }
+        desenharTudo();
     }
     function tabelaHTML(res) {
         return `<div class="so-tab-rolar"><table class="so-tab-res"><thead><tr><th>Processo</th><th>Chegada</th><th>Duração</th><th>Término</th><th>Retorno</th><th>Espera</th><th>Resposta</th></tr></thead><tbody>
@@ -224,7 +311,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
         return idx;
     }
-    function ctx() { return { procs, alg, quantum, execs: missao.execs, execsMem: missao.execsMem, seq: seqTxt, quadros: nQuadros, algPag, desafios: missao.acoes.desafios || [] }; }
+    function ctx() { return { procs, alg, quantum, execs: missao.execs, execsMem: missao.execsMem, seq: seqTxt, quadros: nQuadros, algPag, sis, logDl, deadlockVisto, completos, ciclo: DL.cicloDeEspera(sis), desafios: missao.acoes.desafios || [] }; }
     function avaliar() {
         const c = ctx();
         return missao.def.objetivos.map((o, i) => {
@@ -236,8 +323,10 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     }
     function iniciarMissao(def) {
         const ini = def.inicio();
-        modulo = def.modulo === 'mem' ? 'mem' : 'cpu';
-        if (modulo === 'mem') { seqTxt = ini.seq; nQuadros = ini.quadros; algPag = ini.alg; runMem = null; }
+        modulo = ['mem', 'dl'].includes(def.modulo) ? def.modulo : 'cpu';
+        missao = { def };
+        if (modulo === 'dl') montarSistema(ini);
+        else if (modulo === 'mem') { seqTxt = ini.seq; nQuadros = ini.quadros; algPag = ini.alg; runMem = null; }
         else { procs = clonar(ini.procs); alg = ini.alg; quantum = ini.quantum || 2; run = null; }
         missao = { def, execs: [], execsMem: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true };
         $('.bc-dialogo').hidden = true;
@@ -283,7 +372,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Sistemas Operacionais</p>
             ${TODAS.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
                 return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${feitas[m.id] ? '✓' : '○'}</span><span><b>${esc(m.titulo)}</b><small>${tipo(m)}</small></span></button>`; }).join('')}
-            <p class="bc-nota">Em breve: parte 3 (deadlock).</p>
+            <p class="bc-nota">Missões de SO: escalonador, memória e deadlock.</p>
             <button type="button" data-acao="fechar-dialogo">Fechar</button></div>`;
         d.hidden = false;
     }
@@ -292,6 +381,9 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
 
     // ---------- eventos ----------
     el.addEventListener('change', (ev) => {
+        if (ev.target.dataset.sel === 'p') { selP = ev.target.value; return; }
+        if (ev.target.dataset.sel === 'r') { selR = ev.target.value; return; }
+        if (ev.target.hasAttribute('data-dl-ordem')) { ordemLivre = ev.target.checked; montarSistema(DL_LIVRE); desenharTudo(); return; }
         const i = ev.target.dataset.i, campo = ev.target.dataset.campo;
         if (!campo) return;
         const v = ev.target.value.trim();
@@ -323,6 +415,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         if (b.dataset.tirar !== undefined) { procs.splice(Number(b.dataset.tirar), 1); run = null; desenharTudo(); return; }
         if (b.dataset.iniciar !== undefined) { iniciarMissao(TODAS[Number(b.dataset.iniciar)]); return; }
         if (b.dataset.modulo) { modulo = b.dataset.modulo; desenharTudo(); return; }
+        if (b.dataset.dl) { agirDl(b.dataset.dl); return; }
         if (b.dataset.algp) { algPag = b.dataset.algp; runMem = null; desenharTudo(); return; }
         if (b.closest('.bc-missao') && missao) {
             const k = b.dataset.missao;
@@ -348,6 +441,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         if (ac === 'executar') return executar();
         if (ac === 'passo') return avancar(false);
         if (ac === 'tudo') return avancar(true);
+        if (ac === 'dl-recomecar') { montarSistema(missao && missao.def.modulo === 'dl' ? missao.def.inicio() : DL_LIVRE); desenharTudo(); return; }
         if (ac === 'recomecar' && modulo === 'mem') { if (runMem) { runMem = { ...runMem, mostrados: 0, passoAPasso: true, registrado: false }; avancarMem(false); } return; }
         if (ac === 'recomecar') { if (run) { run = { ...run, mostrados: 0, passoAPasso: true, registrado: false }; avancar(false); } return; }
     });
