@@ -177,3 +177,89 @@ export const MISSOES_TX = [
             explicacao: 'Leitura não repetível = ler o mesmo dado duas vezes na mesma transação e achar valores diferentes (outra transação mudou e confirmou no meio). Tabela clássica (SQL padrão): RU permite tudo; RC evita leitura suja; RR evita leitura suja e não repetível; SERIALIZABLE evita também o fantasma (linhas novas aparecendo numa consulta repetida).' }
     }
 ];
+
+// ============================================================
+// Parte 3 · Normalização (29/11/2026)
+// ============================================================
+// ctx (módulo nf) = { conferencias: [{ r }], desafios }; r = resultado de conferirTudo
+const GN = 'BD · Parte 3 · Normalização';
+const df = (de, para) => ({ de, para });
+export const PROBLEMAS_NF = {
+    empregado: { nome: 'Empregado', attrs: ['matricula', 'nome', 'depto_cod', 'depto_nome'], chave: ['matricula'],
+        dfs: [df(['matricula'], ['nome', 'depto_cod']), df(['depto_cod'], ['depto_nome'])],
+        exemplo: [['101', 'Ana', 'TI', 'Tecnologia'], ['102', 'Bruno', 'TI', 'Tecnologia'], ['103', 'Carla', 'FIN', 'Financeiro']] },
+    cliente: { nome: 'Cliente', attrs: ['cpf', 'nome', 'telefone'], chave: ['cpf'], multivalorados: ['telefone'],
+        dfs: [df(['cpf'], ['nome'])],
+        exemplo: [['111', 'Ana', '9999-0001, 9999-0002'], ['222', 'Bruno', '8888-0001']] },
+    item: { nome: 'ItemPedido', attrs: ['num_pedido', 'produto_cod', 'qtd', 'produto_nome', 'preco'], chave: ['num_pedido', 'produto_cod'],
+        dfs: [df(['num_pedido', 'produto_cod'], ['qtd']), df(['produto_cod'], ['produto_nome', 'preco'])],
+        exemplo: [['1', 'P7', '2', 'Teclado', '90'], ['1', 'P9', '1', 'Mouse', '40'], ['2', 'P7', '5', 'Teclado', '90']] },
+    aula: { nome: 'Aula', attrs: ['turma_id', 'disciplina', 'professor_id', 'professor_nome'], chave: ['turma_id'],
+        dfs: [df(['turma_id'], ['disciplina', 'professor_id']), df(['professor_id'], ['professor_nome'])],
+        exemplo: [['T1', 'Redes', 'P5', 'Marta'], ['T2', 'SO', 'P5', 'Marta'], ['T3', 'BD', 'P8', 'Rui']] },
+    pedido: { nome: 'Pedido', attrs: ['num_pedido', 'produto_cod', 'qtd', 'data', 'cliente_cpf', 'cliente_nome', 'produto_nome'], chave: ['num_pedido', 'produto_cod'],
+        dfs: [df(['num_pedido', 'produto_cod'], ['qtd']), df(['num_pedido'], ['data', 'cliente_cpf']), df(['cliente_cpf'], ['cliente_nome']), df(['produto_cod'], ['produto_nome'])],
+        exemplo: [['1', 'P7', '2', '05/11', '111', 'Ana', 'Teclado'], ['1', 'P9', '1', '05/11', '111', 'Ana', 'Mouse'], ['2', 'P7', '5', '06/11', '222', 'Bruno', 'Teclado']] }
+};
+const pronta = ctx => ctx.conferencias.some(c => c.r.ok && c.r.fnMin >= 3);
+
+export const MISSOES_NF = [
+    {
+        id: 'nf-0', modulo: 'nf', grupo: GN, titulo: 'Primeiros passos: tirar a repetição', tipo: 'tutorial', problema: 'empregado',
+        historia: 'Na tabela Empregado, o nome do departamento se repete em cada empregado dele. Se o departamento TI mudar de nome, é preciso mudar várias linhas (e alguém vai esquecer uma). Vamos conferir a tabela e quebrar em duas.',
+        objetivos: [
+            { texto: 'Confira a tabela original', como: 'Toque em "✓ Conferir". Leia o que a 3FN acusa: depto_nome depende de depto_cod, que não é chave.', ok: ctx => ctx.conferencias.some(c => c.r.fnMin === 2) },
+            { texto: 'Crie a tabela Departamento (depto_cod 🔑, depto_nome)', como: 'Toque em "+ Nova tabela", dê o nome Departamento, marque depto_cod e depto_nome e toque na 🔑 de depto_cod.', ok: ctx => ctx.tabelas.some(t => t.attrs.length === 2 && t.attrs.includes('depto_cod') && t.attrs.includes('depto_nome') && t.chave.join() === 'depto_cod') },
+            { texto: 'Tire depto_nome da tabela Empregado e confira: tudo em 3FN', como: 'Na tabela Empregado, desmarque depto_nome (depto_cod fica: é a chave estrangeira que liga as duas). Depois "✓ Conferir".', ok: pronta }
+        ],
+        dicas: ['As setas (dependências funcionais) dizem quem determina quem: matricula → nome, depto_cod; depto_cod → depto_nome.'],
+        pergunta: { texto: 'Que problema a normalização resolveu aqui?', opcoes: ['Redundância: o nome do departamento ficava repetido e podia ficar diferente em linhas diferentes (anomalia de atualização)', 'Lentidão das consultas', 'Falta de chave primária'], certa: 0,
+            explicacao: 'Normalizar = guardar cada fato num lugar só. Com depto_nome repetido, mudar o nome exige mexer em várias linhas (anomalia de atualização); apagar o último empregado de um departamento apaga o nome dele (anomalia de exclusão); e não dá para cadastrar departamento sem empregado (anomalia de inserção).' }
+    },
+    {
+        id: 'nf-1', modulo: 'nf', grupo: GN, titulo: '1FN: um valor por célula', tipo: 'chamado', problema: 'cliente',
+        historia: 'A tabela Cliente guarda vários telefones na mesma célula ("9999-0001, 9999-0002"). Buscar quem tem um telefone vira uma gambiarra. Deixe tudo na 1FN (e até a 3FN).',
+        objetivos: [
+            { texto: 'Confira a tabela original (1FN acusa)', ok: ctx => ctx.conferencias.some(c => c.r.porTabela.some(t => /1FN/.test(t.problemas.join(' ')))) },
+            { texto: 'Telefones numa tabela própria e tudo em 3FN', ok: pronta }
+        ],
+        dicas: ['Uma linha por telefone: tabela Telefone com cpf e telefone.', 'Na tabela Telefone, a chave são as DUAS colunas (cpf, telefone): o mesmo cliente tem vários telefones.', 'Na tabela Cliente, fica só cpf 🔑 e nome.'],
+        pergunta: { texto: 'O que a 1FN exige?', opcoes: ['Atributos atômicos: um único valor em cada célula, sem listas nem grupos repetidos', 'Que não haja dependência parcial', 'Que toda tabela tenha só duas colunas'], certa: 0,
+            explicacao: '1FN = valores atômicos (indivisíveis), sem atributo multivalorado e sem grupo repetido. A solução padrão é levar a lista para uma tabela própria, com uma linha por valor e a chave composta (dono + valor).' }
+    },
+    {
+        id: 'nf-2', modulo: 'nf', grupo: GN, titulo: '2FN: depende da chave inteira', tipo: 'chamado', problema: 'item',
+        historia: 'Em ItemPedido a chave é (num_pedido, produto_cod). O nome e o preço do produto se repetem em todo pedido que tem aquele produto. Para mudar o preço do Teclado, é preciso mexer em vários pedidos. Conserte.',
+        objetivos: [
+            { texto: 'Confira a original (2FN acusa dependência parcial)', ok: ctx => ctx.conferencias.some(c => c.r.porTabela.some(t => /2FN/.test(t.problemas.join(' ')))) },
+            { texto: 'Decomposição em 3FN, sem perder nada', ok: pronta }
+        ],
+        dicas: ['produto_nome e preco dependem só de produto_cod: METADE da chave.', 'Tabela Produto (produto_cod 🔑, produto_nome, preco). ItemPedido fica com num_pedido 🔑, produto_cod 🔑 e qtd.'],
+        pergunta: { texto: 'Quando a 2FN é automática?', opcoes: ['Quando a chave primária tem uma coluna só: não existe "parte" da chave', 'Nunca: precisa sempre quebrar', 'Quando a tabela tem menos de 5 colunas'], certa: 0,
+            explicacao: '2FN = estar na 1FN e nenhum atributo fora da chave depender de PARTE da chave (dependência parcial). Só acontece com chave composta. Com chave simples, se está na 1FN, está na 2FN. Pegadinha de prova frequente.' }
+    },
+    {
+        id: 'nf-3', modulo: 'nf', grupo: GN, titulo: 'Prever antes de ver: em que forma normal está?', tipo: 'contas', travar: true, problema: 'aula',
+        historia: 'Olhe a tabela Aula e as dependências. A chave é turma_id (uma coluna só). Antes de conferir: em que forma normal ela está (1, 2 ou 3)?',
+        desafios: [{ titulo: 'Forma normal da tabela Aula', campos: [{ rotulo: 'Está na', certo: '2', tipo: 'numero' }], msg: 'Isso: 2FN (chave simples), mas não 3FN: professor_nome depende de professor_id. Agora conserte.' }],
+        objetivos: [
+            { fixo: true, texto: 'Previsão certa no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'Deixe tudo em 3FN', ok: pronta }
+        ],
+        dicas: ['Chave simples: 2FN de graça. Falta ver a 3FN: algum atributo depende de outro que não é chave?', 'Tabela Professor (professor_id 🔑, professor_nome). Aula fica com turma_id 🔑, disciplina, professor_id.'],
+        pergunta: { texto: 'Qual frase descreve a 3FN?', opcoes: ['Nenhum atributo fora da chave depende de outro atributo fora da chave (sem dependência transitiva)', 'Todo atributo depende de parte da chave', 'A tabela não tem chave estrangeira'], certa: 0,
+            explicacao: '3FN = estar na 2FN e não ter dependência transitiva (chave → X → Y, com X fora da chave). Frase para decorar: "cada atributo depende da chave, da chave inteira e de nada mais que a chave" (1FN, 2FN e 3FN).' }
+    },
+    {
+        id: 'nf-4', modulo: 'nf', grupo: GN, titulo: 'Chamado: "trocar o nome de um cliente mexe em 30 linhas"', tipo: 'chamado', problema: 'pedido',
+        historia: 'A loja guarda tudo numa tabela só: Pedido (num_pedido, produto_cod, qtd, data, cliente_cpf, cliente_nome, produto_nome). Trocar o nome de um cliente exige alterar todas as linhas dos pedidos dele. Leve tudo até a 3FN, sem perder nenhuma informação.',
+        objetivos: [
+            { texto: 'Confira a original', ok: ctx => ctx.conferencias.length > 0 },
+            { texto: 'Chegue a 2FN em todas as tabelas', ok: ctx => ctx.conferencias.some(c => c.r.ok && c.r.fnMin >= 2) },
+            { texto: 'Chegue a 3FN em todas, sem perder dependência nem a junção', ok: pronta }
+        ],
+        dicas: ['Uma tabela para cada "dono" de dependência: o item (num_pedido + produto_cod → qtd), o pedido (num_pedido → data, cliente_cpf), o cliente e o produto.', 'São 4 tabelas: ItemPedido, Pedido, Cliente e Produto.', 'Pedido fica com cliente_cpf (chave estrangeira), mas sem cliente_nome: o nome mora em Cliente.'],
+        pergunta: { texto: 'Por que a conferência exige uma tabela com (num_pedido, produto_cod)?', opcoes: ['Para a junção sem perda: juntando as tabelas pelas chaves, volta exatamente a tabela original', 'Porque toda tabela precisa de chave composta', 'Para ficar na 1FN'], certa: 0,
+            explicacao: 'Decompor bem tem duas garantias: junção sem perda (lossless: o JOIN das partes devolve a original, nem mais nem menos linhas) e preservação de dependências (cada DF continua dentro de uma tabela, verificável sem JOIN). A 3FN sempre consegue as duas; a BCNF, às vezes, perde a preservação.' }
+    }
+];
