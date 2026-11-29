@@ -66,50 +66,13 @@
             <div id="painel-personagem" class="painel-personagem"></div>
 
             <!-- Por matéria: sempre à mostra, as 9 matérias fixas. Tocar treina a matéria. -->
-            <h3 class="dashboard-titulo"><span class="ic-wrap" data-icone="pilha" data-cor="indigo"></span> Por matéria</h3>
+            <details class="aneis-materias" id="aneis-materias"><summary class="aneis-resumo">Ver desempenho por matéria</summary>
             <div class="dashboard-container" id="dashboard-materias">
                 <!-- Renderizado via js/ui.js -->
             </div>
             <button type="button" id="btn-cobertura-edital" class="btn-link link-cobertura">Ver cobertura do edital →</button>
-
-            <div class="conta-rodape">
-            <!-- Minha conta: o avatar abre as ações da conta (raras), que antes ficavam soltas no menu.
-                 Visitante: tocar no cartão abre o login (app.js). -->
-            <details class="conta" id="conta">
-                <summary class="user-profile" id="user-profile-container">
-                    <span class="user-avatar" id="user-avatar">?</span>
-                    <span class="user-info">
-                        <span id="user-email">Visitante</span>
-                        <span class="conta-dica" id="conta-dica">Entrar ou criar conta</span>
-                    </span>
-                </summary>
-                <div class="conta-conteudo gaveta-ferramentas-conteudo">
-                    <button type="button" id="btn-perfil-meta" class="btn-sidebar">
-                        <span class="ic-wrap" data-icone="alvo" data-cor="azul"></span><span>Meta diária e perfil</span>
-                    </button>
-
-                    <!-- Instalar o app (PWA): js/pwa.js mostra só quando o navegador permite -->
-                    <button type="button" id="btn-instalar-app" class="btn-sidebar" hidden>
-                        <span class="ic-wrap" data-icone="baixar" data-cor="azul"></span><span>Instalar no celular</span>
-                    </button>
-
-                    <!-- Só o admin vê (app.js) -->
-                    <button type="button" id="btnAbrirImportar" class="btn-sidebar" hidden>
-                        <span>Importar questões em massa</span>
-                    </button>
-                    <button type="button" id="btn-reportes-admin" class="btn-sidebar" hidden>
-                        <span>Reportes de questões</span>
-                        <span class="badge-count" id="contador-reportes">0</span>
-                    </button>
-
-                    <!-- js/app.js insere aqui: Exportar meus dados (LGPD) e Apagar TUDO -->
-
-                    <button type="button" id="btn-auth-acao" class="btn-sidebar btn-sair">
-                        <span>Sair</span>
-                    </button>
-                </div>
             </details>
-            </div>
+
         </aside>
 
         <button type="button" id="btn-abrir-barra" class="btn-abrir-barra" title="Mostrar a barra lateral" aria-label="Mostrar a barra lateral" hidden>F</button>
@@ -174,6 +137,45 @@
             </div>
         </div>
                     </div>
+                    <!-- v232: Minha conta saiu do rodapé da barra lateral: só o avatar, no topo -->
+            <div class="conta-topo">
+            <!-- Minha conta: o avatar abre as ações da conta (raras), que antes ficavam soltas no menu.
+                 Visitante: tocar no cartão abre o login (app.js). -->
+            <details class="conta" id="conta">
+                <summary class="user-profile" id="user-profile-container" title="Minha conta" aria-label="Minha conta">
+                    <span class="user-avatar" id="user-avatar">?</span>
+                    <span class="user-info">
+                        <span id="user-email">Visitante</span>
+                        <span class="conta-dica" id="conta-dica">Entrar ou criar conta</span>
+                    </span>
+                </summary>
+                <div class="conta-conteudo gaveta-ferramentas-conteudo">
+                    <button type="button" id="btn-perfil-meta" class="btn-sidebar">
+                        <span class="ic-wrap" data-icone="alvo" data-cor="azul"></span><span>Meta diária e perfil</span>
+                    </button>
+
+                    <!-- Instalar o app (PWA): js/pwa.js mostra só quando o navegador permite -->
+                    <button type="button" id="btn-instalar-app" class="btn-sidebar" hidden>
+                        <span class="ic-wrap" data-icone="baixar" data-cor="azul"></span><span>Instalar no celular</span>
+                    </button>
+
+                    <!-- Só o admin vê (app.js) -->
+                    <button type="button" id="btnAbrirImportar" class="btn-sidebar" hidden>
+                        <span>Importar questões em massa</span>
+                    </button>
+                    <button type="button" id="btn-reportes-admin" class="btn-sidebar" hidden>
+                        <span>Reportes de questões</span>
+                        <span class="badge-count" id="contador-reportes">0</span>
+                    </button>
+
+                    <!-- js/app.js insere aqui: Exportar meus dados (LGPD) e Apagar TUDO -->
+
+                    <button type="button" id="btn-auth-acao" class="btn-sidebar btn-sair">
+                        <span>Sair</span>
+                    </button>
+                </div>
+            </details>
+            </div>
 
                     <div id="faixa-bloco" class="faixa-bloco" hidden></div>
                     <div class="barra-botoes">

@@ -3289,27 +3289,61 @@ body.modo-bancada { overflow: hidden; }
 .bc-serv-lin { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
 .bc-pacote.TCP rect { fill: #fb923c; }
 
-/* ---------- v230/v231: cartão do personagem (cabe na barra lateral: figura + nível em cima, atributos embaixo) ---------- */
+/* ---------- v232: cartão do personagem (nível em cima, personagem em destaque, progresso, atributos) ---------- */
 .painel-personagem:empty { display: none; }
 .painel-personagem { min-width: 0; max-width: 100%; }
-.pers-cartao { display: grid; grid-template-columns: 84px minmax(0, 1fr); grid-template-areas: "fig info" "atr atr" "aviso aviso"; column-gap: 0.7rem; row-gap: 0.5rem; align-items: center; background: linear-gradient(160deg, #18213a, #0f172a 70%); border: 1px solid #26314d; border-radius: 14px; padding: 0.7rem; margin-bottom: 1rem; min-width: 0; max-width: 100%; overflow: hidden; box-sizing: border-box; }
-.pers-figura { grid-area: fig; display: flex; justify-content: center; }
-.pers-figura img { width: 100%; height: auto; max-height: 140px; object-fit: contain; -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 62%, transparent 100%); }
-.pers-info { grid-area: info; min-width: 0; }
-.pers-nivel { margin: 0; font-weight: 700; font-size: 0.98rem; color: #f8fafc; display: flex; align-items: center; gap: 0.4rem; }
+.pers-cartao { display: flex; flex-direction: column; gap: 0.55rem; background: #111a2e; border: 1px solid #26314d; border-radius: 14px; padding: 0.7rem; margin-bottom: 0.8rem; min-width: 0; max-width: 100%; overflow: hidden; box-sizing: border-box; }
+.pers-nivel { all: unset; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 0.45rem; width: 100%; padding: 0.45rem; border-radius: 10px; background: #18213a; font-weight: 700; font-size: 0.98rem; color: #f8fafc; cursor: pointer; }
+.pers-nivel:hover, .pers-nivel:focus-visible { background: #1e293b; outline: 2px solid #4f46e5; outline-offset: -2px; }
 .pers-selo { flex: none; display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 7px; background: #4f46e5; color: #fff; font-size: 0.75rem; }
-.pers-pontos { margin: 0.25rem 0 0.4rem; font-size: 0.8rem; color: #94a3b8; overflow-wrap: anywhere; }
+.pers-figura { display: flex; justify-content: center; padding: 0.2rem 0 0.1rem; background: radial-gradient(ellipse 55% 50% at 50% 55%, #1e2a52 0%, transparent 70%); touch-action: pan-y; }
+.pers-figura img { height: 220px; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(0,0,0,0.55)); transition: transform 0.25s ease-out; will-change: transform; }
+.pers-pontos { margin: 0 0 0.35rem; font-size: 0.82rem; color: #94a3b8; text-align: center; overflow-wrap: anywhere; }
 .pers-pontos b { color: #f8fafc; }
 .pers-barra-nivel { display: block; height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
 .pers-barra-nivel > span { display: block; height: 100%; background: #3b82f6; border-radius: 99px; }
-.pers-atributos { grid-area: atr; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
-.pers-atr { width: 100%; display: grid; grid-template-columns: 1.2rem minmax(0, 6rem) minmax(2rem, 1fr) 2.4rem; align-items: center; gap: 0.4rem; background: none; border: 0; border-radius: 8px; padding: 0.28rem 0.2rem; color: #e2e8f0; font: inherit; font-size: 0.84rem; cursor: pointer; text-align: left; box-sizing: border-box; }
+.pers-atributos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
+.pers-atr { width: 100%; display: grid; grid-template-columns: 1.2rem minmax(0, 6rem) minmax(2rem, 1fr) 2.4rem; align-items: center; gap: 0.4rem; background: none; border: 0; border-radius: 8px; padding: 0.32rem 0.2rem; color: #e2e8f0; font: inherit; font-size: 0.85rem; cursor: pointer; text-align: left; box-sizing: border-box; min-height: 2.1rem; }
 .pers-atr-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pers-atr:hover, .pers-atr.aberto { background: #1e293b; }
 .pers-atr-barra { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
-.pers-atr.aberto .pers-atr-barra, .pers-atr:hover .pers-atr-barra { background: #0f172a; }
+.pers-atr.medindo .pers-atr-barra { background: repeating-linear-gradient(90deg, #1e293b 0 6px, #273449 6px 12px); }
+.pers-atr.aberto .pers-atr-barra, .pers-atr:hover .pers-atr-barra { background-color: #0f172a; }
 .pers-atr-barra > span { display: block; height: 100%; border-radius: 99px; }
 .pers-atr-valor { text-align: right; font-variant-numeric: tabular-nums; color: #cbd5e1; }
-.pers-atr-conta { margin: 0.15rem 0.3rem 0.35rem 1.6rem; font-size: 0.78rem; color: #94a3b8; line-height: 1.4; }
+.pers-atr.medindo .pers-atr-valor { color: #64748b; }
+.pers-atr-conta { margin: 0.15rem 0.2rem 0.4rem 1.6rem; font-size: 0.78rem; color: #94a3b8; line-height: 1.4; }
+.pers-atr-conta p { margin: 0 0 0.25rem; }
 .pers-atr-conta b { color: #e2e8f0; font-weight: 600; }
-.pers-aviso { grid-area: aviso; margin: 0; font-size: 0.78rem; color: #fbbf24; }
+.pers-aviso { margin: 0; font-size: 0.78rem; color: #fbbf24; }
+#btn-nivel-conta { display: none !important; } /* o nível agora fica no cartão do personagem (o botão segue existindo e abre a regra) */
+/* Anéis por matéria: recolhidos atrás de "Ver desempenho por matéria" */
+.aneis-materias { margin-bottom: 0.6rem; }
+.aneis-resumo { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; padding: 0.55rem 0.7rem; border: 1px solid #26314d; border-radius: 10px; font-size: 0.88rem; font-weight: 600; color: #cbd5e1; }
+.aneis-resumo::-webkit-details-marker { display: none; }
+.aneis-resumo::after { content: '▾'; color: #94a3b8; transition: transform 0.2s; }
+.aneis-materias[open] > .aneis-resumo { margin-bottom: 0.6rem; }
+.aneis-materias[open] > .aneis-resumo::after { transform: rotate(180deg); }
+/* Minha conta no topo: só o avatar; o menu abre embaixo, à direita */
+.conta-topo { position: relative; flex: none; margin-left: auto; }
+.conta-topo .conta > summary.user-profile { padding: 0; border: 0; background: none; gap: 0.25rem; min-height: 0; }
+.conta-topo .conta > summary.user-profile::after { font-size: 0.75rem; }
+.conta-topo .user-info { display: none; }
+.conta-topo .user-avatar { width: 2.2rem; height: 2.2rem; font-size: 0.95rem; }
+.conta-topo .conta[open] > summary { border-radius: 0; }
+.conta-topo .conta-conteudo { position: absolute; right: 0; top: calc(100% + 0.4rem); width: 16rem; z-index: 60; border: 1px solid #334155; border-radius: 10px; box-shadow: 0 12px 28px rgba(0,0,0,0.5); padding: 0.3rem 0; }
+@media (max-width: 768px) {
+    .conta-topo { position: fixed; top: 0.7rem; right: 0.6rem; margin: 0; z-index: 40; }
+    .top-bar-mobile { padding-right: 2.9rem; }
+    .top-bar-mobile .placar-mini { flex-wrap: nowrap; white-space: nowrap; }
+    .conta-topo .user-avatar { width: 2rem; height: 2rem; }
+    .conta-topo .conta > summary.user-profile::after { display: none; }
+    .conta-topo .conta-conteudo { width: min(16rem, calc(100vw - 1.2rem)); }
+}
+@media (max-width: 768px) { .pers-figura img { height: 130px; } }
+/* v232: no computador, o cartão do personagem fica logo abaixo da marca, antes do menu (pedido do Nathan).
+   No celular a ordem segue a do HTML (menu primeiro), para o personagem não atrapalhar a navegação. */
+@media (min-width: 769px) {
+    .sidebar > .brand { order: -2; }
+    .sidebar > .painel-personagem { order: -1; }
+}
