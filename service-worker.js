@@ -13,12 +13,17 @@
 // POR ISSO: a cada publicação que muda qualquer arquivo do site, suba o número do CACHE_NAME.
 // Sem isso, quem já tem o app continua na versão antiga.
 
-const CACHE_NAME = 'focopro-v234';
+const CACHE_NAME = 'focopro-v235';
 
 // Vídeos "Aprenda em 1 min": cache PRÓPRIO, fora do CACHE_NAME. Quem baixa é a página (botão "Baixar para ver
 // sem internet"); aqui o service worker só (1) preserva esse cache nas atualizações e (2) serve os vídeos
 // baixados com suporte a Range (o Chrome do Android pede o vídeo por faixas e precisa de resposta 206).
 const PREFIXO_VIDEOS = 'focopro-videos';
+// v235 (auditoria L2): o motor do Laboratório SQL fica num cache PRÓPRIO, com a versão no nome, que as
+// atualizações do app não apagam. Ele é baixado junto na instalação; assim o SQL funciona sem internet
+// mesmo logo depois de uma versão nova (no navio, por exemplo).
+const CACHE_SQL = 'focopro-sqljs-1.14.2';
+const ARQUIVOS_SQL = ['./js/vendor/sqljs-1.14.2/worker.sql-wasm.js', './js/vendor/sqljs-1.14.2/sql-wasm.wasm'];
 const CACHE_VIDEOS = 'focopro-videos-v1';
 
 const RECURSOS_ESTATICOS = [
@@ -60,6 +65,7 @@ const RECURSOS_ESTATICOS = [
   './js/modelo-prova.js',
   './js/home-painel.js',
   './js/nivel-praticar.js',
+  './js/lab-backup.js',
   './js/lab/ipv4.js',
   './js/lab/motor.js',
   './js/lab/bancada.js',
@@ -76,11 +82,12 @@ const RECURSOS_ESTATICOS = [
   './js/lab/es-missoes.js',
   './js/lab/transacoes.js',
   './js/lab/normalizacao.js',
+  './js/lab/bolso.js',
+  './js/lab/bolso-missoes.js',
     './data/resumos-assunto.json',
     './data/aprender-cartoes.json',
     './js/laboratorio-sql.js',
-    // O motor do laboratório SQL (js/vendor/sqljs-*) NÃO entra aqui: ~650 KB que só quem usa
-    // baixa. Na primeira abertura ele vai para o cache sozinho (regra do fetch abaixo).
+    // O motor do laboratório SQL (js/vendor/sqljs-*) fica no CACHE_SQL (ver o topo): não entra aqui.
     './js/vendor/supabase-js-2.117.3.min.js',
     './icons/android-chrome-192x192.png',
     './icons/android-chrome-512x512.png',
@@ -90,10 +97,14 @@ const RECURSOS_ESTATICOS = [
 
 self.addEventListener('install', (event) => {
     // cache: 'reload' = busca no servidor, ignorando o cache HTTP do navegador
-    event.waitUntil(
+    event.waitUntil(Promise.all([
         caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(RECURSOS_ESTATICOS.map((url) => new Request(url, { cache: 'reload' }))))
-    );
+            .then((cache) => cache.addAll(RECURSOS_ESTATICOS.map((url) => new Request(url, { cache: 'reload' })))),
+        // motor SQL: só baixa se ainda não estiver guardado; se falhar, não impede a instalação
+        caches.open(CACHE_SQL).then(async (cache) => {
+            for (const url of ARQUIVOS_SQL) { if (!(await cache.match(url))) await cache.add(url); }
+        }).catch(() => {})
+    ]));
     // Sem skipWaiting aqui: a versão nova espera o "Atualizar" (ou o app ser fechado),
     // para não trocar os arquivos no meio de um simulado.
 });
@@ -108,7 +119,7 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys()
             .then((chaves) => Promise.all(
-                chaves.filter((chave) => chave !== CACHE_NAME && !chave.startsWith(PREFIXO_VIDEOS)).map((chave) => caches.delete(chave))
+                chaves.filter((chave) => chave !== CACHE_NAME && chave !== CACHE_SQL && !chave.startsWith(PREFIXO_VIDEOS)).map((chave) => caches.delete(chave))
             ))
             .then(() => self.clients.claim())
     );
@@ -165,6 +176,17 @@ self.addEventListener('fetch', (event) => {
     if (url.origin !== self.location.origin) return;
 
     if (ehVideo(url)) { event.respondWith(responderVideo(req)); return; }
+
+    if (url.pathname.includes('/js/vendor/sqljs-')) {
+        event.respondWith(caches.open(CACHE_SQL).then(async (cache) => {
+            const guardada = await cache.match(req, { ignoreSearch: true });
+            if (guardada) return guardada;
+            const r = await fetch(req);
+            if (r && r.status === 200 && r.type === 'basic') cache.put(req, r.clone());
+            return r;
+        }));
+        return;
+    }
 
     // Abrir o app (qualquer endereço do site) = a página principal guardada
     const ehNavegacao = req.mode === 'navigate';

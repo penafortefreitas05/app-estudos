@@ -30,7 +30,9 @@ export function calcularAtributos(questoes, historico, opcoes = {}) {
         if (Number(q.nivel) >= 2) { c.n2++; if (ok) c.n2Ok++; }
         if ((h.erros || 0) > 0 || STATUS_RECUPERADO.has(h.status)) { c.rev++; if (STATUS_RECUPERADO.has(h.status)) c.revOk++; }
     });
-    const sims = (opcoes.simulados || simuladosLocais()).filter(r => r && r.total > 0)
+    // v235 (auditoria H2): só conta simulado com cara de prova: 20+ questões de 3+ matérias
+    const ehDeProva = r => r && r.total >= 20 && Object.keys(r.porMateria || {}).length >= 3;
+    const sims = (opcoes.simulados || simuladosLocais()).filter(ehDeProva)
         .sort((a, b) => String(b.em).localeCompare(String(a.em))).slice(0, MIN_SIMULADOS);
     const simAc = sims.reduce((t, r) => t + (r.acertos || 0), 0), simTot = sims.reduce((t, r) => t + r.total, 0);
     const porBase = (ok, base, unidade = 'questões') => base >= MIN_BASE
@@ -44,9 +46,9 @@ export function calcularAtributos(questoes, historico, opcoes = {}) {
           significa: 'Responder certo sabendo que está certo.',
           entra: 'Todas as questões que você respondeu. Acertar na dúvida não conta.', melhorar: 'Revisar as que você acerta na dúvida até virarem certeza.' },
         { id: 'estrategia', nome: 'Estratégia', icone: '♟️',
-          ...(sims.length >= MIN_SIMULADOS ? { valor: pct(simAc, simTot), detalhe: `${simAc} de ${simTot} nos ${sims.length} últimos simulados` } : { valor: null, detalhe: `em medição: ${sims.length} de ${MIN_SIMULADOS} simulados neste aparelho` }),
+          ...(sims.length >= MIN_SIMULADOS ? { valor: pct(simAc, simTot), detalhe: `${simAc} de ${simTot} nos ${sims.length} últimos simulados` } : { valor: null, detalhe: `em medição: ${sims.length} de ${MIN_SIMULADOS} simulados de prova neste aparelho` }),
           significa: 'Decidir bem em situação de prova, com tempo e várias matérias juntas.',
-          entra: `Média de acerto dos ${MIN_SIMULADOS} últimos simulados guardados neste aparelho.`, melhorar: 'Fazer o simulado de sábado e corrigir os erros no Caderno.' },
+          entra: `Média de acerto dos ${MIN_SIMULADOS} últimos simulados de prova (20 ou mais questões, de 3 ou mais matérias) guardados neste aparelho. Treino curto de uma matéria não conta.`, melhorar: 'Fazer o simulado de sábado no app, com tempo e várias matérias, e corrigir os erros no Caderno.' },
         { id: 'analise', nome: 'Análise', icone: '🔎', ...porBase(c.n2Ok, c.n2),
           significa: 'Aplicar o conceito em situação, não só reconhecer a definição.',
           entra: 'Questões de nível 2 ou mais (Intermediário em diante), certas com "Tenho certeza".', melhorar: 'Subir de nível nos assuntos em que você já passa de 85% com certeza.' },

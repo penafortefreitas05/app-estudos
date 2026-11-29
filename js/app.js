@@ -30,6 +30,7 @@ import { icone, aplicarIcones } from './icones.js';
 aplicarIcones();
 import { prioridadesDeRecuperacao } from './prioridade.js';
 import { salvarPacote, lerPacote, infoPacote, descreverPacote } from './offline-pacote.js';
+import { lerProgressoLab, mesclarProgressoLab, contarMissoesLab } from './lab-backup.js';
 import { modeloDoConcurso, quotasDoModelo, sortearPeloModelo } from './modelo-prova.js';
 import { situacaoDaSubida } from './nivel-praticar.js';
 import { abrirSimulado, abrirResultado, lerSimuladosLocais, guardarSimuladoLocal, mesclarSimulados, novoId } from './simulado-tela.js';
@@ -210,9 +211,9 @@ const antesDoSair = document.getElementById("btn-auth-acao");
 if (gavetaFerramentas) gavetaFerramentas.insertBefore(btnExportar, antesDoSair);
 
 // Backup das marcas "Aprendi" do Aprender (desde a v186 também ficam na nuvem; o arquivo é reserva)
-const btnSalvarAprendidos = criarBotaoSidebar("Salvar meu progresso do Aprender");
-btnSalvarAprendidos.title = "Baixa um arquivo com os assuntos que você marcou como aprendidos";
-const btnRestaurarAprendidos = criarBotaoSidebar("Restaurar progresso do Aprender");
+const btnSalvarAprendidos = criarBotaoSidebar("Salvar meu progresso (Aprender e Laboratório)");
+btnSalvarAprendidos.title = "Baixa um arquivo com os assuntos aprendidos e o progresso do Laboratório deste aparelho (funciona sem internet)";
+const btnRestaurarAprendidos = criarBotaoSidebar("Restaurar progresso (Aprender e Laboratório)");
 btnRestaurarAprendidos.title = "Lê um arquivo salvo antes e junta com o que já está neste aparelho";
 if (gavetaFerramentas) {
     gavetaFerramentas.insertBefore(btnSalvarAprendidos, antesDoSair);
@@ -220,8 +221,10 @@ if (gavetaFerramentas) {
 }
 btnSalvarAprendidos.addEventListener("click", () => {
     const backup = montarBackupAprendidos();
+    backup.laboratorio = lerProgressoLab(); // v235: o Laboratório vai junto (auditoria L1)
     const n = Object.keys(backup.aprendidos).length;
-    if (!n) { showToast("Você ainda não marcou nenhum assunto como aprendido.", "info"); return; }
+    const nLab = contarMissoesLab(backup.laboratorio);
+    if (!n && !Object.keys(backup.laboratorio).length) { showToast("Ainda não há progresso do Aprender nem do Laboratório para salvar.", "info"); return; }
     const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -231,7 +234,7 @@ btnSalvarAprendidos.addEventListener("click", () => {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    showToast(`Progresso salvo: ${n} assunto(s).`, "sucesso");
+    showToast(`Progresso salvo: ${n} assunto(s) do Aprender e ${nLab} missão(ões) do Laboratório.`, "sucesso");
 });
 btnRestaurarAprendidos.addEventListener("click", () => {
     const entrada = document.createElement("input");
@@ -241,9 +244,17 @@ btnRestaurarAprendidos.addEventListener("click", () => {
         const arquivo = entrada.files && entrada.files[0];
         if (!arquivo) return;
         try {
-            const r = mesclarBackupAprendidos(JSON.parse(await arquivo.text()));
-            if (!r.ok) { showToast(r.erro, "erro"); return; }
-            showToast(`Progresso restaurado: ${r.novos} novo(s), ${r.atualizados} atualizado(s).`, "sucesso");
+            const dados = JSON.parse(await arquivo.text());
+            // v235: o arquivo pode trazer o Laboratório (este backup ou o backup do banco)
+            const lab = dados && dados.laboratorio ? mesclarProgressoLab(dados.laboratorio) : { ok: false, chaves: 0 };
+            const txtLab = lab.ok ? ` Laboratório: ${contarMissoesLab(dados.laboratorio)} missão(ões) no arquivo, juntadas às deste aparelho.` : '';
+            if (!dados || !dados.aprendidos) {
+                showToast(lab.ok ? `Progresso restaurado.${txtLab}` : "Esse arquivo não tem progresso do Aprender nem do Laboratório.", lab.ok ? "sucesso" : "erro");
+                return;
+            }
+            const r = mesclarBackupAprendidos(dados);
+            if (!r.ok) { showToast(r.erro + txtLab, lab.ok ? "info" : "erro"); return; }
+            showToast(`Progresso restaurado: ${r.novos} novo(s), ${r.atualizados} atualizado(s).${txtLab}`, "sucesso");
         } catch (e) {
             showToast("Não consegui ler esse arquivo.", "erro");
         }
@@ -1120,6 +1131,7 @@ async function baixarBackupDoBanco() {
     showToast("Gerando o backup... pode levar alguns segundos.", "info");
     try {
         const backup = await exportarBackupDoBanco();
+        backup.laboratorio = lerProgressoLab(); // v235: progresso do Laboratório deste aparelho (auditoria L1)
         const t = backup.tabelas;
         const blob = new Blob([JSON.stringify(backup)], { type: "application/json" });
         const url = URL.createObjectURL(blob);
@@ -3741,6 +3753,11 @@ async function abrirCadernoApp(soAssunto = null) {
         }
         if (item.dataset.acao === "pacote-offline") {
             baixarPacoteDoMenu(item);
+            return;
+        }
+        if (item.dataset.acao === "bolso") {
+            import('./lab/bolso.js').then(m => m.abrirBolso()).catch(() => showToast("Não deu para abrir as Missões de bolso. Atualize o app e tente de novo."));
+            { const mt = document.getElementById('menu-toggle'); if (mt) mt.checked = false; }
             return;
         }
         if (item.dataset.acao === "laboratorio") {
