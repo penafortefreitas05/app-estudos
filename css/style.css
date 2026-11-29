@@ -3279,3 +3279,12 @@ body.modo-bancada { overflow: hidden; }
 .es-porque { margin-top: 10px; color: #e2e8f0; }
 .es-placar { font-size: 32px; font-weight: 800; margin: 4px 0 10px; color: #fff; }
 .es .so-palco { display: block; padding: 14px; overflow: auto; }
+
+/* Portas e ACL (v227) */
+.bc-eventos li.TCP b { color: #fb923c; }
+.bc-acl { border-top: 1px solid #334155; padding-top: 6px; margin-top: 6px; }
+.bc-acl .bc-rot button { margin-left: 6px; font-size: 11px; padding: 0 6px; }
+.bc-nova-acl { display: grid; gap: 4px; margin-top: 8px; }
+.bc-nova-acl .bc-campos input, .bc-nova-acl .bc-campos select { min-width: 0; flex: 1 1 0; }
+.bc-serv-lin { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
+.bc-pacote.TCP rect { fill: #fb923c; }

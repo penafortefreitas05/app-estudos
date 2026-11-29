@@ -185,6 +185,26 @@ export function redeDiagnostico(opcoes = {}, ajuste) {
     return r;
 }
 
+
+// Projeto 9 (portas e ACL): Escritório 192.168.10.0/24 (PC-Fin .11, PC-Visita .12) → R1 → Servidores 192.168.20.0/24 (Servidor .10).
+// opcoes: { web, https, ssh } serviços escutando no Servidor.
+export function redePortas(opcoes = {}, ajuste) {
+    const { web = true, https = false, ssh = true } = opcoes;
+    const r = M.novaRede();
+    const se = M.adicionarAparelho(r, 'switch', 100, 200); se.nome = 'SW-Escritorio';
+    const ss = M.adicionarAparelho(r, 'switch', 480, 200); ss.nome = 'SW-Servidores';
+    const r1 = M.adicionarAparelho(r, 'roteador', 290, 330); r1.nome = 'R1';
+    const host = (tipo, x, y, nome, ip, sw, porta, gw) => { const h = M.adicionarAparelho(r, tipo, x, y); h.nome = nome; h.portas[0].ip = ip; h.gateway = gw; M.ligar(r, h.id, 'Fa0', sw.id, porta); return h; };
+    host('pc', 30, 50, 'PC-Fin', '192.168.10.11', se, 'Fa0/1', '192.168.10.1');
+    host('pc', 180, 50, 'PC-Visita', '192.168.10.12', se, 'Fa0/2', '192.168.10.1');
+    const sv = host('servidor', 480, 50, 'Servidor', '192.168.20.10', ss, 'Fa0/1', '192.168.20.1');
+    sv.servicos = { web, https, ssh };
+    r1.portas[0].ip = '192.168.10.1'; r1.portas[1].ip = '192.168.20.1';
+    M.ligar(r, se.id, 'Fa0/8', r1.id, 'Gi0/0'); M.ligar(r, ss.id, 'Fa0/8', r1.id, 'Gi0/1');
+    if (ajuste) ajuste(r, nome => r.aparelhos.find(a => a.nome === nome));
+    return r;
+}
+
 // ---------- verificações ----------
 const hosts = r => r.aparelhos.filter(a => M.TIPOS[a.tipo].host);
 const ipDe = a => (a.portas[0] || {}).ip || '';
@@ -230,6 +250,14 @@ const cmdDe = (ctx, nome, filtro, desde = 0) => { const a = ap(ctx.rede, nome); 
 const marcar = (ctx, chave, feito) => { if (feito && ctx.acoes[chave] == null) ctx.acoes[chave] = ctx.comandos.length; return feito; };
 const depois = (ctx, chave) => ctx.acoes[chave] == null ? Infinity : ctx.acoes[chave];
 const nomeDoIp = (r, ip) => (hosts(r).find(h => ipDe(h) === ip) || {}).nome;
+
+
+// Projeto 9: testa uma conexão TCP em silêncio (tabelas novas). Estados: aberta, recusada, bloqueada, sem-volta, sem-resposta.
+const SRV = '192.168.20.10';
+const tcp = (r, de, porta) => { const a = ap(r, de); return a ? M.conectar(r, M.novoEstado(), a.id, SRV, porta).estado : null; };
+const tcpDe = (ctx, nome, porta, estado) => cmdDe(ctx, nome, c => (c.cmd === 'telnet' || c.cmd === 'curl') && c.porta === porta && (!estado || c.estado === estado));
+
+const G9 = 'Projeto 9 · Portas e firewall (TCP, UDP e ACL)';
 
 // ---------- as missões ----------
 export const MISSOES = [
@@ -883,6 +911,124 @@ export const MISSOES = [
         pergunta: { texto: 'Do F1 até o Servidor, o que muda a cada trecho?', opcoes: ['Os MACs (cada trecho tem os seus) e o TTL (cai 1 por roteador); os IPs de origem e destino não mudam', 'Os IPs mudam a cada roteador e os MACs não', 'Nada muda: é o mesmo quadro do começo ao fim'], certa: 0,
             explicacao: 'Camada 2 é local: a cada trecho o roteador monta um quadro novo, com MAC de origem e destino daquele cabo. Camada 3 é fim a fim: o IP de origem e o de destino ficam iguais (sem NAT no caminho). O TTL cai 1 em cada roteador: 128 → 127 → 126. E o DNS usa a mesma estrada que o ping.' }
     }
+    ,
+    {
+        id: 'p9-portas', grupo: G9, titulo: 'Prever antes de ver: as portas conhecidas', tipo: 'contas',
+        historia: 'O IP leva o pacote até o aparelho; a PORTA diz qual serviço dentro dele deve atender. É como o endereço do prédio (IP) e o número da sala (porta). Antes de testar, preencha as portas de cada serviço no cartão.',
+        inicio: () => redePortas(),
+        desafios: [{ titulo: 'Qual a porta padrão de cada serviço?', campos: [{ rotulo: 'HTTP (web)', certo: '80', tipo: 'numero' }, { rotulo: 'HTTPS (web segura)', certo: '443', tipo: 'numero' }, { rotulo: 'SSH (acesso remoto)', certo: '22', tipo: 'numero' }, { rotulo: 'DNS (UDP)', certo: '53', tipo: 'numero' }], msg: 'Certo! Agora teste duas dessas portas no servidor.' }],
+        objetivos: [
+            { fixo: true, texto: 'Preencha as 4 portas (no cartão)', ok: ({ acoes }) => desafioFeito(acoes, 0) },
+            { texto: 'No PC-Fin: telnet 192.168.20.10 80 (porta do site)', ok: ctx => tcpDe(ctx, 'PC-Fin', 80, 'aberta') },
+            { texto: 'No PC-Fin: telnet 192.168.20.10 22 (porta do SSH)', ok: ctx => tcpDe(ctx, 'PC-Fin', 22, 'aberta') }
+        ],
+        dicas: ['HTTP é a 80, HTTPS é a 443 (o "S" de seguro). SSH é a 22. DNS é a 53.', 'Selecione o PC-Fin, abra o terminal e digite: telnet 192.168.20.10 80'],
+        pergunta: { texto: 'Qual a diferença entre TCP e UDP?', opcoes: ['TCP abre uma conexão e confirma a entrega (web, SSH); UDP manda sem conexão e sem confirmação (DNS, vídeo)', 'TCP é mais rápido e UDP é mais seguro', 'TCP é para redes locais e UDP para a internet'], certa: 0,
+            explicacao: 'TCP: orientado a conexão (handshake SYN, SYN-ACK, ACK), confiável e ordenado: HTTP, HTTPS, SSH. UDP: sem conexão e sem garantia, mas leve e rápido: DNS (consulta curta), DHCP (67/68), voz e vídeo. Na prova: DNS usa UDP 53 na consulta comum.' }
+    },
+    {
+        id: 'p9-ping-ok-site-nao', grupo: G9, titulo: 'O ping funciona, mas o site não abre', tipo: 'tutorial',
+        historia: 'Ligaram o novo Servidor, e o PC-Fin responde ao ping. Mas ninguém abre o site: o navegador só dá erro. Ping e site são coisas diferentes: o ping testa o caminho (camada 3); o site precisa de um serviço escutando na porta 80.',
+        inicio: () => redePortas({ web: false }),
+        objetivos: [
+            { texto: 'No PC-Fin: ping 192.168.20.10 (o caminho está bom)', ok: ctx => cmdDe(ctx, 'PC-Fin', c => c.cmd === 'ping' && c.ok === 4) },
+            { texto: 'No PC-Fin: curl 192.168.20.10 (o site não abre: "recusada")', ok: ctx => tcpDe(ctx, 'PC-Fin', 80, 'recusada') },
+            { texto: 'No Servidor: ligar o serviço Web (HTTP)', ok: ({ rede }) => !!(ap(rede, 'Servidor').servicos || {}).web },
+            { texto: 'No PC-Fin: curl 192.168.20.10 de novo (agora abre)', ok: ctx => tcpDe(ctx, 'PC-Fin', 80, 'aberta') }
+        ],
+        dicas: ['Veja o "Por quê" do curl: o servidor respondeu RST. Ele está lá, mas não tem nada escutando na porta 80.', 'Selecione o Servidor e, no painel "Serviços e portas", marque Web (HTTP).'],
+        pergunta: { texto: 'O ping funciona e a conexão na porta 80 é recusada. O que isso diz?', opcoes: ['O caminho e o servidor estão bons; falta um serviço escutando na porta 80', 'O cabo está solto', 'O gateway está errado'], certa: 0,
+            explicacao: 'Se o ping responde, camadas 1 a 3 estão bem. "Conexão recusada" (RST) é resposta do próprio servidor: ele existe e está ativo, mas nenhuma aplicação escuta naquela porta. Já um timeout (nada volta) aponta para firewall/ACL ou rota. Saber diferenciar os dois poupa muito tempo.' }
+    },
+    {
+        id: 'p9-chamado-https', grupo: G9, titulo: 'Chamado: o site abre, mas o endereço seguro não', tipo: 'chamado',
+        historia: 'O Financeiro reclama: "http funciona, mas o https:// do mesmo servidor dá erro". Descubra qual das duas portas está ouvindo e qual não.',
+        inicio: () => redePortas({ web: true, https: false }),
+        objetivos: [
+            { texto: 'No PC-Fin: curl 192.168.20.10 (HTTP, porta 80)', ok: ctx => tcpDe(ctx, 'PC-Fin', 80, 'aberta') },
+            { texto: 'No PC-Fin: curl https://192.168.20.10 (porta 443: recusada)', ok: ctx => tcpDe(ctx, 'PC-Fin', 443, 'recusada') },
+            { texto: 'Servidor com HTTPS ligado', ok: ({ rede }) => !!(ap(rede, 'Servidor').servicos || {}).https },
+            { texto: 'No PC-Fin: curl https://192.168.20.10 de novo (abre)', ok: ctx => tcpDe(ctx, 'PC-Fin', 443, 'aberta') }
+        ],
+        dicas: ['O curl com https:// usa a porta 443; sem o prefixo, a 80.', 'No Servidor, painel "Serviços e portas": marque Web segura (HTTPS).'],
+        pergunta: { texto: 'Por que o servidor recusou a porta 443 e aceitou a 80?', opcoes: ['Cada serviço escuta numa porta própria: só o HTTP estava ligado', 'O IP do servidor estava errado', 'O roteador bloqueou o HTTPS'], certa: 0,
+            explicacao: 'O IP é um só; as portas são várias. HTTP e HTTPS são serviços diferentes, cada um com sua porta (80 e 443). Aqui o roteador não tem ACL: o "recusada" veio do próprio servidor (RST). Se fosse o roteador bloqueando, nada voltaria.' }
+    },
+    {
+        id: 'p9-acl-montar', grupo: G9, titulo: 'Montar uma ACL: o Visitante não entra no servidor', tipo: 'montar',
+        historia: 'O PC-Visita (192.168.10.12) é de um visitante e não pode acessar nada do servidor. O PC-Fin (192.168.10.11) só precisa do site (porta 80), nada de SSH. No R1, crie uma ACL só com o que PODE passar: o que não casar com nenhuma regra é negado (deny implícito no fim). Depois aplique a ACL na porta do lado do escritório, na ENTRADA.',
+        inicio: () => redePortas(),
+        objetivos: [
+            { texto: 'No R1: criar a regra permit tcp host 192.168.10.11 host 192.168.20.10 porta 80', ok: ({ rede }) => Object.values(ap(rede, 'R1').acls || {}).some(l => l.some(x => x.acao === 'permit' && x.proto === 'tcp' && x.origem && x.origem.ip === '192.168.10.11' && x.origem.prefixo === 32 && x.destino && x.destino.ip === SRV && x.destino.prefixo === 32 && x.pd === 80)) },
+            { texto: 'Aplicar a ACL na Gi0/0, em entrada (in)', ok: ({ rede }) => { const p = M.porta(ap(rede, 'R1'), 'Gi0/0'); return !!p.aclIn && !!(ap(rede, 'R1').acls || {})[p.aclIn]; } },
+            { texto: 'PC-Fin abre o site (curl 192.168.20.10)', ok: ({ rede }) => tcp(rede, 'PC-Fin', 80) === 'aberta' },
+            { texto: 'PC-Fin NÃO consegue SSH (porta 22 barrada)', ok: ({ rede }) => tcp(rede, 'PC-Fin', 22) === 'bloqueada' },
+            { texto: 'PC-Visita NÃO consegue nem o site', ok: ({ rede }) => tcp(rede, 'PC-Visita', 80) === 'bloqueada' }
+        ],
+        dicas: ['No R1, painel "ACLs": nome 101, permit, tcp, origem "host 192.168.10.11", destino "host 192.168.20.10", porta destino 80, "+ regra".', 'Depois, na porta Gi0/0 do R1, escolha 101 em "ACL entrada (in)".', 'Teste com curl e telnet nos dois PCs. No R1, "show access-lists" mostra quantas vezes cada regra foi usada.'],
+        pergunta: { texto: 'Por que não foi preciso escrever uma regra "deny" para o PC-Visita?', opcoes: ['Porque no fim de toda ACL existe um deny ip any any implícito', 'Porque o roteador só bloqueia o que está na lista', 'Porque o PC-Visita não tem gateway'], certa: 0,
+            explicacao: 'Toda ACL termina com um "deny ip any any" invisível: o que não casou com nenhuma regra é descartado. Por isso a estratégia mais segura é listar só o que pode passar. Atenção na prova: ACL sem nenhuma regra aplicada (ou aplicada com nome que não existe) deixa tudo passar; ACL aplicada com regras bloqueia tudo que não for permitido.' }
+    },
+    {
+        id: 'p9-chamado-sem-volta', grupo: G9, titulo: 'Chamado: depois da ACL o site parou de abrir', tipo: 'chamado',
+        historia: 'O técnico criou a ACL 101 (permit tcp host 192.168.10.11 host 192.168.20.10 eq 80), mas aplicou na saída da Gi0/0, a porta que volta para o escritório. Agora o PC-Fin não abre o site. O servidor recebe o pedido normalmente. Descubra por que a resposta não chega.',
+        inicio: () => redePortas({}, (r, n) => { const r1 = n('R1'); r1.acls = { '101': [{ acao: 'permit', proto: 'tcp', origem: { ip: '192.168.10.11', prefixo: 32 }, destino: { ip: SRV, prefixo: 32 }, po: null, pd: 80 }] }; M.porta(r1, 'Gi0/0').aclOut = '101'; }),
+        objetivos: [
+            { texto: 'No PC-Fin: curl 192.168.20.10 (falha)', ok: ctx => cmdDe(ctx, 'PC-Fin', c => c.cmd === 'curl' && c.ok === 0) },
+            { texto: 'No R1: show access-lists (veja o deny implícito sendo usado)', ok: ctx => cmdDe(ctx, 'R1', c => c.cmd === 'show-acl') },
+            { texto: 'PC-Fin abre o site', ok: ({ rede }) => tcp(rede, 'PC-Fin', 80) === 'aberta' },
+            { texto: 'PC-Visita continua sem acesso ao site', ok: ({ rede }) => tcp(rede, 'PC-Visita', 80) !== 'aberta' }
+        ],
+        dicas: ['Olhe o "Por quê" do curl: "o pedido chegou ao Servidor, mas a RESPOSTA foi barrada". Quem barrou?', 'A resposta do servidor tem origem 192.168.20.10, porta 80, e destino o PC-Fin. Essa regra só permite o contrário.', 'Duas saídas: aplicar a ACL na ENTRADA da Gi0/0 (in), ou deixar a saída e acrescentar uma regra de volta só para o Financeiro: permit tcp host 192.168.20.10, porta de origem 80, destino host 192.168.10.11. A primeira é a mais simples.'],
+        pergunta: { texto: 'Por que a resposta do servidor foi barrada se o pedido tinha sido permitido?', opcoes: ['A ACL não tem memória: a resposta é um pacote novo e precisa casar com alguma regra', 'O servidor trocou o IP na resposta', 'O TTL da resposta expirou'], certa: 0,
+            explicacao: 'ACL padrão/estendida é SEM ESTADO: ela olha cada pacote isolado, sem lembrar que o pedido já passou. A resposta tem origem e destino invertidos (e a porta de serviço agora é a de ORIGEM). Firewalls stateful (e o "established" nas ACLs Cisco) guardam a conexão e liberam a volta sozinhos. Boa prática: aplicar a ACL perto da origem, na entrada.' }
+    },
+    {
+        id: 'p9-chamado-ordem', grupo: G9, titulo: 'Chamado: a regra que bloqueia o SSH não funciona', tipo: 'chamado',
+        historia: 'Alguém pediu: "libere tudo para o PC-Fin, mas bloqueie o SSH". A ACL 102 foi escrita assim, na entrada da Gi0/0: 10 permit ip any any · 20 deny tcp any host 192.168.20.10 eq 22. O SSH continua abrindo. Ache o problema e corrija (lembre: regra nova entra no fim, então para mudar a ordem é preciso refazer a lista).',
+        inicio: () => redePortas({}, (r, n) => { const r1 = n('R1'); r1.acls = { '102': [{ acao: 'permit', proto: 'ip', origem: null, destino: null, po: null, pd: null }, { acao: 'deny', proto: 'tcp', origem: null, destino: { ip: SRV, prefixo: 32 }, po: null, pd: 22 }] }; M.porta(r1, 'Gi0/0').aclIn = '102'; }),
+        objetivos: [
+            { texto: 'No PC-Fin: telnet 192.168.20.10 22 (ainda abre)', ok: ctx => tcpDe(ctx, 'PC-Fin', 22, 'aberta') },
+            { texto: 'No R1: show access-lists (veja qual regra está sendo usada)', ok: ctx => cmdDe(ctx, 'R1', c => c.cmd === 'show-acl') },
+            { texto: 'O SSH fica barrado', ok: ({ rede }) => tcp(rede, 'PC-Fin', 22) === 'bloqueada' },
+            { texto: 'O site continua abrindo', ok: ({ rede }) => tcp(rede, 'PC-Fin', 80) === 'aberta' },
+            { texto: 'O ping continua funcionando', ok: ({ rede }) => { const a = ap(rede, 'PC-Fin'); return M.ping(rede, M.novoEstado(), a.id, SRV, 1).ok === 1; } }
+        ],
+        dicas: ['No show access-lists, os "matches" mostram qual regra está pegando tudo: a 10 (permit ip any any).', 'A primeira regra que casa vence. A "permit ip any any" casa com tudo, então a regra 20 nunca é lida.', 'Apague a ACL e refaça na ordem: 1º deny tcp any host 192.168.20.10 eq 22; 2º permit ip any any. Aplique de novo na Gi0/0, in.'],
+        pergunta: { texto: 'Como ordenar as regras de uma ACL?', opcoes: ['Da mais específica para a mais geral: a primeira que casar decide', 'Da mais geral para a mais específica', 'A ordem não importa'], certa: 0,
+            explicacao: 'O roteador lê de cima para baixo e PARA na primeira regra que casa. Um "permit ip any any" no topo come todas as regras de baixo. Regra de ouro: as exceções (deny específicos) primeiro, a regra geral por último. Em ACL numerada do Cisco não dá para inserir no meio: apaga e refaz (ou usa ACL nomeada).' }
+    },
+    {
+        id: 'p9-prova-fogo', grupo: G9, titulo: 'Prova de fogo: o Visitante passa, o Financeiro não', tipo: 'chamado',
+        historia: 'O contrário do pedido! O PC-Visita ainda acessa o servidor por SSH e o PC-Fin não abre o site. Há DOIS defeitos, de tipos que você já viu. Meta: PC-Fin só site (80) e nada de SSH; PC-Visita nada; ping do Financeiro continua. Método: caminho (ping) → porta (telnet) → ACL (show access-lists). Escreva um relatório de 3 linhas por defeito (o que viu, causa, conserto) e leve à Sala de Aula. Cada dica aberta conta como um ponto de revisão.',
+        inicio: () => redePortas({ web: false }, (r, n) => { const r1 = n('R1'); r1.acls = { '103': [{ acao: 'permit', proto: 'tcp', origem: { ip: '192.168.10.11', prefixo: 32 }, destino: { ip: SRV, prefixo: 32 }, po: null, pd: 80 }, { acao: 'permit', proto: 'icmp', origem: { ip: '192.168.10.11', prefixo: 32 }, destino: { ip: SRV, prefixo: 32 }, po: null, pd: null }] }; }),
+        objetivos: [
+            { texto: 'Teste a porta do site no PC-Fin', ok: ctx => tcpDe(ctx, 'PC-Fin', 80) },
+            { texto: 'Olhe as ACLs do R1 (show access-lists)', ok: ctx => cmdDe(ctx, 'R1', c => c.cmd === 'show-acl') },
+            { texto: 'PC-Fin abre o site', ok: ({ rede }) => tcp(rede, 'PC-Fin', 80) === 'aberta' },
+            { texto: 'PC-Fin sem SSH, PC-Visita sem nada', ok: ({ rede }) => tcp(rede, 'PC-Fin', 22) === 'bloqueada' && tcp(rede, 'PC-Visita', 22) === 'bloqueada' && tcp(rede, 'PC-Visita', 80) === 'bloqueada' },
+            { texto: 'O ping do PC-Fin continua funcionando', ok: ({ rede }) => { const a = ap(rede, 'PC-Fin'); return M.ping(rede, M.novoEstado(), a.id, SRV, 1).ok === 1; } }
+        ],
+        dicas: ['Passo 1: ping no servidor. Se o caminho está bom, o problema é de porta ou de lista.', 'Passo 2: telnet na porta 80 do PC-Fin. Recusada (RST) ou timeout? Cada resposta aponta para um defeito diferente.', 'Passo 3: show access-lists no R1: a ACL 103 existe e está certa, mas em quantas portas ela está aplicada?'],
+        pergunta: { texto: 'Uma ACL bem escrita, mas sem estar aplicada a nenhuma porta, faz o quê?', opcoes: ['Nada: a lista existe, mas não filtra nenhum pacote', 'Bloqueia tudo', 'Libera tudo e apaga as regras'], certa: 0,
+            explicacao: 'ACL só age depois de aplicada numa interface, com sentido (in ou out). Os defeitos daqui: serviço Web desligado no Servidor (conexão recusada para todos, inclusive o Financeiro) e a ACL 103 sem estar aplicada na Gi0/0 em entrada (o Visitante passa livre). O show access-lists mostra "aplicada em: nenhuma porta".' }
+    },
+    {
+        id: 'p9-por-dentro', grupo: G9, titulo: 'Ver por dentro: o handshake e o pacote barrado', tipo: 'simulacao',
+        historia: 'Com a ACL certa aplicada, acompanhe duas conexões na Simulação: o PC-Fin abrindo o site (SYN, SYN-ACK) e o PC-Fin tentando SSH, que o R1 descarta. Repare no motivo do descarte, que mostra qual regra (ou o deny implícito) pegou o pacote.',
+        inicio: () => redePortas({}, (r, n) => { const r1 = n('R1'); r1.acls = { '101': [{ acao: 'permit', proto: 'tcp', origem: { ip: '192.168.10.11', prefixo: 32 }, destino: { ip: SRV, prefixo: 32 }, po: null, pd: 80 }] }; M.porta(r1, 'Gi0/0').aclIn = '101'; }),
+        objetivos: [
+            { texto: 'Troque o modo para Simulação', ok: ({ sim }) => sim.modo === 'simulacao' },
+            { texto: 'No PC-Fin: curl 192.168.20.10', ok: ctx => tcpDe(ctx, 'PC-Fin', 80, 'aberta') },
+            { texto: 'Veja o pedido TCP (SYN) chegar ao Servidor', ok: ({ sim }) => sim.vistos.some(e => e.tipo === 'TCP' && e.para === 'Servidor') },
+            { texto: 'No PC-Fin: telnet 192.168.20.10 22', ok: ctx => tcpDe(ctx, 'PC-Fin', 22, 'bloqueada') },
+            { texto: 'Veja o pacote descartado pelo R1 (✕ com o motivo da ACL)', ok: ({ sim }) => sim.vistos.some(e => e.tipo === 'TCP' && e.perdido && /ACL/.test(e.perdido)) }
+        ],
+        dicas: ['Use "Próximo ▶". Os pacotes TCP aparecem em laranja. O SYN é o pedido; o SYN-ACK é a resposta do servidor.', 'No pacote barrado, o texto vermelho diz "nenhuma regra casou: deny implícito no fim da lista".'],
+        pergunta: { texto: 'Na conexão TCP aceita, o que o servidor responde ao SYN?', opcoes: ['SYN-ACK (e depois o cliente confirma com ACK): o handshake de três vias', 'RST', 'Nada, só o ACK'], certa: 0,
+            explicacao: 'Handshake de três vias: o cliente manda SYN, o servidor responde SYN-ACK, o cliente confirma com ACK. Se não há serviço na porta, o servidor responde RST (recusada). Se uma ACL barra o SYN, nada volta (timeout) e o R1 descarta o pacote: o motivo aparece na simulação.' }
+    }
+
 ];
 
 // Objetivo "fixo": uma vez feito, continua ✓ (passos do tutorial). Os demais são conferidos ao vivo.

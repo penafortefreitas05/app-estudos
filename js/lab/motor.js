@@ -4,6 +4,7 @@
 //  - hosts e roteador: tabela ARP; ARP request em broadcast, ARP reply em unicast
 //  - roteador: redes conectadas + rotas estáticas + rota padrão; decrementa TTL
 //  - ping (ICMP echo), ipconfig, arp -a, tracert
+//  - portas TCP/UDP, serviços do servidor (Web, HTTPS, SSH), telnet/curl e ACL por interface (v227)
 // Tudo síncrono: cada envio gera uma lista de eventos que a tela anima no modo simulação.
 import { ipParaNumero, eLocal, calcular, validar } from './ipv4.js';
 
@@ -71,7 +72,7 @@ export function desligarCabo(rede, cabo) { rede.cabos = rede.cabos.filter(c => c
 export function novoEstado() { return { arp: {}, mac: {} }; }
 function tabArp(est, id) { return est.arp[id] || (est.arp[id] = {}); }
 function tabMac(est, id) { return est.mac[id] || (est.mac[id] = {}); }
-export function limparTabelas(est) { est.arp = {}; est.mac = {}; est.nat = {}; }
+export function limparTabelas(est) { est.arp = {}; est.mac = {}; est.nat = {}; est.acl = {}; }
 
 // ---------- camada 3: de onde sai e para quem vai ----------
 // Interfaces L3: portas com IP e, no roteador, subinterfaces (Gi0/0.10 = VLAN 10 pelo trunk) com a porta física ligada.
@@ -198,6 +199,8 @@ function tabNat(est, id) { est.nat = est.nat || {}; return est.nat[id] || (est.n
 
 // Envia um pacote IP de "a" até ip destino, passando por roteadores. Retorna { ok, chegouEm, ttl, motivo, saltos, origemVista, portaNat }
 function enviarIp(rede, est, a, destinoIp, pacote, ev, limite, avisos, saltos = [], entrada = null) {
+    const l4 = camada4(pacote);
+    if (l4 && entrada && TIPOS[a.tipo].roteia) { const ve = aplicarAcl(est, a, aclDaPorta(a, entrada, 'aclIn'), 'in', l4, pacote, destinoIp, ev, saltos); if (ve) return ve; }
     if (ehMeu(a, destinoIp)) return { ok: true, chegouEm: a, ttl: pacote.ttl, saltos, origemVista: pacote.origemIp, portaNat: pacote.portaNat };
     const r = rotaPara(a, destinoIp);
     if (r.erro) return { ok: false, motivo: r.erro, em: a, saltos };
@@ -206,11 +209,13 @@ function enviarIp(rede, est, a, destinoIp, pacote, ev, limite, avisos, saltos = 
         tn.t[porta] = { interno: pacote.origemIp, externo: r.porta.ip, destino: destinoIp, tipo: pacote.tipo };
         pacote = { ...pacote, origemIp: r.porta.ip, portaNat: porta, natNota: `NAT no ${a.nome}: origem ${pacote.origemIp} → ${r.porta.ip}:${porta}` };
     }
+    if (l4 && entrada && TIPOS[a.tipo].roteia) { const vs = aplicarAcl(est, a, aclDaPorta(a, r.porta, 'aclOut'), 'out', l4, pacote, destinoIp, ev, saltos); if (vs) return vs; }
     const mac = resolverArp(rede, est, a, r.porta, r.proximo, ev, limite, avisos);
     if (!mac) return { ok: false, motivo: r.tipo === 'conectada' ? 'arp-sem-resposta' : 'gateway-sem-resposta', em: a, proximo: r.proximo, saltos };
     const quadro = { tipo: pacote.tipo, op: pacote.op, origemMac: r.porta.mac, destinoMac: mac, origemIp: pacote.origemIp, destinoIp, ttl: pacote.ttl, nat: pacote.natNota,
         resumo: pacote.tipo === 'DHCP' ? `DHCP ${pacote.op} repassado (relay, unicast) ${pacote.origemIp} → ${destinoIp}`
             : pacote.tipo === 'DNS' ? `DNS ${pacote.op === 'consulta' ? `consulta: qual é o IP de ${pacote.nome}?` : `resposta: ${pacote.nome} = ${pacote.resposta || 'não encontrado'}`} (${pacote.origemIp} → ${destinoIp})`
+            : pacote.tipo === 'TCP' ? `TCP ${pacote.flag} ${pacote.origemIp}:${pacote.po} → ${destinoIp}:${pacote.pd}`
             : `${pacote.tipo === 'ICMP' ? (pacote.echo === 'pedido' ? 'ICMP echo request' : 'ICMP echo reply') : pacote.tipo} ${pacote.origemIp} → ${destinoIp} (TTL ${pacote.ttl})` };
     if (pacote.natNota) pacote = { ...pacote, natNota: undefined };
     const recebeu = transmitir(rede, est, a, r.porta, quadro, ev, limite).find(([d, pd]) => pd.mac === mac);
@@ -240,7 +245,8 @@ const MOTIVO = {
     'gateway-sem-resposta': 'o gateway não respondeu ao ARP (não existe, está em outra VLAN, sem cabo ou porta desligada)',
     'quadro-perdido': 'o quadro se perdeu no caminho (cabo ou porta)',
     'descartado': 'o pacote chegou a um aparelho que não roteia',
-    'ttl-expirou': 'o TTL chegou a zero (laço de roteamento)'
+    'ttl-expirou': 'o TTL chegou a zero (laço de roteamento)',
+    'acl': 'uma lista de acesso (ACL) descartou o pacote'
 };
 
 
@@ -416,7 +422,7 @@ export function ping(rede, est, origemId, destinoIp, vezes = 4) {
             if (m.motivo === 'sem-ip' || (m.motivo === 'sem-gateway' && m.em === a) || (m.motivo === 'gateway-fora' && m.em === a)) linhas.push('PING: transmit failed. General failure.');
             // O aviso "unreachable" só chega se a falha foi na ida (o roteador sabe voltar à origem).
             // Falha na volta = a resposta some no caminho: o PC só vê o tempo esgotar.
-            else if (!ida.ok && m.motivo === 'sem-rota' && m.em && TIPOS[m.em.tipo].roteia) { const r0 = pa ? rotaPara(m.em, pa.ip) : {}; const ipAviso = (r0.porta && r0.porta.ip) || (interfacesIp(m.em)[0] || {}).ip; linhas.push(`Reply from ${ipAviso}: Destination host unreachable.`); }
+            else if (!ida.ok && (m.motivo === 'sem-rota' || m.motivo === 'acl') && m.em && TIPOS[m.em.tipo].roteia) { const r0 = pa ? rotaPara(m.em, pa.ip) : {}; const ipAviso = (r0.porta && r0.porta.ip) || (interfacesIp(m.em)[0] || {}).ip; linhas.push(`Reply from ${ipAviso}: Destination host unreachable.`); }
             else linhas.push('Request timed out.');
         }
         tentativas.push({ eventos: ev, sucesso });
@@ -426,7 +432,7 @@ export function ping(rede, est, origemId, destinoIp, vezes = 4) {
     if (ok === vezes) explicacao = 'Ida e volta funcionaram.';
     else if (ultimoMotivo) {
         const onde = ultimoMotivo.em ? ultimoMotivo.em.nome : a.nome;
-        explicacao = `${ultimoMotivo.lado === 'volta' ? 'O pedido chegou, mas a resposta não voltou: ' : ''}${onde}: ${MOTIVO[ultimoMotivo.motivo] || ultimoMotivo.motivo}.`;
+        explicacao = `${ultimoMotivo.lado === 'volta' ? 'O pedido chegou, mas a resposta não voltou: ' : ''}${onde}: ${MOTIVO[ultimoMotivo.motivo] || ultimoMotivo.motivo}${ultimoMotivo.acl ? ` (ACL ${ultimoMotivo.acl.nome}, ${ultimoMotivo.acl.sentido === 'in' ? 'entrada' : 'saída'}: ${ultimoMotivo.acl.texto})` : ''}.`;
     }
     if (problema && ok < vezes) explicacao = `${explicacao} (${problema.texto})`;
     return { linhas, tentativas, ok, explicacao, avisos: [...avisos] };
@@ -508,6 +514,92 @@ export function tracert(rede, est, origemId, destinoIp) {
     else if (r.motivo === 'sem-rota' && r.em && TIPOS[r.em.tipo].roteia && r.saltos.length && !quebra) linhas.push(`  ${n + 1}   ${r.saltos[n - 1].ip}  reports: Destination host unreachable.`, '', 'Trace complete.', `Parou: no ${r.em.nome}, ${MOTIVO[r.motivo]}.`);
     else linhas.push(`  ${n + 1}     *        *        *     Request timed out.`, '', `Parou: ${MOTIVO[r.motivo] || r.motivo}.`);
     return { linhas, eventos: ev };
+}
+
+
+// ---------- Portas, serviços e ACL (v227) ----------
+// Servidor com a.servicos = { web, https, ssh } (true = escutando). DNS (UDP 53) usa a.servicoDns.ativo.
+// Roteador com a.acls = { '101': [{ acao, proto, origem, destino, po, pd }] } e porta com p.aclIn / p.aclOut (nome da ACL).
+// origem/destino: null = any; { ip, prefixo } (host = /32). po/pd: porta de origem/destino (tcp/udp). Nada casou: deny implícito.
+// ACL é SEM ESTADO: a resposta também é um pacote e passa pelas regras (de volta, a porta do serviço é a de origem).
+export const SERVICOS = [
+    { k: 'web', nome: 'Web (HTTP)', proto: 'tcp', porta: 80 },
+    { k: 'https', nome: 'Web segura (HTTPS)', proto: 'tcp', porta: 443 },
+    { k: 'ssh', nome: 'SSH (acesso remoto)', proto: 'tcp', porta: 22 }
+];
+export const servicoNaPorta = (porta) => SERVICOS.find(x => x.porta === Number(porta)) || null;
+function escutando(a, porta) { const sv = servicoNaPorta(porta); return !!(sv && a.servicos && a.servicos[sv.k]); }
+function camada4(p) {
+    if (p.tipo === 'ICMP') return { proto: 'icmp' };
+    if (p.tipo === 'TCP') return { proto: 'tcp', po: p.po, pd: p.pd };
+    if (p.tipo === 'DNS') { const q = p.op === 'consulta'; return { proto: 'udp', po: q ? 51000 : 53, pd: q ? 53 : 51000 }; }
+    return null; // ARP e DHCP não passam por ACL aqui
+}
+function aclDaPorta(a, p, campo) { const fis = p.fisica ? porta(a, p.fisica) : p; return p[campo] || (fis && fis[campo]) || ''; }
+function noBloco(ip, b) {
+    if (!b) return true; const x = ipParaNumero(ip), y = ipParaNumero(b.ip); if (x === null || y === null) return false;
+    const m = b.prefixo === 0 ? 0 : (0xFFFFFFFF << (32 - b.prefixo)) >>> 0; return ((x & m) >>> 0) === ((y & m) >>> 0);
+}
+const blocoTxt = b => (!b ? 'any' : b.prefixo === 32 ? `host ${b.ip}` : `${b.ip}/${b.prefixo}`);
+export function textoRegra(r) {
+    const pt = (n) => (n ? ` eq ${n}` : '');
+    return `${r.acao} ${r.proto} ${blocoTxt(r.origem)}${pt(r.po)} ${blocoTxt(r.destino)}${pt(r.pd)}`;
+}
+function casar(r, l4, origemIp, destinoIp) {
+    if (r.proto !== 'ip' && r.proto !== l4.proto) return false;
+    if (!noBloco(origemIp, r.origem) || !noBloco(destinoIp, r.destino)) return false;
+    if (r.po && r.po !== l4.po) return false;
+    if (r.pd && r.pd !== l4.pd) return false;
+    return true;
+}
+function contar(est, a, nome, i) { est.acl = est.acl || {}; const k = `${a.id}|${nome}|${i}`; est.acl[k] = (est.acl[k] || 0) + 1; }
+// Retorna null se o pacote passa; senão o resultado de falha do enviarIp.
+function aplicarAcl(est, a, nome, sentido, l4, pacote, destinoIp, ev, saltos) {
+    const lista = nome && (a.acls || {})[nome]; if (!lista) return null; // sem ACL (ou nome que não existe): passa tudo, como no Cisco
+    let achou = null;
+    for (let i = 0; i < lista.length; i++) if (casar(lista[i], l4, pacote.origemIp, destinoIp)) { achou = i; break; }
+    if (achou !== null) { contar(est, a, nome, achou); if (lista[achou].acao === 'permit') return null; }
+    else contar(est, a, nome, 'impl');
+    const texto = achou !== null ? `regra ${(achou + 1) * 10}: ${textoRegra(lista[achou])}` : 'nenhuma regra casou: deny implícito no fim da lista';
+    ev.push({ de: a.id, para: a.id, quadro: { tipo: pacote.tipo, op: pacote.op, origemMac: '', destinoMac: '', origemIp: pacote.origemIp, destinoIp, ttl: pacote.ttl,
+        resumo: `${pacote.tipo} ${pacote.origemIp} → ${destinoIp} barrado pela ACL ${nome}` }, perdido: `ACL ${nome} (${sentido === 'in' ? 'entrada' : 'saída'}) no ${a.nome}: ${texto}` });
+    return { ok: false, motivo: 'acl', em: a, acl: { nome, sentido, regra: achou === null ? 'implícita' : (achou + 1) * 10, texto }, saltos };
+}
+export function listarAcls(est, rede, id) {
+    const a = aparelho(rede, id); const nomes = Object.keys(a.acls || {}).sort();
+    if (!nomes.length) return ['Nenhuma ACL configurada neste roteador.'];
+    const linhas = [];
+    nomes.forEach(n => {
+        linhas.push(`Extended IP access list ${n}`);
+        a.acls[n].forEach((r, i) => { const k = ((est.acl || {})[`${a.id}|${n}|${i}`]) || 0; linhas.push(`    ${(i + 1) * 10} ${textoRegra(r)}${k ? ` (${k} matches)` : ''}`); });
+        const ki = ((est.acl || {})[`${a.id}|${n}|impl`]) || 0;
+        linhas.push(`    (implícita) deny ip any any${ki ? ` (${ki} matches)` : ''}`);
+        const usos = a.portas.flatMap(p => [p.aclIn === n ? `${p.nome} in` : null, p.aclOut === n ? `${p.nome} out` : null]).filter(Boolean);
+        linhas.push(`    aplicada em: ${usos.join(', ') || 'nenhuma porta (a lista existe, mas não filtra nada)'}`, '');
+    });
+    return linhas;
+}
+// Abre uma conexão TCP de origemId para destinoIp:porta (telnet/curl). Estados: aberta, recusada (RST), bloqueada (ACL), sem-resposta, sem-volta, sem-ip.
+export function conectar(rede, est, origemId, destinoIp, porta) {
+    atualizarLinhas(rede);
+    const a = aparelho(rede, origemId); const ev = [], limite = { n: 0 }, avisos = new Set();
+    const pa = interfacesIp(a)[0];
+    if (!pa) return { estado: 'sem-ip', ok: false, eventos: ev, explicacao: 'o aparelho não tem IP' };
+    est.porta = (est.porta || 49151) + 1; const po = est.porta;
+    const ida = enviarIp(rede, est, a, destinoIp, { tipo: 'TCP', flag: 'SYN', origemIp: pa.ip, ttl: TIPOS[a.tipo].ttl || 128, po, pd: porta }, ev, limite, avisos);
+    if (!ida.ok) {
+        const acl = ida.motivo === 'acl';
+        return { estado: acl ? 'bloqueada' : 'sem-resposta', ok: false, eventos: ev, explicacao: acl ? `o ${ida.em.nome} barrou o pedido (ACL ${ida.acl.nome}, ${ida.acl.sentido === 'in' ? 'entrada' : 'saída'}: ${ida.acl.texto})` : `${ida.em ? ida.em.nome + ': ' : ''}${MOTIVO[ida.motivo] || ida.motivo}` };
+    }
+    const sv = ida.chegouEm; const aberta = escutando(sv, porta);
+    const volta = enviarIp(rede, est, sv, ida.origemVista || pa.ip, { tipo: 'TCP', flag: aberta ? 'SYN-ACK' : 'RST', origemIp: destinoIp, ttl: TIPOS[sv.tipo].ttl || 128, po: porta, pd: po, portaNat: ida.portaNat }, ev, limite, avisos);
+    if (!volta.ok) {
+        const acl = volta.motivo === 'acl';
+        return { estado: 'sem-volta', ok: false, eventos: ev, servidor: sv, explicacao: acl ? `o pedido chegou ao ${sv.nome}, mas a RESPOSTA foi barrada no ${volta.em.nome} (ACL ${volta.acl.nome}, ${volta.acl.sentido === 'in' ? 'entrada' : 'saída'}: ${volta.acl.texto}). ACL não tem memória: a volta também precisa ser permitida` : `o pedido chegou, mas a resposta não voltou (${volta.em ? volta.em.nome + ': ' : ''}${MOTIVO[volta.motivo] || volta.motivo})` };
+    }
+    return aberta
+        ? { estado: 'aberta', ok: true, eventos: ev, servidor: sv, explicacao: `${sv.nome} atendeu na porta ${porta}` }
+        : { estado: 'recusada', ok: false, eventos: ev, servidor: sv, explicacao: `o ${sv.nome} é alcançável, mas nenhum serviço escuta na porta ${porta}: ele respondeu com RST (conexão recusada)` };
 }
 
 // ---------- salvar e abrir ----------
