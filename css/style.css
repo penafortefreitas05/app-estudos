@@ -1748,6 +1748,9 @@ body.modo-aprender .sidebar { background-color: #11102e; border-right-color: #2a
 .lv-par-conc { border-color: #2f5f9e; background: rgba(55, 138, 221, 0.12); color: #d6e6ff; }
 .lv-par-viz { border-color: #d8782f; background: rgba(216, 120, 48, 0.06); color: #f1e4d6; }
 .lv-par-viz > span { display: block; }
+.lv-comp .lv-par > b { display: block; }
+.lv-comp .lv-par > span { display: block; }
+.lv-comp .lv-par:not(.lv-par-viz) { border-color: #6f8cff; background: rgba(111, 140, 255, 0.06); }
 .leitura-cartao.v2 .leitura-bloco.atencao p { color: #fbe7b0; }
 .leitura-fonte { margin: 1.2rem 0 0; font-size: 0.75rem; line-height: 1.4; color: #818cf8; }
 .leitura-volta { max-width: 40rem; margin: 0 auto 0.6rem; text-align: center; font-size: 0.85rem; color: #fde68a; }
