@@ -2335,15 +2335,16 @@ function desenharFaixaBloco() {
     if (!b) { faixaBloco.innerHTML = ''; return; }
     const filtrado = blocoFiltrado(b);
     const nome = `<b title="${esc(b.assunto)}">${esc(b.assunto)}</b>`;
-    const abrir = '<button type="button" class="faixa-bloco-btn" data-fb="abrir">Bloco do dia</button>';
+    // v234: faixa discreta, numa linha só (o assunto corta com "…"; o nome inteiro fica no title)
+    const abrir = '<button type="button" class="faixa-bloco-btn" data-fb="abrir" title="Abrir o Bloco do dia">Abrir</button>';
     if (b.suspenso) {
-        faixaBloco.innerHTML = `<span class="faixa-bloco-txt">Todos os assuntos. Seu bloco continua guardado: ${nome}</span>` +
-            '<button type="button" class="faixa-bloco-btn destaque" data-fb="voltar">Voltar ao bloco</button>' + abrir;
+        faixaBloco.innerHTML = `<span class="faixa-bloco-ic" aria-hidden="true">📌</span><span class="faixa-bloco-txt" title="Vendo todos os assuntos. Seu bloco continua guardado: ${esc(b.assunto)}">Bloco guardado: ${nome}</span>` +
+            '<button type="button" class="faixa-bloco-btn destaque" data-fb="voltar" title="Voltar a filtrar pelo assunto do bloco">Voltar</button>' + abrir;
         return;
     }
-    faixaBloco.innerHTML = `<span class="faixa-bloco-txt">${filtrado ? 'Bloco ativo' : 'Bloco de hoje'}: ${nome}</span>` +
+    faixaBloco.innerHTML = `<span class="faixa-bloco-ic" aria-hidden="true">📌</span><span class="faixa-bloco-txt">${filtrado ? 'Bloco' : 'Bloco de hoje'}: ${nome}</span>` +
         (filtrado ? '' : '<button type="button" class="faixa-bloco-btn" data-fb="filtrar">Filtrar</button>') +
-        abrir + '<button type="button" class="faixa-bloco-btn" data-fb="tudo">Ver tudo</button>';
+        abrir + '<button type="button" class="faixa-bloco-btn" data-fb="tudo" title="Ver todos os assuntos (o bloco continua guardado)">Ver tudo</button>';
 }
 
 function ativarBloco(materia, assunto) {
