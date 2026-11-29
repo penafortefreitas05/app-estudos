@@ -7,7 +7,10 @@
 
 import { esc } from '../ui.js';
 import { escalonar, ALGORITMOS, fmt } from './escalonador.js';
-import { MISSOES_SO } from './so-missoes.js';
+import { MISSOES_SO, MISSOES_MEM } from './so-missoes.js';
+import { paginar, lerSequencia, ALGS_PAG } from './paginacao.js';
+
+const TODAS = [...MISSOES_SO, ...MISSOES_MEM];
 
 const CHAVE_MISSOES = 'focopro_lab_so_missoes';
 const CHAVE_ATUAL = 'focopro_lab_so_atual';
@@ -36,6 +39,13 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     let alg = salvo && ALGORITMOS[salvo.alg] ? salvo.alg : 'FCFS';
     let quantum = salvo && salvo.quantum ? salvo.quantum : 2;
     let run = null; // { res, alg, quantum, procs, mostrados, passoAPasso, registrado }
+    // Parte 2 (memória): sequência de páginas, quadros e algoritmo de substituição
+    let modulo = salvo && salvo.modulo === 'mem' ? 'mem' : 'cpu';
+    let seqTxt = salvo && salvo.seq ? salvo.seq : '7 0 1 2 0 3 0 4 2 3 0 3 2';
+    let nQuadros = salvo && salvo.quadros ? salvo.quadros : 3;
+    let algPag = salvo && ALGS_PAG[salvo.algPag] ? salvo.algPag : 'FIFO';
+    let runMem = null; // { res, alg, quadros, seq, mostrados, passoAPasso, registrado }
+    const historicoMem = []; // execuções vistas até o fim nesta visita: comparar algoritmos e quadros
     let missao = null; // { def, execs, acoes, dicas, resposta, aberta, feitos }
 
     const el = document.createElement('div');
@@ -50,11 +60,15 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         </header>
         <div class="so-corpo">
             <aside class="so-painel">
+                <div class="bc-modo so-modulo" role="group" aria-label="Assunto"><button type="button" data-modulo="cpu">⚙️ Escalonador da CPU</button><button type="button" data-modulo="mem">🧩 Memória (páginas)</button></div>
+                <div class="so-painel-cpu">
                 <p class="bc-rot">Processos <small>(chegada e duração em unidades de tempo)</small></p>
                 <div class="so-procs"></div>
                 <p class="bc-rot">Algoritmo</p>
                 <div class="so-algs"></div>
                 <div class="so-quantum"></div>
+                </div>
+                <div class="so-painel-mem"></div>
                 <button type="button" class="bc-destaque so-executar" data-acao="executar">▶ Executar</button>
                 <p class="bc-nota so-trava" hidden></p>
             </aside>
@@ -69,12 +83,27 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     const $ = s => el.querySelector(s);
 
     const cor = nome => CORES[Math.max(0, procs.findIndex(p => p.nome === nome)) % CORES.length];
-    const salvarAtual = () => { if (!missao) gravar(CHAVE_ATUAL, { procs, alg, quantum }); };
+    const salvarAtual = () => { if (!missao) gravar(CHAVE_ATUAL, { procs, alg, quantum, modulo, seq: seqTxt, quadros: nQuadros, algPag }); };
     const progresso = () => ler(CHAVE_MISSOES, {});
     const travado = () => !!(missao && missao.def.travar && missao.def.desafios && !missao.def.desafios.every((_, i) => (missao.acoes.desafios || [])[i]));
 
     // ---------- painel da esquerda ----------
     function desenharPainel() {
+        el.querySelectorAll('[data-modulo]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.modulo === modulo)));
+        $('.so-painel-cpu').hidden = modulo !== 'cpu';
+        $('.so-painel-mem').hidden = modulo !== 'mem';
+        if (modulo === 'mem') {
+            $('.so-painel-mem').innerHTML = `<p class="bc-rot">Páginas pedidas <small>(na ordem, separadas por espaço)</small></p>
+                <input class="so-seq" data-campo="seq" value="${esc(seqTxt)}" aria-label="Sequência de páginas" spellcheck="false">
+                <label class="so-q">Quadros na memória (RAM) <input data-campo="quadros" value="${nQuadros}" inputmode="numeric" aria-label="Quadros"></label>
+                <p class="bc-rot">Algoritmo de substituição</p>
+                <div class="so-algs">${Object.entries(ALGS_PAG).map(([k, a]) => `<button type="button" data-algp="${k}" aria-pressed="${k === algPag}"><b>${esc(a.nome)}</b><small>${esc(a.longo)}</small></button>`).join('')}</div>`;
+            const trava = travado();
+            $('.so-executar').disabled = trava;
+            $('.so-trava').hidden = !trava;
+            $('.so-trava').textContent = trava ? '✎ Faça a previsão no cartão da missão primeiro. O botão Executar libera quando a conta estiver certa.' : '';
+            return;
+        }
         const usaPrio = !!(alg && ALGORITMOS[alg].usaPrio);
         $('.so-procs').innerHTML = `<table class="so-tab-procs"><thead><tr><th>Nome</th><th>Chegada</th><th>Duração</th>${usaPrio ? '<th>Prior.</th>' : ''}<th></th></tr></thead><tbody>
             ${procs.map((p, i) => `<tr><td><span class="so-bola" style="background:${CORES[i % CORES.length]}"></span><input data-i="${i}" data-campo="nome" value="${esc(p.nome)}" maxlength="10" aria-label="Nome do processo ${i + 1}"></td>
@@ -95,6 +124,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     // ---------- palco: Gantt, passo atual, lista e tabela ----------
     function desenharPalco() {
         const palco = $('.so-palco');
+        if (modulo === 'mem') return desenharPalcoMem(palco);
         if (!run) {
             palco.innerHTML = `<div class="so-vazio"><p class="bc-missao-tit">Gráfico de Gantt</p><p class="bc-nota">É a linha do tempo da CPU: cada bloco mostra qual processo usou a CPU e de quando até quando.</p><p class="bc-nota">Monte os processos à esquerda, escolha o algoritmo e toque em <b>▶ Executar</b>.</p></div>`;
             return;
@@ -119,6 +149,31 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
             ${fimVisto ? tabelaHTML(res) : `<p class="bc-nota">A tabela de tempos aparece quando o gráfico terminar (${mostrados} de ${res.segmentos.length} blocos).</p>`}`;
         const ag = palco.querySelector('.so-passos li.atual'); if (ag) ag.scrollIntoView({ block: 'nearest' });
     }
+    function desenharPalcoMem(palco) {
+        if (!runMem) {
+            palco.innerHTML = `<div class="so-vazio"><p class="bc-missao-tit">Tabela de páginas e quadros</p><p class="bc-nota">Cada coluna é um pedido do programa. Os quadros mostram quais páginas estão na RAM depois do pedido. <b>F</b> = falta de página (teve de buscar no disco); <b>✓</b> = acerto (já estava na RAM).</p><p class="bc-nota">Escreva a sequência à esquerda, escolha quadros e algoritmo e toque em <b>▶ Executar</b>.</p></div>`;
+            return;
+        }
+        const { res, mostrados } = runMem;
+        const vistos = res.passos.slice(0, mostrados);
+        const fimVisto = mostrados >= res.passos.length;
+        const atual = vistos[vistos.length - 1];
+        const faltas = vistos.filter(p => p.falta).length;
+        palco.innerHTML = `
+            <div class="so-cab"><p class="bc-missao-tit">${esc(ALGS_PAG[runMem.alg].nome)} · ${runMem.quadros} quadros</p>
+                <div class="so-ctrl"><button type="button" data-acao="passo"${fimVisto ? ' disabled' : ''}>Próximo ▶</button><button type="button" data-acao="tudo"${fimVisto ? ' disabled' : ''}>Ver tudo</button><button type="button" data-acao="recomecar">↺ Recomeçar</button></div></div>
+            <div class="so-tab-rolar"><table class="so-pag">
+                <thead><tr><th>Passo</th>${res.passos.map((p, k) => `<th class="${k === mostrados - 1 ? 'atual' : ''}">${k + 1}</th>`).join('')}</tr>
+                <tr class="so-pag-ped"><th>Pedido</th>${res.passos.map((p, k) => `<td class="${k < mostrados ? '' : 'futuro'}${k === mostrados - 1 ? ' atual' : ''}">${esc(p.pag)}</td>`).join('')}</tr></thead>
+                <tbody>${Array.from({ length: runMem.quadros }, (_, q) => `<tr><th>Quadro ${q + 1}</th>${res.passos.map((p, k) => k < mostrados
+                    ? `<td class="${p.slot === q ? (p.falta ? 'entrou' : 'usou') : ''}${k === mostrados - 1 ? ' atual' : ''}">${p.quadros[q] == null ? '' : esc(p.quadros[q])}</td>`
+                    : '<td class="futuro"></td>').join('')}</tr>`).join('')}
+                <tr class="so-pag-res"><th>Resultado</th>${res.passos.map((p, k) => k < mostrados ? `<td class="${p.falta ? 'falta' : 'acerto'}">${p.falta ? 'F' : '✓'}</td>` : '<td class="futuro"></td>').join('')}</tr></tbody>
+            </table></div>
+            ${atual ? `<div class="so-agora"><p><b>Passo ${atual.k + 1} (página ${esc(atual.pag)}):</b> ${esc(atual.motivo)}</p>${atual.sai != null ? `<p class="so-troca">↘ Sai a página ${esc(atual.sai)} (volta para o disco); entra a ${esc(atual.pag)} no quadro ${atual.slot + 1}.</p>` : ''}</div>` : ''}
+            <p class="so-placar">Até aqui: <b class="so-f">${faltas} ${faltas === 1 ? 'falta' : 'faltas'}</b> · <b class="so-a">${vistos.length - faltas} ${vistos.length - faltas === 1 ? 'acerto' : 'acertos'}</b>${fimVisto ? ` · taxa de faltas <b>${Math.round(res.taxa * 100)}%</b> (${res.faltas} de ${res.passos.length})` : ''}</p>
+            ${historicoMem.length > 1 ? `<div class="so-hist"><p class="bc-rot">Para comparar: últimas execuções</p><table class="so-tab-res"><thead><tr><th>Algoritmo</th><th>Quadros</th><th>Faltas</th><th>Sequência</th></tr></thead><tbody>${historicoMem.map(h => `<tr><td>${esc(ALGS_PAG[h.alg].nome)}</td><td>${h.quadros}</td><td><b>${h.faltas}</b> de ${h.total}</td><td class="so-hist-seq">${esc(h.seq)}</td></tr>`).join('')}</tbody></table></div>` : ''}`;
+    }
     function tabelaHTML(res) {
         return `<div class="so-tab-rolar"><table class="so-tab-res"><thead><tr><th>Processo</th><th>Chegada</th><th>Duração</th><th>Término</th><th>Retorno</th><th>Espera</th><th>Resposta</th></tr></thead><tbody>
             ${res.tabela.map(t => `<tr><td><span class="so-bola" style="background:${cor(t.nome)}"></span>${esc(t.nome)}</td><td>${t.cheg}</td><td>${t.dur}</td><td>${t.termino}</td><td>${t.retorno}</td><td><b>${t.espera}</b></td><td>${t.resposta}</td></tr>`).join('')}
@@ -127,6 +182,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     }
 
     function avancar(tudo) {
+        if (modulo === 'mem') return avancarMem(tudo);
         if (!run) return;
         if (tudo) { run.mostrados = run.res.segmentos.length; run.passoAPasso = false; }
         else run.mostrados = Math.min(run.mostrados + 1, run.res.segmentos.length);
@@ -136,7 +192,26 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         }
         desenharPalco(); desenharMissao();
     }
+    function avancarMem(tudo) {
+        if (!runMem) return;
+        const n = runMem.res.passos.length;
+        if (tudo) { runMem.mostrados = n; runMem.passoAPasso = false; } else runMem.mostrados = Math.min(runMem.mostrados + 1, n);
+        if (runMem.mostrados >= n && !runMem.registrado) {
+            runMem.registrado = true;
+            historicoMem.unshift({ alg: runMem.alg, quadros: runMem.quadros, seq: runMem.seq, faltas: runMem.res.faltas, total: runMem.res.passos.length });
+            historicoMem.splice(6);
+            if (missao) missao.execsMem.push({ alg: runMem.alg, quadros: runMem.quadros, seq: runMem.seq, res: runMem.res, passoAPasso: runMem.passoAPasso });
+        }
+        desenharPalco(); desenharMissao();
+    }
     function executar() {
+        if (modulo === 'mem') {
+            if (travado()) return;
+            const seq = lerSequencia(seqTxt);
+            if (!seq.length) return;
+            runMem = { res: paginar(seq, nQuadros, algPag), alg: algPag, quadros: nQuadros, seq: seq.join(' '), mostrados: 0, passoAPasso: true, registrado: false };
+            return avancarMem(false);
+        }
         if (travado() || !alg) return;
         run = { res: escalonar(procs, alg, { quantum }), alg, quantum, procs: clonar(procs), mostrados: 0, passoAPasso: true, registrado: false };
         avancar(false);
@@ -149,7 +224,7 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         for (let i = idx.length - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
         return idx;
     }
-    function ctx() { return { procs, alg, quantum, execs: missao.execs, desafios: missao.acoes.desafios || [] }; }
+    function ctx() { return { procs, alg, quantum, execs: missao.execs, execsMem: missao.execsMem, seq: seqTxt, quadros: nQuadros, algPag, desafios: missao.acoes.desafios || [] }; }
     function avaliar() {
         const c = ctx();
         return missao.def.objetivos.map((o, i) => {
@@ -161,8 +236,10 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
     }
     function iniciarMissao(def) {
         const ini = def.inicio();
-        procs = clonar(ini.procs); alg = ini.alg; quantum = ini.quantum || 2; run = null;
-        missao = { def, execs: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true };
+        modulo = def.modulo === 'mem' ? 'mem' : 'cpu';
+        if (modulo === 'mem') { seqTxt = ini.seq; nQuadros = ini.quadros; algPag = ini.alg; runMem = null; }
+        else { procs = clonar(ini.procs); alg = ini.alg; quantum = ini.quantum || 2; run = null; }
+        missao = { def, execs: [], execsMem: [], acoes: {}, feitos: new Set(), dicas: 0, resposta: null, aberta: true };
         $('.bc-dialogo').hidden = true;
         desenharTudo();
     }
@@ -204,9 +281,9 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         const d = $('.bc-dialogo');
         const tipo = m => m.tipo === 'chamado' ? 'Chamado de suporte: ache a causa e resolva' : m.tipo === 'tutorial' ? 'Tutorial: aprenda a mexer no escalonador' : m.tipo === 'contas' ? 'Preveja antes de ver' : 'Ver por dentro, passo a passo';
         d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Sistemas Operacionais</p>
-            ${MISSOES_SO.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
+            ${TODAS.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
                 return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${feitas[m.id] ? '✓' : '○'}</span><span><b>${esc(m.titulo)}</b><small>${tipo(m)}</small></span></button>`; }).join('')}
-            <p class="bc-nota">Em breve: parte 2 (memória: substituição de páginas) e parte 3 (deadlock).</p>
+            <p class="bc-nota">Em breve: parte 3 (deadlock).</p>
             <button type="button" data-acao="fechar-dialogo">Fechar</button></div>`;
         d.hidden = false;
     }
@@ -218,6 +295,8 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         const i = ev.target.dataset.i, campo = ev.target.dataset.campo;
         if (!campo) return;
         const v = ev.target.value.trim();
+        if (campo === 'seq') { seqTxt = lerSequencia(v).slice(0, 24).join(' ') || seqTxt; runMem = null; desenharTudo(); return; }
+        if (campo === 'quadros') { nQuadros = Math.min(8, Math.max(1, parseInt(v, 10) || 1)); runMem = null; desenharTudo(); return; }
         if (campo === 'quantum') { quantum = Math.min(20, Math.max(1, parseInt(v, 10) || 1)); }
         else if (i !== undefined) {
             const p = procs[Number(i)];
@@ -242,7 +321,9 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         const b = ev.target.closest('button'); if (!b || b.closest('.bc-desafio')) return;
         if (b.dataset.alg) { alg = b.dataset.alg; run = null; desenharTudo(); return; }
         if (b.dataset.tirar !== undefined) { procs.splice(Number(b.dataset.tirar), 1); run = null; desenharTudo(); return; }
-        if (b.dataset.iniciar !== undefined) { iniciarMissao(MISSOES_SO[Number(b.dataset.iniciar)]); return; }
+        if (b.dataset.iniciar !== undefined) { iniciarMissao(TODAS[Number(b.dataset.iniciar)]); return; }
+        if (b.dataset.modulo) { modulo = b.dataset.modulo; desenharTudo(); return; }
+        if (b.dataset.algp) { algPag = b.dataset.algp; runMem = null; desenharTudo(); return; }
         if (b.closest('.bc-missao') && missao) {
             const k = b.dataset.missao;
             if (b.dataset.acao === 'missoes') { listaMissoes(); return; }
@@ -267,11 +348,12 @@ export function abrirLabSO({ aoIrParaRedes } = {}) {
         if (ac === 'executar') return executar();
         if (ac === 'passo') return avancar(false);
         if (ac === 'tudo') return avancar(true);
+        if (ac === 'recomecar' && modulo === 'mem') { if (runMem) { runMem = { ...runMem, mostrados: 0, passoAPasso: true, registrado: false }; avancarMem(false); } return; }
         if (ac === 'recomecar') { if (run) { run = { ...run, mostrados: 0, passoAPasso: true, registrado: false }; avancar(false); } return; }
     });
     const tecla = (ev) => {
         if (ev.key === 'Escape') { if (!$('.bc-dialogo').hidden) { $('.bc-dialogo').hidden = true; return; } fechar(); return; }
-        if (ev.key === 'ArrowRight' && run && !ev.target.closest('input')) { ev.preventDefault(); avancar(false); }
+        if (ev.key === 'ArrowRight' && (modulo === 'mem' ? runMem : run) && !ev.target.closest('input')) { ev.preventDefault(); avancar(false); }
     };
     document.addEventListener('keydown', tecla);
     function fechar() { salvarAtual(); document.removeEventListener('keydown', tecla); document.body.classList.remove('modo-bancada'); el.remove(); }

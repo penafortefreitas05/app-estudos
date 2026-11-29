@@ -3151,3 +3151,25 @@ body.modo-bancada { overflow: hidden; }
 .bancada .so-ctrl button:disabled { opacity: .4; cursor: default; }
 
 .so-tab-rolar { overflow-x: auto; }
+/* Laboratório de SO, parte 2: memória (tabela de páginas e quadros) */
+.so-modulo { width: 100%; }
+.so-modulo button { flex: 1; font-size: 13px; }
+.so-painel-mem { display: flex; flex-direction: column; gap: 8px; }
+.so-painel-mem[hidden], .so-painel-cpu[hidden] { display: none; }
+.so-seq { width: 100%; letter-spacing: 1px; font-family: ui-monospace, monospace; }
+.so-pag { border-collapse: collapse; font-size: 14px; margin-top: 12px; }
+.so-pag th, .so-pag td { border: 1px solid #1e293b; min-width: 34px; height: 34px; text-align: center; padding: 0 4px; }
+.so-pag tbody th, .so-pag thead th:first-child, .so-pag-ped th { color: #94a3b8; font-weight: 500; font-size: 12px; text-align: left; padding: 0 8px; white-space: nowrap; }
+.so-pag thead th { color: #64748b; font-weight: 500; font-size: 11px; }
+.so-pag thead th.atual { color: #93c5fd; }
+.so-pag-ped td { font-weight: 700; color: #e2e8f0; background: #111c33; }
+.so-pag td.futuro { color: #475569; background: transparent; }
+.so-pag-ped td.futuro { color: #64748b; }
+.so-pag td.atual { outline: 2px solid #3b82f6; outline-offset: -2px; }
+.so-pag td.entrou { background: #7f1d1d; color: #fff; font-weight: 700; }
+.so-pag td.usou { background: #14532d; color: #fff; font-weight: 700; }
+.so-pag-res td.falta { color: #f87171; font-weight: 700; }
+.so-pag-res td.acerto { color: #4ade80; font-weight: 700; }
+.so-placar { font-size: 14px; color: #cbd5e1; }
+.so-f { color: #f87171; } .so-a { color: #4ade80; }
+.so-hist { margin-top: 14px; } .so-hist-seq { font-family: ui-monospace, monospace; font-size: 12px; color: #94a3b8; text-align: left !important; }
