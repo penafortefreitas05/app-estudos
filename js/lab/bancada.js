@@ -84,7 +84,7 @@ export function abrirBancada() {
             </aside>
         </div>
         <div class="bc-dialogo" hidden></div>
-        <div class="bc-pequena"><p><b>O Laboratório foi feito para o computador.</b> Na tela do celular a bancada fica apertada.</p><button type="button" data-acao="mesmo-assim">Abrir mesmo assim</button> <button type="button" data-acao="fechar">Voltar</button></div>`;
+        <div class="bc-pequena"><p><b>O Laboratório foi feito para o computador.</b> Na tela do celular a bancada fica apertada.</p><button type="button" data-acao="bolso" class="bc-destaque">📱 Missões de bolso (feitas para o celular)</button> <button type="button" data-acao="mesmo-assim">Abrir mesmo assim</button> <button type="button" data-acao="fechar">Voltar</button></div>`;
     document.body.appendChild(el);
     document.body.classList.add('modo-bancada');
     const $ = s => el.querySelector(s);
@@ -551,6 +551,7 @@ export function abrirBancada() {
         if (ac === 'fechar') return fechar();
         if (b.dataset.ir) { const destino = b.dataset.ir; fechar(); irPara(destino); return; }
         if (ac === 'mesmo-assim') { el.classList.add('forcar'); return; }
+        if (ac === 'bolso') { fechar(); import('./bolso.js').then(m => m.abrirBolso()); return; }
         if (ac === 'missoes') { listaMissoes(); return; }
         if (ac === 'cabo') { ferramenta = ferramenta ? null : { tipo: 'cabo' }; status(ferramenta ? 'Cabo: clique no primeiro aparelho e escolha a porta. Esc cancela.' : ''); desenharTudo(); return; }
         if (ac === 'novo') { missao = null; projeto = { nome: 'Projeto novo', rede: M.novaRede() }; est = M.novoEstado(); sel = null; caboSel = null; desenharTudo(); return; }

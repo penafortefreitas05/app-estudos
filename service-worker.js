@@ -82,6 +82,8 @@ const RECURSOS_ESTATICOS = [
   './js/lab/es-missoes.js',
   './js/lab/transacoes.js',
   './js/lab/normalizacao.js',
+  './js/lab/bolso.js',
+  './js/lab/bolso-missoes.js',
     './data/resumos-assunto.json',
     './data/aprender-cartoes.json',
     './js/laboratorio-sql.js',

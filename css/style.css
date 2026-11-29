@@ -3371,3 +3371,73 @@ body.modo-bancada { overflow: hidden; }
 .faixa-bloco-btn:hover { background: #1e293b; }
 .faixa-bloco-btn.destaque { background: #1e3a8a; color: #fff; }
 .faixa-bloco-btn.destaque:hover { background: #2563eb; }
+
+/* ---------- v235: Missões de bolso (celular, só toques) ---------- */
+.bolso { position: fixed; inset: 0; z-index: 2000; background: #0b1120; color: #e2e8f0; display: flex; flex-direction: column; max-width: 560px; margin: 0 auto; box-shadow: 0 0 0 100vmax #050913; font-size: 0.95rem; }
+.bolso .bo-topo { display: flex; align-items: center; gap: 0.5rem; padding: 0.6rem 0.8rem; border-bottom: 1px solid #1e293b; background: #0f172a; }
+.bolso .bo-topo > div { flex: 1; min-width: 0; }
+.bolso .bo-faixa { margin: 0; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: #93c5fd; font-weight: 700; }
+.bolso .bo-sub, .bolso .bo-cap-sub { margin: 0.1rem 0 0; font-size: 0.8rem; color: #94a3b8; }
+.bolso .bo-nome-m { margin: 0.1rem 0 0; font-weight: 700; font-size: 0.98rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bolso .bo-x, .bolso .bo-voltar { all: unset; cursor: pointer; width: 2.4rem; height: 2.4rem; display: grid; place-items: center; border-radius: 10px; font-size: 1.2rem; color: #cbd5e1; }
+.bolso .bo-voltar { font-size: 1.8rem; line-height: 1; }
+.bolso .bo-x:hover, .bolso .bo-voltar:hover, .bolso .bo-x:focus-visible, .bolso .bo-voltar:focus-visible { background: #1e293b; }
+.bolso .bo-corpo { flex: 1; overflow-y: auto; padding: 0.8rem; display: flex; flex-direction: column; gap: 0.7rem; }
+.bolso .bo-intro { margin: 0; color: #cbd5e1; font-size: 0.88rem; }
+.bolso .bo-cap h3 { margin: 0.3rem 0 0; font-size: 1rem; }
+.bolso .bo-cap { display: flex; flex-direction: column; gap: 0.4rem; }
+.bolso .bo-item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 3rem; padding: 0.6rem 0.8rem; border: 1px solid #26314d; border-radius: 12px; background: #111a2e; cursor: pointer; }
+.bolso .bo-item:hover:not([disabled]), .bolso .bo-item:focus-visible { border-color: #4f46e5; }
+.bolso .bo-item[disabled] { opacity: 0.5; cursor: default; }
+.bolso .bo-item.feita { border-color: #14532d; }
+.bolso .bo-item-ic { width: 1.6rem; height: 1.6rem; display: grid; place-items: center; border-radius: 99px; background: #1e293b; font-size: 0.8rem; flex: none; }
+.bolso .bo-item.feita .bo-item-ic { background: #166534; color: #dcfce7; }
+.bolso .bo-item-txt { display: flex; flex-direction: column; gap: 0.1rem; }
+.bolso .bo-item-txt small { color: #94a3b8; font-size: 0.75rem; }
+.bolso .bo-etapas { display: flex; list-style: none; margin: 0; padding: 0.45rem 0.8rem; gap: 0.3rem; border-bottom: 1px solid #1e293b; counter-reset: et; }
+.bolso .bo-etapas li { flex: 1; text-align: center; font-size: 0.72rem; color: #64748b; padding: 0.25rem 0; border-radius: 99px; background: #111a2e; }
+.bolso .bo-etapas li.agora { background: #1e3a8a; color: #fff; font-weight: 700; }
+.bolso .bo-etapas li.ok { color: #86efac; }
+.bolso .bo-chamado { margin: 0; padding: 0.6rem 0.7rem; background: #111a2e; border-left: 3px solid #f59e0b; border-radius: 8px; font-size: 0.88rem; line-height: 1.45; }
+.bolso .bo-mapa { width: 100%; height: auto; max-height: 38vh; background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; touch-action: manipulation; }
+.bolso .bo-cabo { stroke: #22c55e; stroke-width: 3; }
+.bolso .bo-cabo.parado { stroke: #ef4444; stroke-dasharray: 8 6; }
+.bolso .bo-no { cursor: pointer; }
+.bolso .bo-no circle { fill: #1e293b; stroke: #334155; stroke-width: 2; }
+.bolso .bo-no.tem circle { stroke: #3b82f6; }
+.bolso .bo-no.sel circle { fill: #1e3a8a; stroke: #93c5fd; stroke-width: 4; }
+.bolso .bo-ic { font-size: 24px; text-anchor: middle; }
+.bolso .bo-nome { font-size: 15px; text-anchor: middle; fill: #e2e8f0; font-weight: 600; paint-order: stroke; stroke: #0f172a; stroke-width: 4px; }
+.bolso .bo-dica-mapa { margin: -0.3rem 0 0; font-size: 0.75rem; color: #64748b; }
+.bolso .bo-cmds { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.bolso .bo-rot { width: 100%; margin: 0; font-size: 0.8rem; color: #94a3b8; font-weight: 600; }
+.bolso .bo-cmd { all: unset; box-sizing: border-box; min-height: 2.5rem; padding: 0.4rem 0.75rem; border-radius: 10px; border: 1px solid #334155; background: #0f172a; cursor: pointer; }
+.bolso .bo-cmd code { font-size: 0.85rem; color: #a5f3fc; }
+.bolso .bo-cmd:hover, .bolso .bo-cmd:focus-visible { border-color: #3b82f6; }
+.bolso .bo-vazio { margin: 0; font-size: 0.82rem; color: #64748b; }
+.bolso .bo-term { margin: 0; padding: 0.6rem 0.7rem; background: #020617; border: 1px solid #1e293b; border-radius: 10px; font-size: 0.74rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: #cbd5e1; max-height: 40vh; overflow-y: auto; }
+.bolso .bo-term .cmd { color: #93c5fd; font-weight: 700; }
+.bolso .bo-term .ok { color: #86efac; }
+.bolso .bo-term .ruim { color: #fca5a5; }
+.bolso .bo-term .aviso { color: #fcd34d; }
+.bolso .bo-pistas summary { cursor: pointer; font-size: 0.82rem; color: #94a3b8; }
+.bolso .bo-pistas p { margin: 0.2rem 0; font-size: 0.78rem; }
+.bolso .bo-pergunta { margin: 0; font-weight: 600; line-height: 1.4; }
+.bolso .bo-pergunta code { font-size: 0.8rem; color: #a5f3fc; }
+.bolso .bo-ops { display: flex; flex-direction: column; gap: 0.45rem; }
+.bolso .bo-op { all: unset; box-sizing: border-box; width: 100%; min-height: 3rem; padding: 0.65rem 0.8rem; border-radius: 12px; border: 1px solid #334155; background: #111a2e; cursor: pointer; line-height: 1.35; }
+.bolso .bo-op:hover:not([disabled]), .bolso .bo-op:focus-visible { border-color: #4f46e5; }
+.bolso .bo-op[disabled] { cursor: default; opacity: 0.75; }
+.bolso .bo-op.certa { border-color: #16a34a; background: #052e16; opacity: 1; }
+.bolso .bo-op.errada { border-color: #b91c1c; background: #2a0b0b; text-decoration: line-through; text-decoration-color: #f87171; }
+.bolso .bo-porque, .bolso .bo-licao { margin: 0; padding: 0.6rem 0.7rem; border-radius: 10px; background: #052e16; color: #dcfce7; font-size: 0.86rem; line-height: 1.45; }
+.bolso .bo-licao { background: #172554; color: #dbeafe; }
+.bolso .bo-aviso { margin: 0; padding: 0.55rem 0.7rem; border-radius: 10px; background: #2a1a05; color: #fde68a; font-size: 0.85rem; line-height: 1.45; }
+.bolso .bo-ok { margin: 0; font-weight: 700; color: #86efac; font-size: 1.05rem; }
+.bolso .bo-placar { margin: 0; font-size: 0.85rem; color: #cbd5e1; }
+.bolso .bo-explica { width: 100%; box-sizing: border-box; padding: 0.6rem; border-radius: 10px; border: 1px solid #334155; background: #0f172a; color: #e2e8f0; font: inherit; font-size: 0.9rem; resize: vertical; }
+.bolso .bo-rodape { display: flex; gap: 0.5rem; padding: 0.6rem 0.8rem calc(0.6rem + env(safe-area-inset-bottom)); border-top: 1px solid #1e293b; background: #0f172a; }
+.bolso .bo-principal, .bolso .bo-sec { all: unset; box-sizing: border-box; flex: 1; text-align: center; min-height: 3rem; display: grid; place-items: center; border-radius: 12px; font-weight: 700; cursor: pointer; }
+.bolso .bo-principal { background: #2563eb; color: #fff; }
+.bolso .bo-principal[disabled] { background: #1e293b; color: #64748b; cursor: default; }
+.bolso .bo-sec { border: 1px solid #334155; color: #e2e8f0; }

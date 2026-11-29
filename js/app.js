@@ -3755,6 +3755,11 @@ async function abrirCadernoApp(soAssunto = null) {
             baixarPacoteDoMenu(item);
             return;
         }
+        if (item.dataset.acao === "bolso") {
+            import('./lab/bolso.js').then(m => m.abrirBolso()).catch(() => showToast("Não deu para abrir as Missões de bolso. Atualize o app e tente de novo."));
+            { const mt = document.getElementById('menu-toggle'); if (mt) mt.checked = false; }
+            return;
+        }
         if (item.dataset.acao === "laboratorio") {
             import('./lab/bancada.js').then(m => m.abrirBancada()).catch(() => showToast("Não deu para abrir o Laboratório. Confira a conexão e tente de novo."));
             return;
