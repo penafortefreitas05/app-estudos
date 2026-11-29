@@ -127,3 +127,110 @@ export const MISSOES_SO = [
             explicacao: 'PCB (bloco de controle do processo) = a "ficha" do processo: estado, contador de programa, registradores, memória e arquivos abertos. Trocar de contexto é salvar uma ficha e carregar outra: trabalho que não adianta nenhum processo. Por isso quantum pequeno demais custa caro.' }
     }
 ];
+
+// ============================================================
+// Parte 2 · Memória virtual: substituição de páginas (29/11/2026)
+// ============================================================
+// ctx (módulo memória) = { seq, quadros, alg, execsMem: [{ alg, quadros, seq, res, passoAPasso }], desafios }
+const SEQ_TUT = '7 0 1 2 0 3 0 4 2 3 0 3 2';
+const SEQ_CURTA = '1 2 3 1 4 1 2 5';
+const SEQ_BELADY = '1 2 3 4 1 2 5 1 2 3 4 5';
+const SEQ_CICLO = '1 2 3 4 1 2 3 4 1 2 3 4';
+const GM = 'SO · Parte 2 · Memória: substituição de páginas';
+const normSeq = s => String(s).trim().split(/[\s,;]+/).join(' ');
+const rodouMem = (ctx, alg, cond = () => true) => ctx.execsMem.some(e => e.alg === alg && cond(e));
+
+export const MISSOES_MEM = [
+    {
+        id: 'mem-0', modulo: 'mem', grupo: GM, titulo: 'Primeiros passos: páginas e quadros', tipo: 'tutorial',
+        historia: 'O programa é dividido em páginas; a memória RAM, em quadros do mesmo tamanho. Só cabem 3 páginas por vez. Quando o programa pede uma página que não está na RAM, acontece uma falta de página e o SO precisa escolher quem sai.',
+        inicio: () => ({ seq: SEQ_TUT, quadros: 3, alg: 'FIFO' }),
+        objetivos: [
+            { texto: 'Execute o FIFO e ande com "Próximo ▶" até o fim', como: 'Toque em "▶ Executar" e depois em "Próximo ▶". Em cada coluna: a página pedida em cima, os 3 quadros no meio, e embaixo se foi falta (F) ou acerto (✓).', ok: ctx => rodouMem(ctx, 'FIFO', e => e.seq === normSeq(SEQ_TUT) && e.quadros === 3) },
+            { texto: 'Execute o LRU com a mesma sequência', como: 'Escolha LRU e execute (pode usar "Ver tudo").', ok: ctx => rodouMem(ctx, 'LRU', e => e.seq === normSeq(SEQ_TUT) && e.quadros === 3) },
+            { texto: 'Execute o Ótimo', como: 'Escolha Ótimo e execute. Compare as faltas dos três.', ok: ctx => rodouMem(ctx, 'OPT', e => e.seq === normSeq(SEQ_TUT) && e.quadros === 3) },
+            { fixo: true, texto: 'Responda no cartão: faltas do LRU', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) }
+        ],
+        desafios: [{ titulo: 'Quantas faltas de página o LRU teve?', campos: [{ rotulo: 'Faltas', certo: '9', tipo: 'decimal' }], msg: 'Isso: FIFO 10, LRU 9, Ótimo 7. Menos faltas = menos idas ao disco.' }],
+        dicas: ['Falta de página (page fault) = a página pedida não está na RAM e precisa vir do disco. É lenta.', 'As 3 primeiras são sempre faltas: a memória começa vazia.'],
+        pergunta: { texto: 'Por que o Ótimo teve menos faltas?', opcoes: ['Ele olha o futuro: tira a página que vai demorar mais para ser pedida de novo', 'Ele tem mais quadros', 'Ele nunca tira páginas'], certa: 0,
+            explicacao: 'O Ótimo (algoritmo de Belady, OPT) sabe a sequência inteira e sempre tira quem vai demorar mais a voltar. Dá o menor número de faltas possível, mas o SO real não conhece o futuro: serve de régua para comparar os outros.' }
+    },
+    {
+        id: 'mem-1', modulo: 'mem', grupo: GM, titulo: 'Prever antes de ver: FIFO', tipo: 'contas', travar: true,
+        historia: 'Sequência 1 2 3 1 4 1 2 5, com 3 quadros. Faça a tabela no papel. Atenção ao passo 5 (pedido da página 4): a memória está cheia. Quem sai no FIFO?',
+        inicio: () => ({ seq: SEQ_CURTA, quadros: 3, alg: 'FIFO' }),
+        desafios: [{ titulo: 'FIFO: quem sai no passo 5 e total de faltas', campos: [{ rotulo: 'Sai no passo 5', certo: '1', tipo: 'ordem' }, { rotulo: 'Total de faltas', certo: '7', tipo: 'decimal' }], msg: 'Certo! Execute e confira a tabela.' }],
+        objetivos: [
+            { fixo: true, texto: 'Previsão certa no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'Execute o FIFO e confira', ok: ctx => rodouMem(ctx, 'FIFO', e => e.seq === normSeq(SEQ_CURTA) && e.quadros === 3) }
+        ],
+        dicas: ['FIFO = fila: sai quem ENTROU primeiro, não importa se foi usada agora.', 'A página 1 entrou no passo 1, a mais antiga. Ela sai no passo 5, mesmo tendo sido usada no passo 4.', 'Faltas: 1, 2, 3, 4, 1, 2, 5 (só o passo 4 é acerto). Total 7.'],
+        pergunta: { texto: 'O que o FIFO ignora na hora de escolher quem sai?', opcoes: ['Se a página foi usada há pouco', 'A ordem de chegada', 'O número de quadros'], certa: 0,
+            explicacao: 'O FIFO só olha quando a página entrou. A página 1 tinha acabado de ser usada (passo 4), saiu no passo 5 e voltou como falta no passo 6. É simples, mas tira páginas "quentes".' }
+    },
+    {
+        id: 'mem-2', modulo: 'mem', grupo: GM, titulo: 'LRU: sai a usada há mais tempo', tipo: 'contas', travar: true,
+        historia: 'Mesma sequência (1 2 3 1 4 1 2 5) e 3 quadros, agora com LRU (Least Recently Used). No passo 5, qual página foi usada há mais tempo?',
+        inicio: () => ({ seq: SEQ_CURTA, quadros: 3, alg: 'LRU' }),
+        desafios: [{ titulo: 'LRU: quem sai no passo 5 e total de faltas', campos: [{ rotulo: 'Sai no passo 5', certo: '2', tipo: 'ordem' }, { rotulo: 'Total de faltas', certo: '6', tipo: 'decimal' }], msg: 'Certo! Execute e compare com o FIFO (7).' }],
+        objetivos: [
+            { fixo: true, texto: 'Previsão certa no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'Execute o LRU e confira', ok: ctx => rodouMem(ctx, 'LRU', e => e.seq === normSeq(SEQ_CURTA) && e.quadros === 3) }
+        ],
+        dicas: ['No passo 5, os últimos usos são: 1 no passo 4, 2 no passo 2, 3 no passo 3.', 'O mais antigo é o 2 (passo 2): ele sai. O 1, recém-usado, fica, e o passo 6 (página 1) vira acerto.', 'Faltas: 1, 2, 3, 4, 2, 5. Total 6.'],
+        pergunta: { texto: 'Qual é a ideia por trás do LRU?', opcoes: ['O que foi usado há pouco tende a ser usado de novo logo (localidade)', 'A página mais antiga é a menos útil', 'Escolher ao acaso é mais justo'], certa: 0,
+            explicacao: 'Princípio da localidade: programas voltam a usar o que usaram recentemente (laços, variáveis). O LRU aposta nisso e costuma chegar perto do Ótimo. O custo: o SO precisa registrar quando cada página foi usada.' }
+    },
+    {
+        id: 'mem-3', modulo: 'mem', grupo: GM, titulo: 'Ótimo: a régua que ninguém consegue usar', tipo: 'contas', travar: true,
+        historia: 'Mesma sequência e 3 quadros, agora com o Ótimo. No passo 5, olhe o FUTURO da sequência: das páginas na memória (1, 2 e 3), qual demora mais para ser pedida de novo?',
+        inicio: () => ({ seq: SEQ_CURTA, quadros: 3, alg: 'OPT' }),
+        desafios: [{ titulo: 'Ótimo: quem sai no passo 5 e total de faltas', campos: [{ rotulo: 'Sai no passo 5', certo: '3', tipo: 'ordem' }, { rotulo: 'Total de faltas', certo: '5', tipo: 'decimal' }], msg: 'Certo! FIFO 7, LRU 6, Ótimo 5.' }],
+        objetivos: [
+            { fixo: true, texto: 'Previsão certa no cartão', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) },
+            { texto: 'Execute o Ótimo e confira', ok: ctx => rodouMem(ctx, 'OPT', e => e.seq === normSeq(SEQ_CURTA) && e.quadros === 3) }
+        ],
+        dicas: ['Depois do passo 5 vêm: 1, 2, 5. O 1 volta logo, o 2 também; o 3 nunca mais é pedido.', 'Sai o 3. Os passos 6 e 7 viram acertos. Faltas: 1, 2, 3, 4, 5. Total 5.'],
+        pergunta: { texto: 'Por que o SO não usa o Ótimo de verdade?', opcoes: ['Porque precisaria saber as páginas que o programa vai pedir no futuro', 'Porque ele gasta memória demais', 'Porque ele só funciona com 3 quadros'], certa: 0,
+            explicacao: 'O Ótimo exige conhecer o futuro, o que não dá. Ele serve de referência: nenhum algoritmo faz menos faltas. Na prova: Ótimo = menor número de faltas, mas não implementável na prática.' }
+    },
+    {
+        id: 'mem-4', modulo: 'mem', grupo: GM, titulo: 'Chamado: "compramos memória e piorou"', tipo: 'chamado',
+        historia: 'O servidor usa FIFO. Com 3 quadros, a sequência 1 2 3 4 1 2 5 1 2 3 4 5 dava 9 faltas. Compraram memória (4 quadros) e as faltas SUBIRAM. Reproduza o problema e mostre um algoritmo que não sofre disso.',
+        inicio: () => ({ seq: SEQ_BELADY, quadros: 3, alg: 'FIFO' }),
+        objetivos: [
+            { texto: 'FIFO com 3 quadros', ok: ctx => rodouMem(ctx, 'FIFO', e => e.seq === normSeq(SEQ_BELADY) && e.quadros === 3) },
+            { texto: 'FIFO com 4 quadros (veja as faltas subirem)', ok: ctx => rodouMem(ctx, 'FIFO', e => e.seq === normSeq(SEQ_BELADY) && e.quadros === 4) },
+            { texto: 'LRU com 3 e com 4 quadros', ok: ctx => rodouMem(ctx, 'LRU', e => e.seq === normSeq(SEQ_BELADY) && e.quadros === 3) && rodouMem(ctx, 'LRU', e => e.seq === normSeq(SEQ_BELADY) && e.quadros === 4) }
+        ],
+        dicas: ['Mude "Quadros na memória" para 4 e execute de novo.', 'Com 4 quadros o FIFO dá 10 faltas. Agora teste o LRU com 3 e com 4.'],
+        pergunta: { texto: 'Como se chama o que aconteceu com o FIFO?', opcoes: ['Anomalia de Belady: mais quadros, mais faltas', 'Thrashing', 'Fragmentação externa'], certa: 0,
+            explicacao: 'Anomalia de Belady: no FIFO, aumentar a memória pode aumentar as faltas (aqui, 9 → 10). LRU e Ótimo não sofrem disso (LRU: 10 → 8). Na prova: "FIFO pode apresentar a anomalia de Belady; LRU e Ótimo não" é afirmação certa.' }
+    },
+    {
+        id: 'mem-5', modulo: 'mem', grupo: GM, titulo: 'Chamado: "o computador só fica trocando páginas"', tipo: 'chamado',
+        historia: 'Um programa repete as páginas 1 2 3 4 o tempo todo, mas só tem 3 quadros. Toda página pedida é falta: o disco não para e o computador quase não trabalha. Resolva mexendo só no número de quadros: taxa de faltas de no máximo 50%.',
+        inicio: () => ({ seq: SEQ_CICLO, quadros: 3, alg: 'LRU' }),
+        objetivos: [
+            { texto: 'Execute com 3 quadros e veja a taxa de faltas', ok: ctx => ctx.execsMem.some(e => e.seq === normSeq(SEQ_CICLO) && e.quadros === 3) },
+            { texto: 'Taxa de faltas de no máximo 50% com a mesma sequência', ok: ctx => ctx.execsMem.some(e => e.seq === normSeq(SEQ_CICLO) && e.res.taxa <= 0.5) }
+        ],
+        dicas: ['O programa usa 4 páginas em rodízio. Com 3 quadros, sempre falta uma.', 'Ponha 4 quadros: depois das 4 primeiras faltas, tudo vira acerto.'],
+        pergunta: { texto: 'Como se chama essa situação?', opcoes: ['Thrashing (paginação excessiva): o conjunto de trabalho não cabe na memória', 'Anomalia de Belady', 'Inanição'], certa: 0,
+            explicacao: 'Thrashing = o sistema passa mais tempo trocando páginas com o disco do que executando. Causa: o conjunto de trabalho (as páginas que o processo usa naquele momento) não cabe nos quadros. Solução: mais memória para o processo ou menos processos ao mesmo tempo. Trocar de algoritmo não resolve: FIFO e LRU dão 100% de faltas aqui.' }
+    },
+    {
+        id: 'mem-6', modulo: 'mem', grupo: GM, titulo: 'Ver por dentro: LRU passo a passo', tipo: 'simulacao',
+        historia: 'De volta à sequência do tutorial (7 0 1 2 0 3 0 4 2 3 0 3 2), com LRU e 3 quadros. Ande passo a passo e leia o motivo de cada saída.',
+        inicio: () => ({ seq: SEQ_TUT, quadros: 3, alg: 'LRU' }),
+        desafios: [{ titulo: 'No passo 6 (página 3), qual página o LRU tira?', campos: [{ rotulo: 'Sai', certo: '1', tipo: 'ordem' }], msg: 'Isso: o 0 foi usado no passo 5, o 2 no passo 4; o 1 (passo 3) é o usado há mais tempo.' }],
+        objetivos: [
+            { texto: 'Execute o LRU com "Próximo ▶" (sem "Ver tudo")', ok: ctx => rodouMem(ctx, 'LRU', e => e.seq === normSeq(SEQ_TUT) && e.quadros === 3 && e.passoAPasso) },
+            { fixo: true, texto: 'Responda no cartão: quem sai no passo 6', ok: ctx => !!(ctx.desafios && ctx.desafios[0]) }
+        ],
+        dicas: ['Antes do passo 6, a memória tem 2, 0 e 1. Quando cada um foi usado pela última vez?'],
+        pergunta: { texto: 'No passo 6, o FIFO tiraria o 0. Por que o LRU não tirou?', opcoes: ['O 0 tinha acabado de ser usado (passo 5); o LRU protege o que foi usado há pouco', 'O 0 entrou por último', 'O LRU nunca tira o 0'], certa: 0,
+            explicacao: 'FIFO olha quando a página ENTROU; LRU olha quando foi USADA pela última vez. O 0 entrou cedo (passo 2), mas foi usado no passo 5: para o LRU, ele está "quente". Essa é a diferença que a banca cobra.' }
+    }
+];
