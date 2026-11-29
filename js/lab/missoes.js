@@ -205,6 +205,29 @@ export function redePortas(opcoes = {}, ajuste) {
     return r;
 }
 
+// Projeto 10: três switches em triângulo. MACs fixos: com prioridade padrão a raiz é o SW-B (menor MAC).
+export function redeStp(opcoes = {}, ajuste) {
+    const { stp = true } = opcoes;
+    const r = M.novaRede();
+    const sw = (nome, x, y, mac) => { const a = M.adicionarAparelho(r, 'switch', x, y); a.nome = nome; a.macBase = mac; a.stp = stp; return a; };
+    const core = sw('SW-Core', 290, 90, '00:1A:2B:00:00:30'), A = sw('SW-A', 110, 300, '00:1A:2B:00:00:20'), B = sw('SW-B', 470, 300, '00:1A:2B:00:00:10');
+    M.ligar(r, core.id, 'Fa0/1', A.id, 'Fa0/1'); M.ligar(r, core.id, 'Fa0/2', B.id, 'Fa0/1'); M.ligar(r, A.id, 'Fa0/2', B.id, 'Fa0/2');
+    const host = (tipo, x, y, nome, ip, s) => { const h = M.adicionarAparelho(r, tipo, x, y); h.nome = nome; h.portas[0].ip = ip; M.ligar(r, h.id, 'Fa0', s.id, 'Fa0/3'); return h; };
+    host('pc', 40, 450, 'PC1', '192.168.1.11', A); host('pc', 540, 450, 'PC2', '192.168.1.12', B); host('servidor', 470, 40, 'Servidor', '192.168.1.10', core);
+    if (ajuste) ajuste(r, nome => r.aparelhos.find(a => a.nome === nome));
+    return r;
+}
+// Dois switches com cabo duplicado (missão 58)
+export function redeCaboDuplo() {
+    const r = M.novaRede();
+    const A = M.adicionarAparelho(r, 'switch', 150, 200); A.nome = 'SW-Sala1'; A.stp = false;
+    const B = M.adicionarAparelho(r, 'switch', 430, 200); B.nome = 'SW-Sala2'; B.stp = false;
+    M.ligar(r, A.id, 'Fa0/1', B.id, 'Fa0/1'); M.ligar(r, A.id, 'Fa0/2', B.id, 'Fa0/2');
+    const host = (x, nome, ip, s) => { const h = M.adicionarAparelho(r, 'pc', x, 400); h.nome = nome; h.portas[0].ip = ip; M.ligar(r, h.id, 'Fa0', s.id, 'Fa0/3'); };
+    host(100, 'PC1', '192.168.1.11', A); host(480, 'PC2', '192.168.1.12', B);
+    return r;
+}
+
 // ---------- verificações ----------
 const hosts = r => r.aparelhos.filter(a => M.TIPOS[a.tipo].host);
 const ipDe = a => (a.portas[0] || {}).ip || '';
@@ -258,6 +281,13 @@ const tcp = (r, de, porta) => { const a = ap(r, de); return a ? M.conectar(r, M.
 const tcpDe = (ctx, nome, porta, estado) => cmdDe(ctx, nome, c => (c.cmd === 'telnet' || c.cmd === 'curl') && c.porta === porta && (!estado || c.estado === estado));
 
 const G9 = 'Projeto 9 · Portas e firewall (TCP, UDP e ACL)';
+
+// Projeto 10: STP
+const G10 = 'Projeto 10 · STP e laços entre switches';
+const pingOk = (r, de, ip) => { const a = ap(r, de); return !!a && M.ping(r, M.novoEstado(), a.id, ip, 1).ok === 1; };
+const raizNome = r => { const st = M.calcularStp(r); const x = Object.values(st.porSwitch)[0]; return x ? x.raiz.nome : null; };
+const papelDe = (r, sw, porta) => { const a = ap(r, sw); return a ? M.calcularStp(r).papel[`${a.id}|${porta}`] : null; };
+const stpTodos = (r, nomes) => nomes.every(n => ap(r, n).stp !== false);
 
 // ---------- as missões ----------
 export const MISSOES = [
@@ -1027,6 +1057,102 @@ export const MISSOES = [
         dicas: ['Use "Próximo ▶". Os pacotes TCP aparecem em laranja. O SYN é o pedido; o SYN-ACK é a resposta do servidor.', 'No pacote barrado, o texto vermelho diz "nenhuma regra casou: deny implícito no fim da lista".'],
         pergunta: { texto: 'Na conexão TCP aceita, o que o servidor responde ao SYN?', opcoes: ['SYN-ACK (e depois o cliente confirma com ACK): o handshake de três vias', 'RST', 'Nada, só o ACK'], certa: 0,
             explicacao: 'Handshake de três vias: o cliente manda SYN, o servidor responde SYN-ACK, o cliente confirma com ACK. Se não há serviço na porta, o servidor responde RST (recusada). Se uma ACL barra o SYN, nada volta (timeout) e o R1 descarta o pacote: o motivo aparece na simulação.' }
+    },
+    {
+        id: 'p10-laco', grupo: G10, titulo: 'O laço que derruba a rede', tipo: 'tutorial',
+        historia: 'Para ter redundância, ligaram os três switches em triângulo: se um cabo cair, existe outro caminho. Só que alguém desligou o STP "para a rede ficar mais rápida". Agora ninguém fala com ninguém. Veja o problema acontecer e depois ligue o STP.',
+        inicio: () => redeStp({ stp: false }),
+        objetivos: [
+            { texto: 'No PC1: ping 192.168.1.12 (falha: leia o "Por quê")', ok: ctx => cmdDe(ctx, 'PC1', c => c.cmd === 'ping' && c.ok === 0) },
+            { texto: 'Ligue o STP nos três switches (painel "Spanning Tree")', ok: ctx => marcar(ctx, 'stp', stpTodos(ctx.rede, ['SW-Core', 'SW-A', 'SW-B'])) },
+            { texto: 'Em qualquer switch: show spanning-tree (procure a porta BLK)', ok: ctx => ctx.comandos.slice(depois(ctx, 'stp')).some(c => c.cmd === 'show-stp') },
+            { texto: 'No PC1: ping 192.168.1.12 de novo (agora responde)', ok: ctx => cmdDe(ctx, 'PC1', c => c.cmd === 'ping' && c.ok === 4, depois(ctx, 'stp')) }
+        ],
+        dicas: ['Com o STP desligado, o broadcast do ARP entra no triângulo e fica rodando para sempre: é a tempestade de broadcast.', 'Selecione cada switch e marque "ligado" no painel Spanning Tree. Repare: uma luz fica laranja.'],
+        pergunta: { texto: 'Por que o switch não "desiste" sozinho de repassar o broadcast que está dando voltas?', opcoes: ['O quadro Ethernet não tem TTL: nada faz ele morrer, então só bloqueando um caminho resolve', 'Porque o broadcast tem prioridade máxima', 'Porque a tabela MAC fica cheia e o switch trava a porta'], certa: 0,
+            explicacao: 'O pacote IP tem TTL e morre depois de alguns saltos; o quadro da camada 2 não tem. Num laço, o broadcast roda e se multiplica até derrubar a rede (tempestade de broadcast), e a tabela MAC fica trocando de porta (instabilidade). O STP (802.1D) resolve bloqueando uma porta para que só exista um caminho entre cada par de switches.' }
+    },
+    {
+        id: 'p10-prever-raiz', grupo: G10, titulo: 'Prever antes de ver: quem é a raiz', tipo: 'contas',
+        historia: 'O STP primeiro elege o switch RAIZ: o de menor Bridge ID (prioridade e, no empate, o menor MAC). Os três estão com prioridade padrão 32768. MACs: SW-Core 00:1A:2B:00:00:30, SW-A ...:20, SW-B ...:10. Depois, em cada enlace, o lado mais longe da raiz bloqueia. Faça a conta no cartão antes de olhar.',
+        inicio: () => redeStp(),
+        desafios: [{ titulo: 'Quem vence e quem bloqueia?', campos: [{ rotulo: 'Switch raiz', certo: 'SW-B', tipo: 'texto' }, { rotulo: 'Switch com a porta bloqueada', certo: 'SW-Core', tipo: 'texto' }, { rotulo: 'Porta bloqueada', certo: 'Fa0/1', tipo: 'texto' }], msg: 'Certo! Agora confira com o show spanning-tree.' }],
+        objetivos: [
+            { fixo: true, texto: 'Preencha a raiz e a porta bloqueada (no cartão)', ok: ({ acoes }) => desafioFeito(acoes, 0) },
+            { texto: 'No SW-B: show spanning-tree ("This bridge is the root")', ok: ctx => cmdDe(ctx, 'SW-B', c => c.cmd === 'show-stp') },
+            { texto: 'No SW-Core: show spanning-tree (a Fa0/1 está Altn BLK)', ok: ctx => cmdDe(ctx, 'SW-Core', c => c.cmd === 'show-stp') }
+        ],
+        dicas: ['Prioridades iguais: vence o MAC menor. 00:...:10 é menor que :20 e :30.', 'SW-A e SW-Core ficam a 19 da raiz (um enlace direto). No enlace SW-Core–SW-A, os dois têm o mesmo custo: desempata o Bridge ID, e o SW-A (MAC :20) vence. Quem perde bloqueia.'],
+        pergunta: { texto: 'Os switches têm a mesma prioridade. O que decide a raiz?', opcoes: ['O menor endereço MAC', 'O switch com mais portas', 'O primeiro a ser ligado'], certa: 0,
+            explicacao: 'Bridge ID = prioridade (padrão 32768) + MAC. Vence o MENOR. Com prioridades iguais, vence o menor MAC, que costuma ser o switch mais ANTIGO, nem sempre o melhor. Por isso o administrador define a prioridade do switch central (ex.: 4096).' }
+    },
+    {
+        id: 'p10-raiz-errada', grupo: G10, titulo: 'Chamado: o tráfego dá a volta pelo switch errado', tipo: 'chamado',
+        historia: 'O SW-Core é o switch novo e rápido no centro da rede. Mesmo assim, o tráfego do PC1 para o Servidor passa pelo SW-B, um switch antigo de canto. Nada está caído, mas o caminho está errado. Descubra por quê e conserte sem tirar cabo nenhum.',
+        inicio: () => redeStp(),
+        objetivos: [
+            { texto: 'Descubra quem é a raiz (show spanning-tree)', ok: ctx => ctx.comandos.some(c => c.cmd === 'show-stp') },
+            { texto: 'Faça o SW-Core virar a raiz', ok: ctx => marcar(ctx, 'raiz', raizNome(ctx.rede) === 'SW-Core') },
+            { texto: 'A porta do SW-Core para o SW-A volta a encaminhar (FWD)', ok: ({ rede }) => papelDe(rede, 'SW-Core', 'Fa0/1') === 'designada' },
+            { texto: 'No PC1: ping 192.168.1.10 depois do conserto', ok: ctx => cmdDe(ctx, 'PC1', c => c.cmd === 'ping' && c.ok === 4, depois(ctx, 'raiz')) }
+        ],
+        dicas: ['O tracert não ajuda aqui: switch é camada 2 e não aparece como salto. A pista está no show spanning-tree.', 'Todos têm prioridade 32768, então ganhou o menor MAC (SW-B). No SW-Core, escolha a prioridade 4096.'],
+        pergunta: { texto: 'Como garantir que o switch central seja sempre a raiz?', opcoes: ['Baixar a prioridade dele (ex.: 4096); menor prioridade vence', 'Aumentar a prioridade dele para 61440', 'Trocar o MAC do switch'], certa: 0,
+            explicacao: 'A raiz é o menor Bridge ID, e a prioridade vem antes do MAC. Prioridade em múltiplos de 4096 (0 a 61440). No Cisco: spanning-tree vlan 1 priority 4096 (ou spanning-tree vlan 1 root primary). Raiz no centro = caminhos mais curtos para todo mundo.' }
+    },
+    {
+        id: 'p10-redundancia', grupo: G10, titulo: 'O cabo laranja serve para quê?', tipo: 'tutorial',
+        historia: 'Agora o SW-Core é a raiz, e o cabo entre o SW-A e o SW-B fica bloqueado (luz laranja). Parece um cabo inútil. Simule a queda do cabo principal do SW-A e veja o que acontece.',
+        inicio: () => redeStp({}, (r, n) => { n('SW-Core').prioridade = 4096; }),
+        objetivos: [
+            { texto: 'No SW-A: show spanning-tree (Fa0/1 Root, Fa0/2 BLK)', ok: ctx => cmdDe(ctx, 'SW-A', c => c.cmd === 'show-stp') },
+            { texto: 'No SW-A: desligue a porta Fa0/1 (o cabo para o SW-Core)', ok: ctx => marcar(ctx, 'queda', M.porta(ap(ctx.rede, 'SW-A'), 'Fa0/1').ligada === false) },
+            { texto: 'No SW-A: show spanning-tree de novo (quem virou Root?)', ok: ctx => cmdDe(ctx, 'SW-A', c => c.cmd === 'show-stp', depois(ctx, 'queda')) },
+            { texto: 'No PC1: ping 192.168.1.10 (continua funcionando)', ok: ctx => cmdDe(ctx, 'PC1', c => c.cmd === 'ping' && c.ok === 4, depois(ctx, 'queda')) }
+        ],
+        dicas: ['Selecione o SW-A e, na porta Fa0/1, desmarque "ligada".', 'O STP recalcula: a Fa0/2 do SW-A passa a ser a porta raiz (o caminho para a raiz agora é pelo SW-B).'],
+        pergunta: { texto: 'Por que não tirar de vez o cabo bloqueado?', opcoes: ['Ele é o caminho reserva: se o principal cair, o STP o libera', 'Porque ele aumenta a velocidade da rede', 'Porque sem ele o STP não funciona'], certa: 0,
+            explicacao: 'A porta bloqueada não manda dados, mas continua ouvindo os BPDUs. Se o caminho principal cai, ela passa a encaminhar. No 802.1D clássico isso leva de 30 a 50 s (listening e learning); no RSTP (802.1w), segundos. Aqui a bancada troca na hora.' }
+    },
+    {
+        id: 'p10-cabo-a-mais', grupo: G10, titulo: 'Chamado: a rede travou depois que puseram um cabo a mais', tipo: 'chamado',
+        historia: 'Duas salas, um switch em cada. Um técnico ligou um segundo cabo entre eles "para garantir". Desde então nenhum PC se fala. Ah, e os dois switches estão com o STP desligado.',
+        inicio: () => redeCaboDuplo(),
+        objetivos: [
+            { texto: 'No PC1: ping 192.168.1.12 (veja o sintoma)', ok: ctx => cmdDe(ctx, 'PC1', c => c.cmd === 'ping') },
+            { texto: 'Conserte sem perder a redundância (os dois cabos continuam)', ok: ctx => marcar(ctx, 'ok', ctx.rede.cabos.length === 4 && pingOk(ctx.rede, 'PC1', '192.168.1.12')) },
+            { texto: 'No PC1: ping 192.168.1.12 depois do conserto', ok: ctx => cmdDe(ctx, 'PC1', c => c.cmd === 'ping' && c.ok === 4, depois(ctx, 'ok')) }
+        ],
+        dicas: ['Dois cabos entre os mesmos switches = um laço, mesmo sendo só dois aparelhos.', 'Basta ligar o STP em UM dos switches para ele bloquear um dos cabos. O certo é ligar nos dois.'],
+        pergunta: { texto: 'Dois cabos entre os mesmos dois switches, sem STP. O que acontece?', opcoes: ['Laço: tempestade de broadcast e rede parada', 'O switch soma a velocidade dos dois cabos', 'O segundo cabo fica desligado sozinho'], certa: 0,
+            explicacao: 'Sem STP, dois cabos entre os mesmos switches já fecham um círculo. Para somar a velocidade de cabos em paralelo existe outra coisa: o EtherChannel (agregação de links, LACP), que junta os cabos numa porta lógica só.' }
+    },
+    {
+        id: 'p10-prova-fogo', grupo: G10, titulo: 'Prova de fogo: lenta e às vezes cai', tipo: 'chamado',
+        historia: 'Na rede dos três switches há DOIS defeitos. Meta: PC1, PC2 e Servidor se falando, e o SW-Core como raiz. Método: ping (o sintoma) → show spanning-tree em cada switch (quem é a raiz? onde está o BLK?) → painel Spanning Tree. Escreva um relatório de 3 linhas por defeito (o que viu, causa, conserto) e leve à Sala de Aula. Cada dica aberta conta como um ponto de revisão.',
+        inicio: () => redeStp({ stp: false }, (r, n) => { n('SW-B').prioridade = 4096; }),
+        objetivos: [
+            { texto: 'Rode o show spanning-tree em algum switch', ok: ctx => ctx.comandos.some(c => c.cmd === 'show-stp') },
+            { texto: 'PC1 fala com PC2 e com o Servidor', ok: ({ rede }) => pingOk(rede, 'PC1', '192.168.1.12') && pingOk(rede, 'PC1', '192.168.1.10') },
+            { texto: 'O SW-Core é a raiz', ok: ({ rede }) => raizNome(rede) === 'SW-Core' },
+            { texto: 'STP ligado nos três switches', ok: ({ rede }) => stpTodos(rede, ['SW-Core', 'SW-A', 'SW-B']) }
+        ],
+        dicas: ['Passo 1: o ping fala em laço? Então olhe se o STP está ligado.', 'Passo 2: com o STP ligado, quem virou raiz? Veja a prioridade de cada switch: alguém está com valor menor que o padrão.'],
+        pergunta: { texto: 'Por que deixar a prioridade 4096 num switch de canto é um problema?', opcoes: ['Ele vira a raiz e o tráfego entre os outros passa por ele, por um caminho mais longo', 'Ele para de encaminhar quadros', 'Ele bloqueia todas as portas'], certa: 0,
+            explicacao: 'Os defeitos: STP desligado nos três (tempestade de broadcast) e a prioridade 4096 no SW-B, que tira a raiz do centro. Conserto: ligar o STP nos três; no SW-B voltar para 32768 e/ou pôr no SW-Core uma prioridade menor que a dele (ex.: 0 ou 4096 com o SW-B em 32768).' }
+    },
+    {
+        id: 'p10-por-dentro', grupo: G10, titulo: 'Ver por dentro: o broadcast parando na porta laranja', tipo: 'simulacao',
+        historia: 'Com o STP certo (raiz no SW-Core), acompanhe o ARP do PC1 se espalhar. Ele sai pelo SW-A, passa pelo SW-Core e desce para o SW-B. Quando o SW-B repassa para o SW-A pelo cabo de baixo, a porta laranja descarta. É assim que o laço deixa de existir.',
+        inicio: () => redeStp({}, (r, n) => { n('SW-Core').prioridade = 4096; }),
+        objetivos: [
+            { texto: 'Troque o modo para Simulação', ok: ({ sim }) => sim.modo === 'simulacao' },
+            { texto: 'No PC1: ping 192.168.1.12', ok: ctx => cmdDe(ctx, 'PC1', c => c.cmd === 'ping' && c.ok === 4) },
+            { texto: 'Veja o quadro descartado na porta bloqueada (✕ "bloqueada pelo STP")', ok: ({ sim }) => sim.vistos.some(e => e.perdido && /STP/.test(e.perdido)) }
+        ],
+        dicas: ['Use "Próximo ▶". O ARP é roxo. Procure o ✕ vermelho chegando ao SW-A pela Fa0/2.'],
+        pergunta: { texto: 'A porta bloqueada pelo STP recebe o quê?', opcoes: ['Só os BPDUs do STP; quadros de dados ela descarta', 'Tudo, mas não envia nada', 'Nada: é como se o cabo estivesse desligado'], certa: 0,
+            explicacao: 'Em estado blocking, a porta descarta dados e não aprende MACs, mas continua recebendo BPDUs (as mensagens do STP), e é assim que percebe quando precisa assumir. Estados do 802.1D: blocking → listening → learning → forwarding (e disabled).' }
     }
 
 ];

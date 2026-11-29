@@ -124,6 +124,76 @@ export function rotaPara(a, ip) {
     return { porta: p, proximo: a.gateway, tipo: 'gateway' };
 }
 
+
+// ---------- STP 802.1D (v229): uma instância só, sem temporizadores ----------
+// Switch: a.stp (padrão ligado) e a.prioridade (padrão 32768). Bridge ID = prioridade + MAC base (menor MAC das portas).
+// Switch com STP desligado não bloqueia nada e repassa os BPDUs: para a conta ele é um "segmento compartilhado".
+export const CUSTO_FA = 19;
+const stpLigado = a => a.tipo === 'switch' && a.stp !== false;
+export const prioridadeDe = a => (a.prioridade === undefined || a.prioridade === '' ? 32768 : Number(a.prioridade));
+export const macBase = a => a.macBase || a.portas.map(p => p.mac).sort()[0];
+const numPorta = n => n.split(/[^0-9]+/).filter(Boolean).map(Number);
+function cmpPorta(x, y) { const a = numPorta(x), b = numPorta(y); for (let i = 0; i < Math.max(a.length, b.length); i++) { const d = (a[i] || 0) - (b[i] || 0); if (d) return d; } return 0; }
+function cmpBid(a, b) { return prioridadeDe(a) - prioridadeDe(b) || (macBase(a) < macBase(b) ? -1 : macBase(a) > macBase(b) ? 1 : 0); }
+function vizinho(rede, a, p) { const c = caboDa(rede, a.id, p.nome); if (!c) return null; const o = c.a.id === a.id && c.a.porta === p.nome ? c.b : c.a; const d = aparelho(rede, o.id); const pd = porta(d, o.porta); return d && pd ? { d, pd } : null; }
+export function calcularStp(rede) {
+    const sw = rede.aparelhos.filter(stpLigado);
+    const res = { papel: {}, porSwitch: {} }; // papel['id|porta'] = 'raiz' | 'designada' | 'bloqueada'
+    if (!sw.length) return res;
+    // segmentos: cada cabo entre portas ativas; switches sem STP (e os cabos entre eles) viram um segmento só
+    const seg = {}; let nSeg = 0; const segHub = {};
+    const ativa = (a, p) => p.ligada && (() => { const v = vizinho(rede, a, p); return v && v.pd.ligada; })();
+    const hubDe = id => { if (segHub[id] !== undefined) return segHub[id]; const pilha = [id], s = 'h' + (nSeg++); while (pilha.length) { const x = pilha.pop(); if (segHub[x] !== undefined) continue; segHub[x] = s; const ax = aparelho(rede, x); for (const p of ax.portas) { if (!ativa(ax, p)) continue; const v = vizinho(rede, ax, p); if (v.d.tipo === 'switch' && !stpLigado(v.d)) pilha.push(v.d.id); } } return s; };
+    const membros = {}; // segmento -> [{a, p}]
+    for (const a of sw) for (const p of a.portas) {
+        if (!ativa(a, p)) continue; const v = vizinho(rede, a, p);
+        if (v.d.tipo !== 'switch') { res.papel[`${a.id}|${p.nome}`] = 'designada'; continue; }
+        const s = stpLigado(v.d) ? [a.id + '|' + p.nome, v.d.id + '|' + v.pd.nome].sort().join('~') : hubDe(v.d.id);
+        seg[`${a.id}|${p.nome}`] = s; (membros[s] = membros[s] || []).push({ a, p });
+    }
+    // custo até a raiz por componente (Dijkstra simples)
+    const custo = {}, raizDe = {};
+    const ordem = [...sw].sort(cmpBid);
+    for (const r of ordem) {
+        if (custo[r.id] !== undefined) continue;
+        custo[r.id] = 0; raizDe[r.id] = r; const fila = [r];
+        while (fila.length) {
+            fila.sort((x, y) => custo[x.id] - custo[y.id]); const x = fila.shift();
+            for (const p of x.portas) { const s = seg[`${x.id}|${p.nome}`]; if (!s) continue;
+                for (const m of membros[s]) { if (m.a === x) continue; const c = custo[x.id] + CUSTO_FA;
+                    if (custo[m.a.id] === undefined || c < custo[m.a.id]) { custo[m.a.id] = c; raizDe[m.a.id] = r; fila.push(m.a); } } }
+        }
+    }
+    // melhor oferta (BPDU) em cada segmento: menor custo, depois Bridge ID, depois porta
+    const melhor = s => [...membros[s]].sort((x, y) => custo[x.a.id] - custo[y.a.id] || cmpBid(x.a, y.a) || cmpPorta(x.p.nome, y.p.nome))[0];
+    for (const a of sw) {
+        const ehRaiz = raizDe[a.id] === a; let rp = null, rpChave = null;
+        if (!ehRaiz) for (const p of a.portas) { const s = seg[`${a.id}|${p.nome}`]; if (!s) continue;
+            const outros = membros[s].filter(m => m.a !== a).sort((x, y) => custo[x.a.id] - custo[y.a.id] || cmpBid(x.a, y.a) || cmpPorta(x.p.nome, y.p.nome)); if (!outros.length) continue;
+            const o = outros[0]; const k = [custo[o.a.id] + CUSTO_FA, o.a, o.p.nome, p.nome];
+            if (!rpChave || k[0] - rpChave[0] < 0 || (k[0] === rpChave[0] && (cmpBid(k[1], rpChave[1]) < 0 || (cmpBid(k[1], rpChave[1]) === 0 && (cmpPorta(k[2], rpChave[2]) < 0 || (k[2] === rpChave[2] && cmpPorta(k[3], rpChave[3]) < 0)))))) { rpChave = k; rp = p.nome; } }
+        for (const p of a.portas) { const s = seg[`${a.id}|${p.nome}`]; if (!s) continue; const k = `${a.id}|${p.nome}`;
+            if (p.nome === rp) res.papel[k] = 'raiz'; else { const m = melhor(s); res.papel[k] = m.a === a && m.p === p ? 'designada' : 'bloqueada'; } }
+        res.porSwitch[a.id] = { raiz: raizDe[a.id], custo: custo[a.id], portaRaiz: rp };
+    }
+    return res;
+}
+export const bloqueadaStp = (stp, a, nomePorta) => stp.papel[`${a.id}|${nomePorta}`] === 'bloqueada';
+export function showSpanningTree(rede, id) {
+    const a = aparelho(rede, id); if (!a) return [];
+    if (!stpLigado(a)) return ['Spanning tree instance(s) for vlan 1 does not exist.', '(STP desligado neste switch: ele não bloqueia nenhuma porta.)'];
+    const st = calcularStp(rede), i = st.porSwitch[a.id]; if (!i) return ['Nenhuma porta ativa.'];
+    const mac = m => { const h = m.replace(/:/g, '').toLowerCase(); return `${h.slice(0, 4)}.${h.slice(4, 8)}.${h.slice(8)}`; };
+    const out = ['VLAN0001', '  Spanning tree enabled protocol ieee',
+        `  Root ID    Priority    ${prioridadeDe(i.raiz) + 1}`, `             Address     ${mac(macBase(i.raiz))}`];
+    if (i.raiz === a) out.push('             This bridge is the root'); else out.push(`             Cost        ${i.custo}`, `             Port        ${i.portaRaiz}`);
+    out.push('', `  Bridge ID  Priority    ${prioridadeDe(a) + 1}  (priority ${prioridadeDe(a)} sys-id-ext 1)`, `             Address     ${mac(macBase(a))}`, '',
+        'Interface        Role Sts Cost      Prio.Nbr', '---------------- ---- --- --------- --------');
+    a.portas.forEach((p, n) => { const r = st.papel[`${a.id}|${p.nome}`]; if (!r) return;
+        out.push(`${p.nome.padEnd(17)}${{ raiz: 'Root', designada: 'Desg', bloqueada: 'Altn' }[r]} ${r === 'bloqueada' ? 'BLK' : 'FWD'} ${String(CUSTO_FA).padEnd(10)}128.${n + 1}`); });
+    return out;
+}
+
 // ---------- camada 2: um quadro atravessando cabos e switches ----------
 // VLAN: porta de switch "access" pertence a uma VLAN (p.vlan, padrão 1); "trunk" leva várias, com etiqueta 802.1Q
 // (VLAN 1 = nativa, vai sem etiqueta). O switch só encaminha dentro da mesma VLAN (domínio de broadcast).
@@ -146,6 +216,8 @@ function transmitir(rede, est, origem, portaOrigem, quadro, ev, limite) {
         const q = tag ? { ...quadro, vlan: tag } : quadro;
         if (!pd || !pd.ligada) { ev.push({ de: id, para: outro.id, quadro: q, perdido: 'porta desligada' }); continue; }
         if (dest.tipo === 'switch') {
+            const stp = limite.stp || (limite.stp = calcularStp(rede));
+            if (bloqueadaStp(stp, dest, pd.nome)) { ev.push({ de: id, para: outro.id, quadro: q, perdido: `porta ${pd.nome} de ${dest.nome} bloqueada pelo STP` }); continue; }
             let v;
             if (pd.modo === 'trunk') { v = tag || 1; if (!trunkPermite(pd, v)) { ev.push({ de: id, para: outro.id, quadro: q, perdido: `VLAN ${v} não permitida no trunk` }); continue; } }
             else { v = vlanDe(pd); if (tag && tag !== v) { ev.push({ de: id, para: outro.id, quadro: q, perdido: `chegou com etiqueta da VLAN ${tag} numa porta access da VLAN ${v}` }); continue; } }
@@ -154,7 +226,7 @@ function transmitir(rede, est, origem, portaOrigem, quadro, ev, limite) {
             t[`${v}|${quadro.origemMac}`] = outro.porta; // aprende de onde veio (por VLAN)
             const conhecida = quadro.destinoMac !== BROADCAST ? t[`${v}|${quadro.destinoMac}`] : null;
             if (conhecida === outro.porta) continue; // destino está do mesmo lado: o switch descarta
-            const saidas = conhecida ? [porta(dest, conhecida)] : dest.portas.filter(x => x.nome !== outro.porta && portaNaVlan(x, v));
+            const saidas = (conhecida ? [porta(dest, conhecida)] : dest.portas.filter(x => x.nome !== outro.porta && portaNaVlan(x, v))).filter(x => !bloqueadaStp(stp, dest, x.nome));
             if (!conhecida) dest.portas.filter(x => x.nome !== outro.porta && x.modo === 'trunk' && !trunkPermite(x, v)).forEach(x => {
                 const c2 = caboDa(rede, dest.id, x.nome); if (!c2) return;
                 const viz = c2.a.id === dest.id && c2.a.porta === x.nome ? c2.b.id : c2.a.id;
@@ -181,7 +253,7 @@ function resolverArp(rede, est, a, p, ip, ev, limite, avisos) {
     const pedido = { tipo: 'ARP', op: 'pedido', origemMac: p.mac, destinoMac: BROADCAST, origemIp: p.ip, alvoIp: ip,
         resumo: `ARP: quem tem ${ip}? Responda a ${p.ip}` };
     const quem = transmitir(rede, est, a, p, pedido, ev, limite).filter(([d, pd]) => pd.ip === ip && ipDeHost(pd));
-    if (quem.length > 1) avisos.add(`Conflito de IP: ${quem.map(([d]) => d.nome).join(' e ')} usam ${ip}.`);
+    if (quem.length > 1 && !limite.tempestade) avisos.add(`Conflito de IP: ${quem.map(([d]) => d.nome).join(' e ')} usam ${ip}.`);
     for (const [d, pd] of quem) {
         tabArp(est, d.id)[p.ip] = p.mac; // quem responde também aprende o pedinte
         const resposta = { tipo: 'ARP', op: 'resposta', origemMac: pd.mac, destinoMac: p.mac, origemIp: ip, alvoIp: p.ip,
@@ -413,7 +485,7 @@ export function ping(rede, est, origemId, destinoIp, vezes = 4) {
             const ipResp = destinoIp;
             volta = enviarIp(rede, est, resp, ida.origemVista || pa.ip, { tipo: 'ICMP', echo: 'resposta', origemIp: ipResp, ttl: TIPOS[resp.tipo].ttl || 128, portaNat: ida.portaNat }, ev, limite, avisos);
         }
-        if (limite.tempestade) avisos.add('Laço entre switches: os cabos fecham um círculo e o broadcast fica rodando sem parar (tempestade de broadcast). Switches reais usam o STP para bloquear um dos caminhos; esta bancada ainda não simula STP.');
+        if (limite.tempestade) avisos.add('Laço entre switches: os cabos fecham um círculo e o broadcast fica rodando sem parar (tempestade de broadcast). Isso acontece quando o STP está desligado: ligue o STP nos switches do laço para ele bloquear um dos caminhos.');
         const sucesso = ida.ok && volta && volta.ok;
         if (sucesso) { ok++; linhas.push(`Reply from ${destinoIp}: bytes=32 time<1ms TTL=${volta.ttl}`); }
         else {
