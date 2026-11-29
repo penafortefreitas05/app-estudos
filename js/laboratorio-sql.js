@@ -331,3 +331,27 @@ export function alternarLaboratorio(card, q) {
     const editor = lugar.querySelector('.lab-editor');
     if (editor) editor.focus({ preventScroll: true });
 }
+// ---------- Para o Laboratório de Banco de Dados (js/lab/bd.js, 29/11/2026) ----------
+// Roda: banco de partida + histórico de comandos que mudam o banco + o SQL novo. Devolve os resultados
+// do SQL novo e uma "foto" da tabela empregado (para as missões conferirem UPDATE, DELETE e transações).
+export const BASE_EMPRESA = BANCOS.empresa.sql;
+export { traduzirErro };
+export async function rodarLab(historico, sql) {
+    const tempo = motorPronto ? TEMPO_EXECUCAO_MS : TEMPO_PRIMEIRA_CARGA_MS;
+    await pedir({ action: 'open' }, tempo);
+    motorPronto = true;
+    await pedir({ action: 'exec', sql: BASE_EMPRESA }, TEMPO_EXECUCAO_MS);
+    if (historico.length) await pedir({ action: 'exec', sql: historico.join('\n') }, TEMPO_EXECUCAO_MS);
+    const results = sql.trim() ? await executar(sql) : [];
+    let estado = [];
+    try { const r = await executar('SELECT id, nome, salario, departamento_id FROM empregado ORDER BY id;'); estado = r[0] ? r[0].values : []; } catch (e) { estado = []; }
+    return { results, estado };
+}
+export async function tabelasLab(historico) {
+    await rodarLab(historico, '');
+    const nomes = await executar("SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name;");
+    const lista = nomes[0] ? nomes[0].values.map(v => v[0]) : [];
+    const out = [];
+    for (const t of lista) { const r = await executar(`SELECT * FROM "${t}";`); out.push({ titulo: t, columns: r[0] ? r[0].columns : [], values: r[0] ? r[0].values : [] }); }
+    return out;
+}
