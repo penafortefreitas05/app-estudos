@@ -13,7 +13,9 @@
             // Tocar numa matéria do painel abre o detalhe (% de acerto) ali mesmo: o menu fica aberto.
             // O número de "revisar hoje" dentro do quadradinho leva às questões: aí o menu fecha.
             const naMateria = e.target.closest('.materia-tile') && !e.target.closest('[data-revisar-materia]');
-            if (!naMateria) menuToggle.checked = false;
+            // v237: tocar num atributo do personagem abre o detalhe ali mesmo: o menu fica aberto
+            const noAtributo = e.target.closest('.pers-atr');
+            if (!naMateria && !noAtributo) menuToggle.checked = false;
         });
     }
 
