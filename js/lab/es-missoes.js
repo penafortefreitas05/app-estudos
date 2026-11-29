@@ -8,6 +8,10 @@ const G = 'ES · Parte 1 · Requisitos';
 const CLASSES = ['Funcional (o que o sistema FAZ)', 'Não funcional (QUÃO BEM ou sob qual restrição)', 'Regra de negócio (regra da EMPRESA)'];
 const G2 = 'ES · Parte 2 · Histórias de usuário';
 const G3 = 'ES · Parte 3 · Padrões de projeto';
+const G4 = 'ES · Parte 4 · Scrum';
+const G5 = 'ES · Parte 5 · Testes';
+const PAPEIS = ['Product Owner', 'Scrum Master', 'Developers (time de desenvolvimento)'];
+const NIVEIS = ['Teste unitário', 'Teste de integração', 'Teste de sistema', 'Teste de aceitação'];
 const FALTA = ['Falta o QUEM (Como...)', 'Falta o QUÊ (quero...)', 'Falta o PARA QUÊ (valor)', 'Está completa'];
 const INVEST = ['Grande demais (não cabe numa iteração)', 'Não testável', 'Tarefa técnica, sem valor para o usuário', 'Depende de outra história', 'Está boa'];
 const DEFEITOS = ['Vago: não dá para testar', 'Composto: são vários requisitos num só', 'Diz COMO fazer, não O QUE', 'Está bom: claro, único e testável'];
@@ -19,7 +23,13 @@ export const RESUMOS = {
         ['INVEST: história boa', ['<b>I</b>ndependente', '<b>N</b>egociável', '<b>V</b>aliosa para o usuário', '<b>E</b>stimável', '<b>S</b>mall: cabe numa iteração', '<b>T</b>estável']],
         ['Critério de aceite', ['<b>Dado</b> [situação], <b>quando</b> [ação], <b>então</b> [resultado que dá para conferir].']]],
     pad: [['Padrões de projeto (GoF)', ['<b>Criacionais</b>: como criar objetos (Singleton, Factory Method)', '<b>Estruturais</b>: como montar objetos (Adapter, Decorator)', '<b>Comportamentais</b>: como objetos conversam (Observer, Strategy)']],
-        ['Dica de prova', ['Leia o PROBLEMA, não o nome. Pergunte: o que muda, e o que deve ficar igual?']]]
+        ['Dica de prova', ['Leia o PROBLEMA, não o nome. Pergunte: o que muda, e o que deve ficar igual?']]],
+    scrum: [['Scrum: 3 responsabilidades', ['<b>Product Owner</b> ordena o Product Backlog e maximiza o valor', '<b>Scrum Master</b> garante o Scrum e remove impedimentos', '<b>Developers</b> constroem o Incremento e decidem COMO']],
+        ['5 eventos', ['<b>Sprint</b> até 1 mês, contém os outros', '<b>Planning</b> o quê e como (até 8 h)', '<b>Daily</b> 15 min, para os Developers', '<b>Review</b> mostra o Incremento (até 4 h)', '<b>Retrospectiva</b> melhora o processo (até 3 h)']],
+        ['3 artefatos e compromissos', ['<b>Product Backlog</b> → Meta do Produto', '<b>Sprint Backlog</b> → Meta da Sprint', '<b>Incremento</b> → Definição de Pronto']]],
+    teste: [['Níveis de teste', ['<b>Unitário</b> uma função ou classe, isolada', '<b>Integração</b> peças conversando', '<b>Sistema</b> o sistema inteiro', '<b>Aceitação</b> o cliente confere se atende']],
+        ['Caixa-preta × caixa-branca', ['<b>Preta</b> olha entrada e saída (partição, valor-limite)', '<b>Branca</b> olha o código (cobertura de comandos, desvios, caminhos)']],
+        ['Erro, defeito, falha', ['<b>Erro</b> engano da pessoa', '<b>Defeito</b> (bug) o que ficou no código', '<b>Falha</b> o comportamento errado na execução']]]
 };
 
 export const MISSOES_ES = [
@@ -112,6 +122,50 @@ export const MISSOES_ES = [
             { texto: 'Um botão "Exportar" gera PDF, Excel ou CSV conforme a escolha, e novos formatos devem entrar sem mexer no botão.', opcoes: ['Strategy', 'Singleton', 'Adapter', 'Observer'], certa: 0, porque: 'Cada formato é um algoritmo intercambiável: Strategy. O botão só chama a interface comum.' },
             { texto: 'Vários gráficos de uma tela devem se atualizar sozinhos quando os dados do modelo mudam.', opcoes: ['Decorator', 'Factory Method', 'Singleton', 'Observer'], certa: 3, porque: 'Observer: os gráficos se inscrevem no modelo e são avisados a cada mudança.' },
             { texto: 'As configurações do aplicativo devem ser lidas do arquivo uma só vez e compartilhadas por todas as telas.', opcoes: ['Singleton', 'Strategy', 'Decorator', 'Adapter'], certa: 0, porque: 'Uma única instância compartilhada: Singleton. Cuidado em prova: ele também é criticado por criar estado global.' }
+        ]
+    },
+    {
+        id: 'es-8', tema: 'scrum', grupo: G4, titulo: 'Tutorial: quem faz o quê no Scrum?', tipo: 'tutorial',
+        historia: 'O Scrum tem três responsabilidades. O Product Owner decide O QUE vale mais a pena fazer. Os Developers decidem COMO fazer e fazem. O Scrum Master cuida para o Scrum funcionar. Diga quem é o responsável em cada caso.',
+        itens: [
+            { texto: 'Ordenar o Product Backlog: decidir qual item vem primeiro.', opcoes: PAPEIS, certa: 0, porque: 'Ordenar o backlog e maximizar o valor é do Product Owner. Ele pode delegar o trabalho, mas continua responsável.' },
+            { texto: 'Decidir como transformar os itens escolhidos em um Incremento pronto.', opcoes: PAPEIS, certa: 2, porque: 'Ninguém diz aos Developers como fazer o trabalho, nem o Scrum Master. Eles se auto-gerenciam.' },
+            { texto: 'Ajudar o time a remover um impedimento que está travando a Sprint.', opcoes: PAPEIS, certa: 1, porque: 'Remover impedimentos e ensinar o Scrum é do Scrum Master. Ele é líder que serve, não chefe.' },
+            { texto: 'Cancelar a Sprint porque a Meta da Sprint ficou obsoleta.', opcoes: PAPEIS, certa: 0, porque: 'Só o Product Owner pode cancelar a Sprint. Pegadinha clássica: não é o Scrum Master.' }
+        ]
+    },
+    {
+        id: 'es-9', tema: 'scrum', grupo: G4, titulo: 'Eventos e artefatos: pegadinhas de prova', tipo: 'classificar',
+        historia: 'Agora sem dica. Estas são as afirmações que as bancas mais usam para pegar candidato.',
+        itens: [
+            { texto: 'Qual é a duração máxima da Daily Scrum?', opcoes: ['30 minutos', '15 minutos', '1 hora', 'Não tem limite'], certa: 1, porque: 'A Daily dura 15 minutos, todo dia, no mesmo horário e lugar. Ela é dos Developers.' },
+            { texto: 'Em qual evento o time inspeciona COMO trabalhou (pessoas, processos, ferramentas) e planeja melhorias?', opcoes: ['Sprint Review', 'Sprint Planning', 'Sprint Retrospective', 'Daily Scrum'], certa: 2, porque: 'A Retrospectiva olha o processo. A Review olha o PRODUTO (o Incremento) junto com os interessados. Bancas trocam as duas.' },
+            { texto: 'A qual artefato está ligada a Definição de Pronto (Definition of Done)?', opcoes: ['Incremento', 'Product Backlog', 'Sprint Backlog', 'Nenhum'], certa: 0, porque: 'Cada artefato tem um compromisso: Product Backlog → Meta do Produto; Sprint Backlog → Meta da Sprint; Incremento → Definição de Pronto.' },
+            { texto: 'Qual a duração máxima de uma Sprint?', opcoes: ['2 semanas', '3 meses', '1 mês', 'O que o PO quiser'], certa: 2, porque: 'Até um mês. Sprints de 2 semanas são comuns, mas não obrigatórias.' },
+            { texto: '"No meio da Sprint, o gerente acrescenta trabalho que põe a Meta da Sprint em risco." Segundo o Scrum:', opcoes: ['Pode, se o PO autorizar', 'Não pode: nenhuma mudança que ponha a Meta da Sprint em risco é feita', 'Pode, desde que a Sprint seja estendida', 'Pode, o Scrum Master replaneja'], certa: 1, porque: 'Durante a Sprint, nada que ponha a Meta em risco entra, e a qualidade não cai. O escopo pode ser renegociado com o PO, mas sem sacrificar a Meta.' },
+            { texto: 'Quem pertence ao Scrum Team?', opcoes: ['Só os Developers', 'PO, Scrum Master e Developers', 'Developers e gerente de projeto', 'PO e cliente'], certa: 1, porque: 'O Scrum Team é PO + Scrum Master + Developers, sem subtimes nem hierarquia. Não existe "gerente de projeto" no Scrum.' }
+        ]
+    },
+    {
+        id: 'es-10', tema: 'teste', grupo: G5, titulo: 'Tutorial: qual nível de teste?', tipo: 'tutorial',
+        historia: 'Teste se organiza por tamanho do que é testado. Unitário: uma peça sozinha. Integração: peças juntas. Sistema: tudo funcionando como um todo. Aceitação: o cliente confere se é o que pediu. Diga o nível de cada caso.',
+        itens: [
+            { texto: 'Testar só a função calcularDesconto(valor), sem banco nem tela.', opcoes: NIVEIS, certa: 0, porque: 'Uma unidade isolada. Dependências são trocadas por simulações (mocks). Unitário.' },
+            { texto: 'Conferir se o módulo de pedidos grava corretamente no módulo de estoque.', opcoes: NIVEIS, certa: 1, porque: 'Dois módulos conversando: o foco é a interface entre eles. Integração.' },
+            { texto: 'O cliente usa o sistema pronto e confirma que ele resolve o processo de vendas dele.', opcoes: NIVEIS, certa: 3, porque: 'Quem decide é o usuário, contra os requisitos dele. Aceitação (pode ser alfa ou beta).' },
+            { texto: 'Rodar o sistema completo, num ambiente parecido com o real, conferindo desempenho e segurança.', opcoes: NIVEIS, certa: 2, porque: 'O sistema inteiro, incluindo requisitos não funcionais, testado pelo time. Sistema.' }
+        ]
+    },
+    {
+        id: 'es-11', tema: 'teste', grupo: G5, titulo: 'Técnicas de teste sem dica', tipo: 'classificar',
+        historia: 'Agora técnicas e conceitos. Leia com calma: as alternativas parecidas são de propósito.',
+        itens: [
+            { texto: 'O campo idade aceita de 18 a 60. Pela análise de valor-limite, quais valores testar?', opcoes: ['20, 30 e 40', '17, 18, 60 e 61', '0 e 100', 'Só 18 e 60'], certa: 1, porque: 'Bugs moram nas bordas (um "<" no lugar de "<="). Testa-se o limite e o vizinho de fora de cada lado.' },
+            { texto: 'Dividir as entradas em grupos que o sistema deve tratar igual (menor de 18, de 18 a 60, acima de 60) e testar um valor de cada.', opcoes: ['Valor-limite', 'Teste de regressão', 'Partição de equivalência', 'Cobertura de desvios'], certa: 2, porque: 'Partição de equivalência: um representante por grupo basta, porque o sistema deveria se comportar igual dentro do grupo. É caixa-preta.' },
+            { texto: 'O programador escreveu "if (idade > 18)" em vez de ">=". O cliente de 18 anos foi recusado. O que é o quê?', opcoes: ['Erro: o engano do programador. Defeito: o ">" no código. Falha: a recusa na tela.', 'Tudo é bug, são sinônimos.', 'Falha: o engano. Erro: o código. Defeito: a tela.', 'Defeito: o engano. Falha: o código. Erro: a tela.'], certa: 0, porque: 'A pessoa erra, o erro vira defeito no código e o defeito, quando executado, causa a falha. Defeito pode existir sem falha, se aquele trecho nunca rodar.' },
+            { texto: 'O teste é escrito ANTES do código: ele falha, você escreve o mínimo para passar, depois melhora o código.', opcoes: ['Teste de aceitação', 'Teste de regressão', 'Teste caixa-branca', 'TDD (vermelho, verde, refatorar)'], certa: 3, porque: 'TDD: vermelho (teste falha), verde (passa com o mínimo), refatorar (limpa sem quebrar).' },
+            { texto: 'Depois de corrigir um bug, rodar de novo os testes antigos para ver se nada que funcionava quebrou.', opcoes: ['Teste de regressão', 'Teste de fumaça', 'Teste de estresse', 'Teste unitário'], certa: 0, porque: 'Regressão: garante que a mudança não estragou o que já funcionava. Por isso costuma ser automatizado.' },
+            { texto: '"Estamos construindo o produto certo?" é uma pergunta de:', opcoes: ['Verificação', 'Validação', 'Depuração', 'Inspeção'], certa: 1, porque: 'Validação: produto certo (atende o cliente). Verificação: produto feito certo (segue a especificação). Frase de Boehm, cai muito.' }
         ]
     }
 ];
