@@ -8,7 +8,6 @@ const STATUS_RECUPERADO = new Set(['superado', 'dominada']);
 const MIN_BASE = 10;          // respostas mínimas para mostrar %
 const MIN_SIMULADOS = 3;      // Estratégia: média dos 3 últimos simulados
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
-const CHAVE_ANEIS = 'appEstudos_AneisAbertos';
 const ehRLM = m => /racioc[ií]nio|\bRLM\b/i.test(m || '');
 
 function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
@@ -78,11 +77,15 @@ function ligarInclinacao(fig) {
 }
 
 function ligarAneis() {
+    // v233: "Por matéria" é um menu suspenso no topo: começa fechado e fecha ao tocar fora ou no Esc
     const d = document.getElementById('aneis-materias');
     if (!d || d.dataset.ligado) return;
     d.dataset.ligado = '1';
-    try { d.open = localStorage.getItem(CHAVE_ANEIS) === '1'; } catch (e) { /* segue fechado */ }
-    d.addEventListener('toggle', () => { try { localStorage.setItem(CHAVE_ANEIS, d.open ? '1' : '0'); } catch (e) { /* sem localStorage */ } });
+    document.addEventListener('click', ev => {
+        const caminho = ev.composedPath ? ev.composedPath() : [ev.target];
+        [d, document.getElementById('conta')].forEach(x => { if (x && x.open && !caminho.includes(x)) x.open = false; });
+    });
+    document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && d.open) d.open = false; });
 }
 
 export function renderizarPersonagem(questoes, historico) {
