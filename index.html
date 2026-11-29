@@ -65,13 +65,6 @@
             <!-- v230: cartão do personagem (nível, pontos e 5 atributos tirados dos dados). Renderizado por js/personagem.js -->
             <div id="painel-personagem" class="painel-personagem"></div>
 
-            <!-- Por matéria: sempre à mostra, as 9 matérias fixas. Tocar treina a matéria. -->
-            <details class="aneis-materias" id="aneis-materias"><summary class="aneis-resumo">Ver desempenho por matéria</summary>
-            <div class="dashboard-container" id="dashboard-materias">
-                <!-- Renderizado via js/ui.js -->
-            </div>
-            <button type="button" id="btn-cobertura-edital" class="btn-link link-cobertura">Ver cobertura do edital →</button>
-            </details>
 
         </aside>
 
@@ -137,6 +130,13 @@
             </div>
         </div>
                     </div>
+            <!-- v233: Por matéria saiu da barra lateral: botão no topo que abre a grade de anéis (cálculos iguais) -->
+            <details class="aneis-materias aneis-topo" id="aneis-materias"><summary class="aneis-resumo" title="Desempenho por matéria: quanto você fez e acertou em cada uma. Toque numa matéria para treinar."><span aria-hidden="true">📊</span> Por matéria</summary><div class="aneis-pop">
+            <div class="dashboard-container" id="dashboard-materias">
+                <!-- Renderizado via js/ui.js -->
+            </div>
+            <button type="button" id="btn-cobertura-edital" class="btn-link link-cobertura">Ver cobertura do edital →</button>
+            </div></details>
                     <!-- v232: Minha conta saiu do rodapé da barra lateral: só o avatar, no topo -->
             <div class="conta-topo">
             <!-- Minha conta: o avatar abre as ações da conta (raras), que antes ficavam soltas no menu.
