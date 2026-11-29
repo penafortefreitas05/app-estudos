@@ -186,9 +186,53 @@ function rotuloVizinho(conceito) {
     return `<b class="lv-viz">${esc(nome)}</b>`;
 }
 
+// ---------- "Agora compare" (fim do assunto) ----------
+const normConceito = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/\(.*?\)/g, '').split(':')[0].replace(/\s+/g, ' ').trim();
+const mesmoConceito = (a, b) => { const x = normConceito(a), y = normConceito(b); return !!x && !!y && (x === y || x.startsWith(y + ' ') || y.startsWith(x + ' ')); };
+
+// Pares "Não confundir" em que os DOIS lados já foram lidos: os cartões deste assunto e os de assuntos marcados "Aprendi".
+export function paresParaComparar(cartoes, conhecidos = []) {
+    const todos = [...cartoes, ...conhecidos];
+    const acharCartao = nome => todos.find(x => mesmoConceito(x.conceito, nome));
+    const linhas = new Map();
+    for (const c of cartoes) {
+        if (/\s×\s/.test(c.conceito || '')) continue;
+        for (const p of (Array.isArray(c.nao_confundir) ? c.nao_confundir : [])) {
+            if (!p || !p.conceito || /^erro comum$/i.test(String(p.conceito).trim())) continue;
+            const outro = acharCartao(p.conceito);
+            if (!outro) continue;
+            const a = String(c.conceito).split(':')[0].trim(), b = String(outro.conceito).split(':')[0].trim();
+            const chave = [normConceito(a), normConceito(b)].sort().join('|');
+            if (!linhas.has(chave)) linhas.set(chave, { a, b, difA: dividirExemplo(c.resumo)[0], difB: '' });
+            const l = linhas.get(chave);
+            if (normConceito(l.b) === normConceito(b)) l.difB = String(p.diferenca || '');
+            else l.difA = String(p.diferenca || '');
+        }
+    }
+    return [...linhas.values()].map(l => ({ ...l, difB: l.difB || dividirExemplo(acharCartao(l.b).resumo)[0] }));
+}
+
+function compararHTML(c) {
+    return `
+        <article class="leitura-cartao v2 leitura-comparar">
+            <p class="leitura-meta">${esc(c.materia)} · revisão do assunto</p>
+            <h3 class="leitura-conceito" tabindex="-1">Agora compare</h3>
+            <p class="leitura-fim-dica">Você já leu os dois lados de cada par. É aqui que a prova costuma trocar um pelo outro.</p>
+            ${c.pares.map(l => `<section class="leitura-bloco lv-comp">
+                <h4><span class="lv-conc">${esc(l.a)}</span> <span class="lv-x">×</span> <span class="lv-viz">${esc(l.b)}</span></h4>
+                <ul class="lv-pares"><li class="lv-par"><b class="lv-conc">${esc(l.a)}</b><span>${esc(l.difA)}</span></li>
+                <li class="lv-par lv-par-viz"><b class="lv-viz">${esc(l.b)}</b><span>${esc(l.difB)}</span></li></ul></section>`).join('')}
+        </article>`;
+}
+
 function cartaoHTML(c) {
+    if (c && c.tipo === 'comparar') return compararHTML(c);
     const [central, exemplo] = dividirExemplo(c.resumo);
-    const pares = Array.isArray(c.nao_confundir) ? c.nao_confundir.filter(p => p && p.conceito) : [];
+    // 29/11 (pedido do Nathan): na leitura, o cartão não mostra o "Não confundir" (ainda não se conhece o vizinho).
+    // Os pares voltam no cartão "Agora compare", no fim do assunto, só quando os dois lados já foram lidos.
+    // "Erro comum" continua no cartão: não depende de conhecer outro conceito.
+    const pares = Array.isArray(c.nao_confundir) ? c.nao_confundir.filter(p => p && p.conceito && /^erro comum$/i.test(String(p.conceito).trim())) : [];
     const ingles = separarSigla(c.termo_ingles);
     const doConceito = separarSigla(c.conceito);
     const sigla = ehSigla(ingles.parenteses) ? ingles.parenteses : (ehSigla(doConceito.parenteses) ? doConceito.parenteses : '');
@@ -270,6 +314,12 @@ function faixaVideos(videos) {
 // videos (opcional): vídeos "Aprenda em 1 min" do assunto (data/videos.json); cada um ganha um botão no topo da leitura.
 export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender, nivelPraticar, avisoSemQuestoes, videos = [] } = {}) {
     if (!Array.isArray(cartoes) || !cartoes.length || document.querySelector('.leitura')) return;
+    // Cartão "Agora compare" no fim, quando houver pares com os dois lados já lidos
+    const aprendidos = lerAprendidos();
+    const conhecidos = cartoesPorAssunto ? [...cartoesPorAssunto.entries()]
+        .filter(([k]) => aprendidos[k] && k !== `${cartoes[0].materia}|${cartoes[0].assunto}`).flatMap(([, v]) => v) : [];
+    const paresComp = paresParaComparar(cartoes, conhecidos);
+    if (paresComp.length) cartoes = [...cartoes, { tipo: 'comparar', materia: cartoes[0].materia, assunto: cartoes[0].assunto, pares: paresComp }];
     const assunto = titulo || cartoes[0].assunto;
     const materia = cartoes[0].materia;
     let sessao = novaSessao(cartoes.length);
