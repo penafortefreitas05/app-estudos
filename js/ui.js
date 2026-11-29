@@ -4,6 +4,7 @@
 
 import { carregarDiasDeEstudo, diaLocal } from './storage.js';
 import { atualizarNivelConta } from './conta.js';
+import { renderizarPersonagem } from './personagem.js';
 import { venceHoje, somarDias, atualizarFilaDoDia, naFila, filaDeHoje, TETO_DIARIO } from './revisao.js';
 import { NIVEIS, ORDEM_MACROS } from './api.js';
 import { atualizarMetaNaTela } from './primeiros-passos.js';
@@ -392,6 +393,7 @@ export function atualizarPlacar(historico, questoes) {
 
     renderizarDesempenhoMaterias(materiasMap, questoes, historico);
     atualizarNivelConta(questoes, historico); // nível da conta (pontos por domínio)
+    renderizarPersonagem(questoes, historico); // v230: cartão do personagem (nível + 5 atributos)
     atualizarMetaNaTela(historico); // meta diária (some quando não há meta definida)
 }
 

@@ -3288,3 +3288,27 @@ body.modo-bancada { overflow: hidden; }
 .bc-nova-acl .bc-campos input, .bc-nova-acl .bc-campos select { min-width: 0; flex: 1 1 0; }
 .bc-serv-lin { display: flex; gap: 6px; align-items: center; margin: 3px 0; }
 .bc-pacote.TCP rect { fill: #fb923c; }
+
+/* ---------- v230: cartão do personagem ---------- */
+.painel-personagem:empty { display: none; }
+.pers-cartao { display: grid; grid-template-columns: minmax(96px, 150px) 1fr; gap: 0.9rem; align-items: center; background: linear-gradient(160deg, #18213a, #0f172a 70%); border: 1px solid #26314d; border-radius: 14px; padding: 0.8rem 0.9rem; margin-bottom: 1rem; }
+.pers-figura { align-self: stretch; display: flex; align-items: flex-end; justify-content: center; }
+.pers-figura img { width: 100%; height: auto; max-height: 260px; object-fit: contain; -webkit-mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 62%, transparent 100%); mask-image: radial-gradient(ellipse 62% 58% at 50% 50%, #000 62%, transparent 100%); }
+.pers-info { min-width: 0; }
+.pers-nivel { margin: 0; font-weight: 700; font-size: 1.02rem; color: #f8fafc; display: flex; align-items: center; gap: 0.4rem; }
+.pers-selo { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 8px; background: #4f46e5; color: #fff; font-size: 0.8rem; }
+.pers-pontos { margin: 0.25rem 0 0.35rem; font-size: 0.85rem; color: #94a3b8; }
+.pers-pontos b { color: #f8fafc; }
+.pers-barra-nivel { display: block; height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; margin-bottom: 0.6rem; }
+.pers-barra-nivel > span { display: block; height: 100%; background: #3b82f6; border-radius: 99px; }
+.pers-atributos { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.pers-atr { width: 100%; display: grid; grid-template-columns: 1.4rem 6.6rem 1fr 2.6rem; align-items: center; gap: 0.45rem; background: none; border: 0; border-radius: 8px; padding: 0.3rem 0.25rem; color: #e2e8f0; font: inherit; font-size: 0.86rem; cursor: pointer; text-align: left; }
+.pers-atr:hover, .pers-atr.aberto { background: #1e293b; }
+.pers-atr-barra { height: 7px; border-radius: 99px; background: #1e293b; overflow: hidden; }
+.pers-atr.aberto .pers-atr-barra, .pers-atr:hover .pers-atr-barra { background: #0f172a; }
+.pers-atr-barra > span { display: block; height: 100%; border-radius: 99px; }
+.pers-atr-valor { text-align: right; font-variant-numeric: tabular-nums; color: #cbd5e1; }
+.pers-atr-conta { margin: 0.15rem 0.3rem 0.35rem 2rem; font-size: 0.8rem; color: #94a3b8; line-height: 1.4; }
+.pers-atr-conta b { color: #e2e8f0; font-weight: 600; }
+.pers-aviso { margin: 0.5rem 0 0; font-size: 0.8rem; color: #fbbf24; }
+@media (max-width: 420px) { .pers-cartao { grid-template-columns: 92px 1fr; gap: 0.6rem; padding: 0.7rem; } .pers-atr { grid-template-columns: 1.2rem 5.6rem 1fr 2.4rem; gap: 0.3rem; font-size: 0.8rem; } }
