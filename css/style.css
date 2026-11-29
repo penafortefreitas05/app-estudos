@@ -3341,3 +3341,9 @@ body.modo-bancada { overflow: hidden; }
     .conta-topo .conta-conteudo { width: min(16rem, calc(100vw - 1.2rem)); }
 }
 @media (max-width: 768px) { .pers-figura img { height: 130px; } }
+/* v232: no computador, o cartão do personagem fica logo abaixo da marca, antes do menu (pedido do Nathan).
+   No celular a ordem segue a do HTML (menu primeiro), para o personagem não atrapalhar a navegação. */
+@media (min-width: 769px) {
+    .sidebar > .brand { order: -2; }
+    .sidebar > .painel-personagem { order: -1; }
+}
