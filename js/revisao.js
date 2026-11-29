@@ -238,7 +238,7 @@ export function pausaDoAssunto(hs, hoje = diaLocal()) {
  * Escolhe a fila do dia. Pura: mesmo histórico e mesmo dia dão a mesma fila.
  * Devolve { fila: [questões], venciam, pausadas, adiadas }.
  */
-export function montarFilaDoDia(questoes, historico, hoje = diaLocal(), { teto = TETO_DIARIO, porAssunto = POR_ASSUNTO } = {}) {
+export function montarFilaDoDia(questoes, historico, hoje = diaLocal(), { teto = TETO_DIARIO, porAssunto = POR_ASSUNTO, soPausadas = false } = {}) {
     const grupos = new Map();
     questoes.forEach((q) => {
         const k = chaveDoAssunto(q);
@@ -253,7 +253,9 @@ export function montarFilaDoDia(questoes, historico, hoje = diaLocal(), { teto =
         const vencidas = qs.filter((q) => venceHoje(historico[String(q.id)], hoje));
         if (!vencidas.length) return;
         venciam += vencidas.length;
-        if (pausaDoAssunto(hs, hoje) > 0) { pausadas += vencidas.length; return; }
+        const emPausa = pausaDoAssunto(hs, hoje) > 0;
+        if (emPausa) pausadas += vencidas.length;
+        if (emPausa !== soPausadas) return; // fila normal pula as pausadas; soPausadas (lote extra) pega só elas
         vencidas.sort((a, b) => {
             const ha = historico[String(a.id)], hb = historico[String(b.id)];
             // Erro com certeza primeiro (é o que mais pede revisão), depois as mais atrasadas
@@ -332,10 +334,16 @@ function lerExtra(hoje) {
 
 // Vencidas que ainda podem entrar num lote extra hoje, na mesma ordem da fila
 // (erro com certeza primeiro, assuntos misturados). Assuntos em pausa ficam de fora (regra do método).
+// Pedido de 29/11: num dia em que quase tudo vencido está em assuntos em pausa, a fila sai curta (ex.: 6)
+// e ele não alcança a meta de 20. Os lotes extras pegam primeiro as vencidas fora de pausa e, depois,
+// as dos assuntos em pausa. A fila automática do dia continua respeitando a pausa.
 function candidatasExtras(questoes, historico, hoje) {
-    const r = montarFilaDoDia(questoes, historico, hoje, { teto: Infinity, porAssunto: Infinity });
+    const opc = { teto: Infinity, porAssunto: Infinity };
+    const normais = montarFilaDoDia(questoes, historico, hoje, opc);
+    const pausa = montarFilaDoDia(questoes, historico, hoje, { ...opc, soPausadas: true });
     const ja = new Set([...(lerFilaDoDia() || { ids: [] }).ids, ...lerExtra(hoje)]);
-    return { lista: r.fila.filter((q) => !ja.has(String(q.id))), pausadas: r.pausadas, venciam: r.venciam };
+    const lista = [...normais.fila, ...pausa.fila].filter((q) => !ja.has(String(q.id)));
+    return { lista, pausadas: normais.pausadas, venciam: normais.venciam };
 }
 
 export function extrasDisponiveis(questoes, historico, hoje = diaLocal()) {

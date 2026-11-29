@@ -16322,14 +16322,14 @@
   "conceito": "Ato administrativo",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "É manifestação da Administração que produz efeitos jurídicos sob regras públicas. Exemplo: órgão concede licença.",
+  "resumo": "Decisão da Administração, com poder público, que cria, muda ou extingue direitos. Exemplo: a prefeitura concede alvará para uma loja funcionar.",
   "nao_confundir": [
     {
       "conceito": "Ato material",
-      "diferenca": "É execução física, sem efeito jurídico."
+      "diferenca": "Só executa na prática, sem decidir: pavimentar a rua."
     }
   ],
-  "atencao": "Anulação e revogação ficam sempre sujeitas à apreciação do Judiciário.",
+  "atencao": "A Administração pode anular os próprios atos ilegais e revogar os inconvenientes.",
   "fonte": "STF, Súmula 473: https://portal.stf.jus.br/jurisprudencia/sumariosumulas.asp?base=30&sumula=1602",
   "tags": [
     "conceito-requisitos-e-atributos"
@@ -16340,17 +16340,17 @@
   "materia": "Direito Administrativo",
   "assunto": "Conceito, requisitos e atributos",
   "nivel": 1,
-  "conceito": "Requisitos do ato",
+  "conceito": "Requisitos: COM-FI-FOR-M-OB",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "São competência, finalidade, forma, motivo e objeto. Exemplo: autoridade competente concede licença prevista em lei.",
+  "resumo": "Competência (quem pode), finalidade (para quê), forma (como), motivo (por quê) e objeto (o que decide). Exemplo: diretor competente, por escrito, pune falta comprovada.",
   "nao_confundir": [
     {
       "conceito": "Atributos",
-      "diferenca": "São características da atuação do ato."
+      "diferenca": "São os poderes do ato já pronto, como obrigar."
     }
   ],
-  "atencao": "Vícios de competência, forma, objeto, motivo ou finalidade podem causar nulidade.",
+  "atencao": "Vício em competência, forma, objeto, motivo ou finalidade torna o ato nulo.",
   "fonte": "Lei nº 4.717/1965, art. 2º: https://www.planalto.gov.br/ccivil_03/leis/l4717.htm",
   "tags": [
     "conceito-requisitos-e-atributos"
@@ -16364,15 +16364,15 @@
   "conceito": "Motivo do ato",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "É a situação de fato e de direito que fundamenta o ato. Exemplo: infração comprovada justifica sanção.",
+  "resumo": "É o fato e a regra que levam à decisão: o porquê. Exemplo: o servidor faltou 30 dias seguidos e a lei prevê demissão por abandono.",
   "nao_confundir": [
     {
       "conceito": "Motivação",
-      "diferenca": "É a exposição das razões da decisão."
+      "diferenca": "É escrever esse porquê dentro do ato."
     }
   ],
-  "atencao": "Quando a lei exige motivação, ela precisa ser explícita, clara e congruente.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 50, § 1º",
+  "atencao": "Quando exigida, a motivação deve ser explícita, clara e congruente.",
+  "fonte": "Lei nº 9.784/1999, art. 50, § 1º: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "conceito-requisitos-e-atributos"
   ]
@@ -16382,18 +16382,18 @@
   "materia": "Direito Administrativo",
   "assunto": "Conceito, requisitos e atributos",
   "nivel": 1,
-  "conceito": "Presunção de legitimidade",
+  "conceito": "Atributos: PATI",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "O ato administrativo é considerado conforme a lei até prova contrária. Exemplo: multa pode ser contestada.",
+  "resumo": "Presunção de legitimidade (vale até prova contrária), Autoexecutoriedade (executa sem juiz), Tipicidade (previsto em lei) e Imperatividade (obriga sem concordância). Exemplo: guinchar carro irregular.",
   "nao_confundir": [
     {
-      "conceito": "Presunção absoluta",
-      "diferenca": "Não admite contestação."
+      "conceito": "Requisitos",
+      "diferenca": "São o que o ato precisa para nascer válido."
     }
   ],
   "atencao": "A presunção é relativa: admite prova em contrário, e quem alega a ilegitimidade deve prová-la.",
-  "fonte": "MORAES, Larissa Barbosa de. Noções básicas referentes ao ato administrativo. Faculdades Integradas Santa Cruz, 2014: https://unisantacruz.edu.br/revistas-old/index.php/JICEX/article/view/1116/1123",
+  "fonte": "DI PIETRO, Maria Sylvia Zanella. Direito Administrativo (cap. Ato administrativo, atributos); MORAES, Larissa Barbosa de. Noções básicas referentes ao ato administrativo, 2014: https://unisantacruz.edu.br/revistas-old/index.php/JICEX/article/view/1116/1123",
   "tags": [
     "conceito-requisitos-e-atributos"
   ]
@@ -16406,14 +16406,14 @@
   "conceito": "Desvio de finalidade",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "Ocorre quando o agente usa sua competência para objetivo diferente do previsto. Exemplo: punir desafeto pessoal.",
+  "resumo": "O agente tem competência, mas usa para outro fim que não o da lei. Exemplo: o chefe remove um servidor para outra cidade só para puni-lo.",
   "nao_confundir": [
     {
       "conceito": "Excesso de poder",
-      "diferenca": "Ultrapassa os limites da competência."
+      "diferenca": "Age além da própria competência."
     }
   ],
-  "atencao": "O fim previsto pode estar explícito ou implícito na regra de competência.",
+  "atencao": "Há desvio de finalidade quando o agente pratica o ato visando fim diverso do previsto na regra de competência.",
   "fonte": "Lei nº 4.717/1965, art. 2º, parágrafo único, alínea e: https://www.planalto.gov.br/ccivil_03/leis/l4717.htm",
   "tags": [
     "conceito-requisitos-e-atributos"
@@ -16427,15 +16427,15 @@
   "conceito": "Ato vinculado",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "A lei determina os requisitos e a decisão, sem escolha de conveniência. Exemplo: emitir documento após cumprir exigências.",
+  "resumo": "A lei já define tudo: cumpridos os requisitos, a Administração é obrigada a decidir daquele jeito. Exemplo: conceder licença para construir quando o projeto cumpre as normas.",
   "nao_confundir": [
     {
       "conceito": "Ato discricionário",
-      "diferenca": "Admite escolha dentro da lei."
+      "diferenca": "A lei deixa escolher entre opções válidas."
     }
   ],
-  "atencao": "A Administração obedece ao princípio da legalidade também quando não há margem de escolha.",
-  "fonte": "Constituição Federal de 1988 (publicação original no portal da Câmara: https://www2.camara.leg.br/legin/fed/consti/1988/constituicao-1988-5-outubro-1988-322142-publicacaooriginal-1-pl.html), art. 37, caput; Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 2º",
+  "atencao": "Sem margem de escolha, vale a legalidade: a Administração faz só o que a lei manda.",
+  "fonte": "Constituição Federal, art. 37, caput: https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm",
   "tags": [
     "discricionariedade-e-vinculacao"
   ]
@@ -16448,15 +16448,15 @@
   "conceito": "Ato discricionário",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "A lei permite escolher entre decisões legais conforme conveniência e oportunidade. Exemplo: definir horário de atendimento permitido.",
+  "resumo": "A lei deixa escolher entre opções válidas, por conveniência e oportunidade. Exemplo: autorizar ou não uma feira de artesanato na praça.",
   "nao_confundir": [
     {
       "conceito": "Ato arbitrário",
-      "diferenca": "Desrespeita os limites legais."
+      "diferenca": "Sai dos limites da lei: é ilegal."
     }
   ],
-  "atencao": "Decisões discricionárias também obedecem à legalidade e à finalidade pública.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 2º",
+  "atencao": "Discricionário não é livre: respeita lei, finalidade, proporcionalidade e razoabilidade.",
+  "fonte": "Lei nº 9.784/1999, art. 2º: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "discricionariedade-e-vinculacao"
   ]
@@ -16469,15 +16469,15 @@
   "conceito": "Mérito administrativo",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "É a avaliação de conveniência e oportunidade nas escolhas autorizadas por lei. Exemplo: escolher local de serviço.",
+  "resumo": "É a escolha dentro do espaço que a lei deixou: se vale a pena e se é a hora. Exemplo: reformar a escola agora ou no ano que vem.",
   "nao_confundir": [
     {
       "conceito": "Legalidade",
-      "diferenca": "Verifica o respeito às normas."
+      "diferenca": "É se o ato respeita a lei; o juiz confere."
     }
   ],
-  "atencao": "A revogação por conveniência ou oportunidade cabe à Administração e respeita os direitos adquiridos.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 53",
+  "atencao": "A revogação por conveniência ou oportunidade respeita os direitos adquiridos.",
+  "fonte": "Lei nº 9.784/1999, art. 53: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "discricionariedade-e-vinculacao"
   ]
@@ -16490,15 +16490,15 @@
   "conceito": "Limites da discricionariedade",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "Escolhas administrativas devem respeitar finalidade, proporcionalidade e razoabilidade. Exemplo: sanção proporcional à infração.",
+  "resumo": "Mesmo podendo escolher, a Administração precisa ser proporcional e razoável. Exemplo: suspender por 90 dias quem atrasou 10 minutos uma vez é desproporcional.",
   "nao_confundir": [
     {
       "conceito": "Liberdade irrestrita",
-      "diferenca": "Não teria limites, o que a lei não admite."
+      "diferenca": "Não existe: toda escolha tem limite na lei."
     }
   ],
-  "atencao": "A Administração deve observar adequação entre meios e fins, vedados excessos além do necessário.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 2º, parágrafo único, VI",
+  "atencao": "Exige adequação entre meios e fins, sem medida além do necessário ao interesse público.",
+  "fonte": "Lei nº 9.784/1999, art. 2º, parágrafo único, VI: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "discricionariedade-e-vinculacao"
   ]
@@ -16511,15 +16511,15 @@
   "conceito": "Controle judicial do ato",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "O Judiciário pode examinar ilegalidades de atos administrativos. Exemplo: anular punição sem fundamento legal.",
+  "resumo": "O juiz confere a legalidade de qualquer ato, mas não troca a escolha do administrador pela dele. Exemplo: anula punição sem prova, mas não escolhe o local da obra.",
   "nao_confundir": [
     {
-      "conceito": "Revogação por mérito",
-      "diferenca": "Avalia a conveniência e cabe à própria Administração."
+      "conceito": "Revogação",
+      "diferenca": "Só a própria Administração revoga, pelo mérito."
     }
   ],
-  "atencao": "Lesão ou ameaça a direito não pode ser excluída da apreciação judicial.",
-  "fonte": "Constituição Federal de 1988 (publicação original no portal da Câmara: https://www2.camara.leg.br/legin/fed/consti/1988/constituicao-1988-5-outubro-1988-322142-publicacaooriginal-1-pl.html), art. 5º, XXXV",
+  "atencao": "A lei não exclui da apreciação do Judiciário lesão ou ameaça a direito.",
+  "fonte": "Constituição Federal, art. 5º, XXXV: https://www.planalto.gov.br/ccivil_03/constituicao/constituicao.htm",
   "tags": [
     "discricionariedade-e-vinculacao"
   ]
@@ -16529,18 +16529,18 @@
   "materia": "Direito Administrativo",
   "assunto": "Anulação, revogação e convalidação",
   "nivel": 1,
-  "conceito": "Anulação administrativa",
+  "conceito": "Anulação",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "A Administração desfaz ato ilegal. Exemplo: cancelar nomeação feita contra exigência legal.",
+  "resumo": "Desfaz ato ilegal. Podem anular a própria Administração e o Judiciário. Exemplo: cancelar a nomeação de quem não cumpria o requisito do edital.",
   "nao_confundir": [
     {
       "conceito": "Revogação",
-      "diferenca": "Encerra ato válido por conveniência."
+      "diferenca": "Desfaz ato válido, só por conveniência."
     }
   ],
-  "atencao": "Havendo vício de legalidade, a Administração tem o dever de anular os próprios atos.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 53",
+  "atencao": "Diante de vício de legalidade, a Administração deve anular: é dever, não escolha.",
+  "fonte": "Lei nº 9.784/1999, art. 53: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "anulacao-revogacao-e-convalidacao"
   ]
@@ -16550,18 +16550,18 @@
   "materia": "Direito Administrativo",
   "assunto": "Anulação, revogação e convalidação",
   "nivel": 1,
-  "conceito": "Revogação administrativa",
+  "conceito": "Revogação",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "A Administração encerra ato válido por conveniência ou oportunidade. Exemplo: encerrar autorização que deixou de ser necessária.",
+  "resumo": "Encerra ato válido que deixou de ser conveniente. Só a própria Administração revoga. Exemplo: encerrar a autorização de uma banca na calçada que atrapalha a passagem.",
   "nao_confundir": [
     {
       "conceito": "Anulação",
-      "diferenca": "Desfaz ato ilegal."
+      "diferenca": "Desfaz ato ilegal; o Judiciário também pode."
     }
   ],
-  "atencao": "A revogação deve respeitar os direitos adquiridos.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 53",
+  "atencao": "A revogação respeita os direitos adquiridos.",
+  "fonte": "Lei nº 9.784/1999, art. 53: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "anulacao-revogacao-e-convalidacao"
   ]
@@ -16574,15 +16574,15 @@
   "conceito": "Convalidação",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "É correção administrativa de defeito sanável do ato. Exemplo: corrigir falha de competência delegável.",
+  "resumo": "Conserta um defeito sanável em vez de anular o ato. Exemplo: o chefe competente confirma o ato que um subordinado assinou sem ter competência.",
   "nao_confundir": [
     {
       "conceito": "Anulação",
-      "diferenca": "Desfaz ato ilegal, sem corrigi-lo."
+      "diferenca": "Descarta o ato; não conserta."
     }
   ],
-  "atencao": "Convalidar exige ausência de lesão ao interesse público e de prejuízo a terceiros.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 55",
+  "atencao": "Só cabe sem lesão ao interesse público e sem prejuízo a terceiros.",
+  "fonte": "Lei nº 9.784/1999, art. 55: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "anulacao-revogacao-e-convalidacao"
   ]
@@ -16592,18 +16592,18 @@
   "materia": "Direito Administrativo",
   "assunto": "Anulação, revogação e convalidação",
   "nivel": 1,
-  "conceito": "Prazo para anular",
+  "conceito": "Prazo para anular: 5 anos",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "Em regra, o direito de anular atos favoráveis ao destinatário decai em cinco anos. Exemplo: benefício concedido sem fraude.",
+  "resumo": "A Administração tem 5 anos para anular ato ilegal que favoreceu alguém de boa-fé. Exemplo: gratificação paga por engano há 6 anos não pode mais ser anulada.",
   "nao_confundir": [
     {
       "conceito": "Prazo de recurso",
-      "diferenca": "Limita a contestação do interessado."
+      "diferenca": "É o prazo do interessado para contestar."
     }
   ],
-  "atencao": "O prazo de cinco anos não protege beneficiário com má-fé comprovada.",
-  "fonte": "Lei nº 9.784/1999 (texto atualizado no portal da Câmara: https://www2.camara.leg.br/legin/fed/lei/1999/lei-9784-29-janeiro-1999-322239-normaatualizada-pl.html), art. 54",
+  "atencao": "Com má-fé comprovada, o prazo de cinco anos não protege o beneficiário.",
+  "fonte": "Lei nº 9.784/1999, art. 54: https://www.planalto.gov.br/ccivil_03/leis/l9784.htm",
   "tags": [
     "anulacao-revogacao-e-convalidacao"
   ]
@@ -16613,14 +16613,14 @@
   "materia": "Direito Administrativo",
   "assunto": "Anulação, revogação e convalidação",
   "nivel": 1,
-  "conceito": "Autotutela administrativa",
+  "conceito": "Autotutela",
   "termo_ingles": "",
   "traducao": "",
-  "resumo": "A Administração controla seus próprios atos, anulando os ilegais e revogando os inconvenientes. Exemplo: corrigir decisão interna.",
+  "resumo": "A Administração revisa os próprios atos sem precisar de juiz: anula os ilegais e revoga os inconvenientes. Exemplo: a secretaria cancela sozinha uma licitação com erro.",
   "nao_confundir": [
     {
       "conceito": "Controle judicial",
-      "diferenca": "É a revisão feita pelo Judiciário."
+      "diferenca": "Revisão feita pelo Judiciário, quando alguém pede."
     }
   ],
   "atencao": "Atos ilegais não geram direitos; por isso a Administração pode anulá-los.",
