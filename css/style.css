@@ -3400,7 +3400,7 @@ body.modo-bancada { overflow: hidden; }
 .bolso .bo-etapas li.ok { color: #86efac; }
 .bolso .bo-chamado { margin: 0; padding: 0.6rem 0.7rem; background: #111a2e; border-left: 3px solid #f59e0b; border-radius: 8px; font-size: 0.88rem; line-height: 1.45; }
 .bolso .bo-mapa { width: 100%; height: auto; max-height: 38vh; background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; touch-action: manipulation; }
-.bolso .bo-cabo { stroke: #22c55e; stroke-width: 3; }
+.bolso .bo-cabo { stroke: #64748b; stroke-width: 3; }
 .bolso .bo-cabo.parado { stroke: #ef4444; stroke-dasharray: 8 6; }
 .bolso .bo-no { cursor: pointer; }
 .bolso .bo-no circle { fill: #1e293b; stroke: #334155; stroke-width: 2; }
@@ -3411,8 +3411,9 @@ body.modo-bancada { overflow: hidden; }
 .bolso .bo-dica-mapa { margin: -0.3rem 0 0; font-size: 0.75rem; color: #64748b; }
 .bolso .bo-cmds { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
 .bolso .bo-rot { width: 100%; margin: 0; font-size: 0.8rem; color: #94a3b8; font-weight: 600; }
-.bolso .bo-cmd { all: unset; box-sizing: border-box; min-height: 2.5rem; padding: 0.4rem 0.75rem; border-radius: 10px; border: 1px solid #334155; background: #0f172a; cursor: pointer; }
-.bolso .bo-cmd code { font-size: 0.85rem; color: #a5f3fc; }
+.bolso .bo-cmd { all: unset; box-sizing: border-box; flex: 1 1 100%; display: flex; flex-direction: column; gap: 0.15rem; min-height: 2.5rem; padding: 0.45rem 0.75rem; border-radius: 10px; border: 1px solid #334155; background: #0f172a; cursor: pointer; }
+.bolso .bo-cmd .bo-cmd-t { font-size: 0.88rem; font-weight: 600; color: #e2e8f0; }
+.bolso .bo-cmd code { font-size: 0.72rem; color: #a5f3fc; overflow-wrap: anywhere; }
 .bolso .bo-cmd:hover, .bolso .bo-cmd:focus-visible { border-color: #3b82f6; }
 .bolso .bo-vazio { margin: 0; font-size: 0.82rem; color: #64748b; }
 .bolso .bo-term { margin: 0; padding: 0.6rem 0.7rem; background: #020617; border: 1px solid #1e293b; border-radius: 10px; font-size: 0.74rem; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; color: #cbd5e1; max-height: 40vh; overflow-y: auto; }
