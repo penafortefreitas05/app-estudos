@@ -39,6 +39,7 @@ export function abrirBancada() {
     const terminais = {}; // id → linhas
     let simulacao = { eventos: [], i: -1, rodando: false };
     let missao = null; // { def, comandos: [], vistos: [], dicas: 0, resposta: null }
+    let livre = false;  // v248: o aluno escolheu "Montar do zero" na bancada vazia
 
     const el = document.createElement('div');
     el.className = 'bancada';
@@ -48,12 +49,14 @@ export function abrirBancada() {
             <div class="bc-titulo"><span class="bc-faixa">Laboratório</span><input class="bc-nome" aria-label="Nome do projeto" value=""></div>
             ${BOTOES_LAB('redes')}
             <div class="bc-barra">
-                <button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões</button>
+                <button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões guiadas</button>
                 <span class="bc-sep"></span>
-                <button type="button" data-acao="novo">Novo</button>
-                <button type="button" data-acao="exemplo">Exemplo: escritório</button>
-                <button type="button" data-acao="salvar">Salvar</button>
-                <button type="button" data-acao="abrir-lista">Abrir…</button>
+                <details class="bc-menu"><summary>📁 Projeto</summary><div class="bc-menu-lista">
+                    <button type="button" data-acao="novo">Novo (bancada vazia)</button>
+                    <button type="button" data-acao="exemplo">Exemplo: escritório da Ana</button>
+                    <button type="button" data-acao="salvar">Salvar</button>
+                    <button type="button" data-acao="abrir-lista">Abrir um salvo…</button>
+                </div></details>
                 <span class="bc-sep"></span>
                 <button type="button" data-acao="cabo" class="bc-cabo">🔌 Cabo</button>
                 <span class="bc-sep"></span>
@@ -73,6 +76,14 @@ export function abrirBancada() {
                 <div class="bc-portas" hidden></div>
                 <div class="bc-sim" hidden></div>
                 <div class="bc-missao" hidden></div>
+                <div class="bc-comecar" hidden>
+                    <p class="bc-comecar-tit">Bancada vazia. Como você quer começar?</p>
+                    <div class="bc-comecar-opcoes">
+                        <button type="button" data-acao="missoes" class="bc-comecar-op destaque"><b>🎯 Começar uma missão guiada</b><span>Um chamado pronto: o app explica o objetivo e você investiga, conserta e prova.</span></button>
+                        <button type="button" data-acao="livre" class="bc-comecar-op"><b>🛠️ Montar do zero</b><span>Bancada livre: ponha aparelhos, ligue cabos, configure e teste no terminal.</span></button>
+                    </div>
+                    <button type="button" data-acao="exemplo" class="bc-comecar-link">Ou abrir o exemplo pronto (escritório da Ana)</button>
+                </div>
             </section>
             <aside class="bc-lado">
                 <div class="bc-config"></div>
@@ -90,6 +101,7 @@ export function abrirBancada() {
     const $ = s => el.querySelector(s);
     const svg = $('.bc-svg');
 
+    const fecharMenu = () => { const m = el.querySelector('.bc-menu'); if (m) m.open = false; };
     const salvarAtual = () => gravar(CHAVE_ATUAL, { nome: projeto.nome, rede: M.serializar(projeto.rede), sel });
     const status = (txt) => { $('.bc-status').textContent = txt || ''; };
     const ap = id => M.aparelho(projeto.rede, id);
@@ -123,7 +135,10 @@ export function abrirBancada() {
                 ${ip ? `<text x="${W / 2}" y="${H + 16}" class="bc-ap-ip">${esc(ip)}${M.TIPOS[a.tipo].host ? '' : ' …'}</text>` : ''}</g>`;
         }).join('');
         svg.innerHTML = `<g class="bc-cabos">${caboSvg}</g><g class="bc-aps">${apSvg}</g><g class="bc-pacotes"></g>`;
-        if (!r.aparelhos.length) svg.innerHTML += `<text x="50%" y="45%" class="bc-vazio">Bancada vazia: escolha um aparelho à esquerda ou abra o exemplo.</text>`;
+        // v248 (Sala Design): bancada vazia oferece duas entradas claras (missão guiada ou montar do zero)
+        const vazia = !r.aparelhos.length;
+        $('.bc-comecar').hidden = !(vazia && !missao && !livre);
+        if (vazia && livre) svg.innerHTML += `<text x="50%" y="45%" class="bc-vazio">Escolha um aparelho à esquerda para pôr na bancada.</text>`;
     }
 
     // ---------- painel de configuração ----------
@@ -552,12 +567,13 @@ export function abrirBancada() {
         if (b.dataset.ir) { const destino = b.dataset.ir; fechar(); irPara(destino); return; }
         if (ac === 'mesmo-assim') { el.classList.add('forcar'); return; }
         if (ac === 'bolso') { fechar(); import('./bolso.js').then(m => m.abrirBolso()); return; }
-        if (ac === 'missoes') { listaMissoes(); return; }
+        if (ac === 'missoes') { fecharMenu(); listaMissoes(); return; }
+        if (ac === 'livre') { livre = true; desenharTudo(); status('Bancada livre: clique num aparelho à esquerda. Depois use 🔌 Cabo para ligar porta a porta.'); return; }
         if (ac === 'cabo') { ferramenta = ferramenta ? null : { tipo: 'cabo' }; status(ferramenta ? 'Cabo: clique no primeiro aparelho e escolha a porta. Esc cancela.' : ''); desenharTudo(); return; }
-        if (ac === 'novo') { missao = null; projeto = { nome: 'Projeto novo', rede: M.novaRede() }; est = M.novoEstado(); sel = null; caboSel = null; desenharTudo(); return; }
-        if (ac === 'exemplo') { missao = null; projeto = exemploEscritorio(); sel = projeto.sel; est = M.novoEstado(); caboSel = null; desenharTudo(); return; }
-        if (ac === 'salvar') { const t = ler(CHAVE_PROJETOS, {}); t[projeto.nome] = M.serializar(projeto.rede); gravar(CHAVE_PROJETOS, t); status(`Projeto "${projeto.nome}" salvo neste computador.`); return; }
-        if (ac === 'abrir-lista') {
+        if (ac === 'novo') { fecharMenu(); livre = false; missao = null; projeto = { nome: 'Projeto novo', rede: M.novaRede() }; est = M.novoEstado(); sel = null; caboSel = null; desenharTudo(); return; }
+        if (ac === 'exemplo') { fecharMenu(); missao = null; projeto = exemploEscritorio(); sel = projeto.sel; est = M.novoEstado(); caboSel = null; desenharTudo(); return; }
+        if (ac === 'salvar') { fecharMenu(); const t = ler(CHAVE_PROJETOS, {}); t[projeto.nome] = M.serializar(projeto.rede); gravar(CHAVE_PROJETOS, t); status(`Projeto "${projeto.nome}" salvo neste computador.`); return; }
+        if (ac === 'abrir-lista') { fecharMenu();
             const t = ler(CHAVE_PROJETOS, {}); const nomes = Object.keys(t);
             const d = $('.bc-dialogo');
             d.innerHTML = `<div class="bc-caixa"><p class="bc-rot">Projetos salvos neste computador</p>${nomes.length ? nomes.map(n => `<p class="bc-proj"><button type="button" data-abre="${esc(n)}">${esc(n)}</button> <button type="button" data-apaga="${esc(n)}" aria-label="Apagar ${esc(n)}">🗑</button></p>`).join('') : '<p class="bc-nota">Nenhum projeto salvo ainda. Use "Salvar".</p>'}<button type="button" data-acao="fechar-dialogo">Fechar</button></div>`;
