@@ -11,6 +11,7 @@ import * as M from './motor.js';
 import { calcular } from './ipv4.js';
 import { MISSOES } from './missoes.js';
 import { MISSOES_BOLSO, CAPITULOS } from './bolso-missoes.js';
+import { criarBD } from './bolso-bd.js';
 
 const CHAVE = 'focopro_lab_bolso_missoes';
 const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
@@ -136,6 +137,7 @@ export function abrirBolso() {
     if (document.querySelector('.bolso')) return;
     let m = null, rede = null, est = null, donos = {}, fase = 'mapa', sel = null, saida = [], pistas = [], passos = 0, errosDiag = 0, errosFix = 0, tentouDiag = new Set(), tentouFix = new Set(), msgFix = null, ultimoTeste = null;
 
+    const bd = criarBD();
     const el = document.createElement('div');
     el.className = 'bolso';
     el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Missões de bolso');
@@ -172,8 +174,8 @@ export function abrirBolso() {
 
     function telaMapa() {
         const prog = ler();
-        const feitas = MISSOES_BOLSO.filter(x => prog[x.id]).length;
-        return `<header class="bo-topo"><div><p class="bo-faixa">📱 Missões de bolso</p><p class="bo-sub">${feitas} de ${MISSOES_BOLSO.length} feitas · funciona sem internet</p></div><button type="button" class="bo-x" data-acao="fechar" aria-label="Fechar">✕</button></header>
+        const feitas = MISSOES_BOLSO.filter(x => prog[x.id]).length + bd.feitas();
+        return `<header class="bo-topo"><div><p class="bo-faixa">📱 Missões de bolso</p><p class="bo-sub">${feitas} de ${MISSOES_BOLSO.length + bd.total} feitas · funciona sem internet</p></div><button type="button" class="bo-x" data-acao="fechar" aria-label="Fechar">✕</button></header>
         <div class="bo-corpo">
             <p class="bo-intro">Chamados de rede de verdade, só com toques: investigue, diga a causa, conserte e prove com um teste.</p>
             ${CAPITULOS.map(cap => {
@@ -185,6 +187,7 @@ export function abrirBolso() {
                         <span class="bo-item-ic">${p ? '✓' : liberada ? '▶' : '🔒'}</span><span class="bo-item-txt">${esc(x.titulo)}${p ? `<small>${p.errosDiag + p.errosFix === 0 ? 'de primeira' : `${p.errosDiag + p.errosFix} erro(s)`} · ${p.passos} comando(s)</small>` : ''}</span></button>`;
                 }).join('')}</section>`;
             }).join('')}
+            ${bd.secaoMapa()}
         </div>`;
     }
 
@@ -252,7 +255,7 @@ export function abrirBolso() {
     }
 
     function desenhar() {
-        el.innerHTML = fase === 'mapa' ? telaMapa() : fase === 'investigar' ? telaInvestigar() : fase === 'diagnosticar' ? telaDiagnosticar() : fase === 'consertar' ? telaConsertar() : telaFim();
+        el.innerHTML = fase === 'bd' ? bd.html() : fase === 'mapa' ? telaMapa() : fase === 'investigar' ? telaInvestigar() : fase === 'diagnosticar' ? telaDiagnosticar() : fase === 'consertar' ? telaConsertar() : telaFim();
         const t = el.querySelector('.bo-term'); if (t && fase === 'investigar') t.scrollIntoView({ block: 'nearest' });
     }
 
@@ -266,7 +269,15 @@ export function abrirBolso() {
         const prog = ler(); if (prog[m.id]) { prog[m.id].explicacao = ta.value.slice(0, 1200); gravar(prog); }
     }
 
-    el.addEventListener('click', ev => {
+    el.addEventListener('click', async ev => {
+        const tbd = ev.target.closest('[data-bd]');
+        if (tbd) {
+            if (tbd.disabled) return;
+            const r = await bd.clique(tbd, desenhar);
+            if (r === 'fechar') { bd.salvarExplicacao(el); fechar(); return; }
+            if (r === 'mapa') { bd.salvarExplicacao(el); fase = 'mapa'; } else fase = 'bd';
+            desenhar(); return;
+        }
         const t = ev.target.closest('[data-acao],[data-missao],[data-no],[data-cmd],[data-diag],[data-fix]'); if (!t || t.disabled) return;
         if (t.dataset.acao === 'fechar') { salvarExplicacao(); fechar(); return; }
         if (t.dataset.acao === 'mapa') { salvarExplicacao(); fase = 'mapa'; desenhar(); return; }
@@ -293,6 +304,6 @@ export function abrirBolso() {
         }
     });
     el.addEventListener('keydown', ev => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-no]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
-    el.addEventListener('input', ev => { if (ev.target.id === 'bo-explica') salvarExplicacao(); });
+    el.addEventListener('input', ev => { if (ev.target.id === 'bo-explica') salvarExplicacao(); if (ev.target.id === 'bd-explica') bd.salvarExplicacao(el); });
     desenhar();
 }
