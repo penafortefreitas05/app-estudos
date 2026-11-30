@@ -283,6 +283,7 @@ export function classificarStatus(qId, historico) {
     if (venceHoje(h) && naFila(qId)) return { texto: "Revisar hoje", classe: "badge-alerta" };
     if (venceHoje(h)) return { texto: "Na revisão", classe: "badge-alerta" };
     // Errou: diz o que vai acontecer, sem julgar (antes: "Caderno de Erros ❌" em vermelho)
+    if (h.excluidaRevisao) return { texto: "Fora da revisão", classe: "badge-neutro" };
     if (h.status === 'erro') return { texto: h.revisaoEm === somarDias(diaLocal(), 1) ? "Volta amanhã" : "Na revisão", classe: "badge-alerta" };
     if (h.status === 'dominada') return { texto: "Dominada", classe: "badge-sucesso" };
     if (h.status === 'superado') return { texto: "Superada", classe: "badge-sucesso" };

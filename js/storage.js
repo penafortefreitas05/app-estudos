@@ -3,7 +3,7 @@
 // ============================================================
 
 import { carregarHistoricoIncremental, carregarFavoritosEAnotacoes, enviarFilaFavoritosPendente, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem } from './supabase.js';
-import { aplicarResposta, novoRegistro, normalizarRegistroAntigo } from './revisao.js';
+import { aplicarResposta, novoRegistro, normalizarRegistroAntigo, aplicarExclusoes } from './revisao.js';
 
 const CHAVE_HISTORICO = 'appEstudos_Historico';
 const CHAVE_QUESTOES_IMPORTADAS = 'appEstudos_QuestoesImportadas';
@@ -126,6 +126,7 @@ export async function carregarHistorico({ semNuvem = false } = {}) {
 
     // 1a. Históricos de antes da revisão espaçada ganham agenda (erros entram na revisão de hoje)
     Object.values(historicoLocal).forEach(normalizarRegistroAntigo);
+    aplicarExclusoes(historicoLocal); // questões tiradas da revisão continuam fora
 
     // 1b. Dias de estudo a partir da última resposta de cada questão (cobre históricos antigos)
     adicionarDias(Object.values(historicoLocal).map(h => (h && h.ultimaData) ? diaLocal(h.ultimaData) : null));
@@ -176,6 +177,7 @@ export async function carregarHistorico({ semNuvem = false } = {}) {
                 }
             });
 
+            aplicarExclusoes(historicoLocal); // a nuvem não sabe das exclusões: reaplica
             localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(historicoLocal));
         }
     } catch (err) {
@@ -213,6 +215,8 @@ export async function carregarHistorico({ semNuvem = false } = {}) {
         });
         if (paraSubir.length) (async () => { for (const subir of paraSubir) await subir(); })().catch(() => {});
     }
+
+    aplicarExclusoes(historicoLocal);
 
     // 4. Reenvia favoritos/anotações que ficaram pendentes (sem internet no momento, etc.)
     if (!semNuvem) enviarFilaFavoritosPendente();

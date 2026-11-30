@@ -3443,3 +3443,26 @@ body.modo-bancada { overflow: hidden; }
 .bolso .bo-principal { background: #2563eb; color: #fff; }
 .bolso .bo-principal[disabled] { background: #1e293b; color: #64748b; cursor: default; }
 .bolso .bo-sec { border: 1px solid #334155; color: #e2e8f0; }
+
+/* ===== Tela Revisões (v240) ===== */
+.rv-aviso { margin: 0 0 0.6rem; padding: 0.55rem 0.75rem; border-radius: 10px; background: #052e16; border: 1px solid #166534; color: #bbf7d0; font-size: 0.88rem; }
+.rv-explica { margin-bottom: 0.6rem; }
+.rv-abas .ce-chip { flex: 1 1 auto; text-align: center; }
+.rv-acertos { color: #86efac; font-size: 0.8rem; }
+.rv-ultima { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.5rem; }
+.rv-selo { padding: 0.15rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 700; border: 1px solid #334155; color: #cbd5e1; background: #111a2e; }
+.rv-selo.erro.certeza { background: #450a0a; border-color: #b91c1c; color: #fecaca; }
+.rv-selo.erro.duvida { background: #422006; border-color: #b45309; color: #fde68a; }
+.rv-selo.ok.certeza { background: #052e16; border-color: #166534; color: #bbf7d0; }
+.rv-selo.ok.duvida { background: #172554; border-color: #1d4ed8; color: #bfdbfe; }
+.rv-motivo { margin: 0.2rem 0 0.5rem; }
+.rv-confirma { margin: 0.5rem 0; padding: 0.7rem; border: 1px solid #b45309; border-radius: 10px; background: #1c1306; }
+.rv-confirma p { margin: 0 0 0.6rem; font-size: 0.9rem; line-height: 1.4; color: #fde68a; }
+.rv-acoes { margin-top: 0.4rem; }
+.rv-acoes .ce-btn span { margin-left: 0.35rem; }
+.rv-tirar { color: #fca5a5; border-color: #7f1d1d; }
+.rv-just { margin-top: 0.5rem; }
+.md-pendentes { margin: 0 0 0.6rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: #172554; border: 1px solid #1d4ed8; color: #bfdbfe; font-size: 0.85rem; }
+.rv-abas { flex-wrap: nowrap; gap: 0.35rem; }
+.rv-abas .ce-chip { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.3rem; font-size: 0.8rem; white-space: nowrap; }
+.ce-estados.rv-abas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.35rem; }

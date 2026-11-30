@@ -51,7 +51,7 @@ export function linhaConceito(cartoes) {
 export function listarErros(questoes, historico) {
     return questoes
         .map((q) => ({ q, h: historico[String(q.id)] }))
-        .filter(({ h }) => h && (h.erros || 0) > 0)
+        .filter(({ h }) => h && (h.erros || 0) > 0 && !h.excluidaRevisao) // tiradas da revisão (tela Revisões) saem do caderno
         .map(({ q, h }) => ({ q, h, estado: h.ultimaResposta === 'errado' ? 'abertas' : 'superadas' }))
         .sort((a, b) => (b.h.ultimaData || 0) - (a.h.ultimaData || 0));
 }

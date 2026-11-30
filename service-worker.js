@@ -13,7 +13,7 @@
 // POR ISSO: a cada publicação que muda qualquer arquivo do site, suba o número do CACHE_NAME.
 // Sem isso, quem já tem o app continua na versão antiga.
 
-const CACHE_NAME = 'focopro-v239';
+const CACHE_NAME = 'focopro-v240';
 
 // Vídeos "Aprenda em 1 min": cache PRÓPRIO, fora do CACHE_NAME. Quem baixa é a página (botão "Baixar para ver
 // sem internet"); aqui o service worker só (1) preserva esse cache nas atualizações e (2) serve os vídeos
@@ -53,6 +53,7 @@ const RECURSOS_ESTATICOS = [
     './js/seletor-assunto.js',
     './js/filtros-tela.js',
     './js/caderno-erros.js',
+    './js/revisoes-tela.js',
     './js/bloco.js',
     './js/bloco-tela.js',
     './js/icones.js',

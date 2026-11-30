@@ -37,6 +37,16 @@ export function resumirPorDia(linhas, jaVistas, dias = 7, agora = Date.now()) {
     return lista;
 }
 
+/**
+ * Junta as respostas da nuvem com as que ainda esperam na fila do aparelho (sem repetir).
+ * Antes o Meu dia lia só a nuvem: respostas feitas e ainda não enviadas ficavam de fora do total.
+ */
+export function juntarComPendentes(linhasNuvem, pendentes) {
+    const vistas = new Set((linhasNuvem || []).map(l => `${l.questao_id}|${new Date(l.created_at).getTime()}`));
+    const extras = (pendentes || []).filter(l => !vistas.has(`${l.questao_id}|${new Date(l.created_at).getTime()}`));
+    return { linhas: [...(linhasNuvem || []), ...extras], pendentes: extras.length };
+}
+
 function pct(b) { return b.n ? Math.round(b.ac * 100 / b.n) : null; }
 function classePct(p) { return p == null ? '' : (p >= 70 ? 'alta' : (p >= 50 ? 'media' : 'baixa')); }
 

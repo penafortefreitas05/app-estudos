@@ -59,6 +59,7 @@ import {
     fecharReporte,
     exportarBackupDoBanco,
     carregarRespostasRecentes,
+    respostasPendentesNaFila,
     pedirExplicacaoIA,
     lerFilaDoDiaNuvem,
     gravarFilaDoDiaNuvem,
@@ -93,7 +94,7 @@ import {
 } from './storage.js';
 
 // ---------- 1.45 Revisão espaçada ----------
-import { resumirPorDia, renderizarMeuDia } from './meu-dia.js';
+import { resumirPorDia, renderizarMeuDia, juntarComPendentes } from './meu-dia.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
 import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA } from './revisao.js';
@@ -2321,7 +2322,11 @@ if (btnMeuDia && modalMeuDia) {
             desenharBlocoNoMeuDia();
             return;
         }
-        renderizarMeuDia(conteudoMeuDia, resumirPorDia(dados.linhas, dados.jaVistas, 7), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length });
+        // Respostas ainda na fila do aparelho entram na conta (30/11): o relatório mostra tudo o que foi feito
+        const inicioJanela = new Date(); inicioJanela.setHours(0, 0, 0, 0); inicioJanela.setDate(inicioJanela.getDate() - 6);
+        const juntas = juntarComPendentes(dados.linhas, respostasPendentesNaFila().filter(l => new Date(l.created_at) >= inicioJanela));
+        renderizarMeuDia(conteudoMeuDia, resumirPorDia(juntas.linhas, dados.jaVistas, 7), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length });
+        if (juntas.pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${juntas.pendentes} ${juntas.pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
         desenharBlocoNoMeuDia();
     });
     document.getElementById('btn-fechar-meu-dia')?.addEventListener('click', () => modalMeuDia.classList.remove('visible'));
@@ -3386,7 +3391,7 @@ async function atualizarDadosHome() {
     homeCarregando = true;
     try {
         const dados = await carregarRespostasRecentes(7);
-        if (dados && Array.isArray(dados.linhas)) homeCache = { em: Date.now(), linhas: dados.linhas, jaVistas: dados.jaVistas };
+        if (dados && Array.isArray(dados.linhas)) homeCache = { em: Date.now(), linhas: juntarComPendentes(dados.linhas, respostasPendentesNaFila()).linhas, jaVistas: dados.jaVistas };
     } catch (e) { /* sem conexão: o painel usa os dados do aparelho */ }
     try {
         const nuvem = usuarioAtual ? await listarSimuladosNuvem() : null;
@@ -3701,6 +3706,25 @@ if (btnAbrirBarra) btnAbrirBarra.addEventListener("click", () => aplicarBarraRec
 // ==================== FIM: 18. BARRA RECOLHÍVEL ====================
 
 
+// Tela Revisões (30/11/2026): questões para revisar, erros, certeza/dúvida, justificativa e exclusão do banco de revisão
+async function abrirRevisoesApp() {
+    { const t = document.getElementById("menu-toggle"); if (t) t.checked = false; }
+    if (!usuarioAtual) { mostrarEntradaVisitante(); return; }
+    if (!questoes.length) { showToast("As revisões abrem quando as questões carregarem. Isso precisa de internet ou do pacote offline.", "info", 5000); return; }
+    usarUsuarioRetestes(usuarioAtual.id); // justificativas dos erros são guardadas por conta
+    const { abrirRevisoes } = await import('./revisoes-tela.js');
+    abrirRevisoes({
+        questoes, historico, naFila,
+        aoRefazer: (lista) => {
+            encerrarProva();
+            entrarFoco(lista, { silencioso: true, titulo: "Revisões" });
+            const principal = document.querySelector(".main-content");
+            if (principal) principal.scrollTo({ top: 0, behavior: "smooth" });
+        },
+        aoMudar: () => { salvarHistorico(historico); atualizarPlacar(historico, questoes); }
+    });
+}
+
 // Caderno de erros. soAssunto: { materia, assunto } do bloco do dia (abre só com os erros dele).
 async function abrirCadernoApp(soAssunto = null) {
     { const t = document.getElementById("menu-toggle"); if (t) t.checked = false; }
@@ -3766,6 +3790,10 @@ async function abrirCadernoApp(soAssunto = null) {
         }
         if (item.dataset.acao === "caderno") {
             abrirCadernoApp();
+            return;
+        }
+        if (item.dataset.acao === "revisoes") {
+            abrirRevisoesApp();
             return;
         }
         if (item.dataset.acao === "questoes") {
