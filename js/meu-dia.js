@@ -41,6 +41,18 @@ export function resumirPorDia(linhas, jaVistas, dias = 7, agora = Date.now()) {
  * Junta as respostas da nuvem com as que ainda esperam na fila do aparelho (sem repetir).
  * Antes o Meu dia lia só a nuvem: respostas feitas e ainda não enviadas ficavam de fora do total.
  */
+/**
+ * v246: Meu dia sem internet. As respostas feitas sem sinal ficam na fila do aparelho (com data e hora);
+ * elas viram as linhas do dia. "Já vista" = a questão tinha tentativas além das que estão na fila.
+ * Dias anteriores já enviados à nuvem não aparecem aqui (só voltam com sinal) — a tela avisa.
+ */
+export function dadosLocaisMeuDia(pendentes, historico) {
+    const naFila = {};
+    (pendentes || []).forEach(l => { const id = String(l.questao_id); naFila[id] = (naFila[id] || 0) + 1; });
+    const jaVistas = new Set(Object.keys(historico || {}).filter(id => (Number(historico[id] && historico[id].tentativas) || 0) > (naFila[id] || 0)));
+    return { linhas: [...(pendentes || [])], jaVistas };
+}
+
 export function juntarComPendentes(linhasNuvem, pendentes) {
     const vistas = new Set((linhasNuvem || []).map(l => `${l.questao_id}|${new Date(l.created_at).getTime()}`));
     const extras = (pendentes || []).filter(l => !vistas.has(`${l.questao_id}|${new Date(l.created_at).getTime()}`));

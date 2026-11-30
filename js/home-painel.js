@@ -180,16 +180,26 @@ function htmlSimulados(sim) {
         <button type="button" class="btn-link home-simulados">Ver todos os simulados</button>`;
 }
 
-// dados: { ontem, semana, foco, totalFeitas, exploracaoAberta, meuDia (html ou null), simulados }
-export function htmlHomePainel({ ontem, semana, foco, totalFeitas, exploracaoAberta, meuDia = null, simulados = null }) {
-    const blocoDia = meuDia
-        ? `<article class="home-card home-meu-dia-card"><h3 class="home-titulo">Meu dia</h3>${meuDia}</article>`
-        : `<article class="home-card"><h3 class="home-titulo">Semana</h3>${htmlSemana(semana)}</article>`;
-    return `${blocoDia}
+// v246 (Sala Design, 30/11): a tela Questões serve para explorar e resolver. O painel do dia (semana, ontem,
+// onde melhorar, simulados) mora só no Meu dia; aqui fica um atalho de uma linha com os números de hoje.
+// hoje: { revisao: {n, ac}, nova: {n, ac} } ou null
+export function htmlHomePainel({ hoje = null, exploracaoAberta }) {
+    const n = hoje ? hoje.revisao.n + hoje.nova.n : 0;
+    const ac = hoje ? hoje.revisao.ac + hoje.nova.ac : 0;
+    const linha = n
+        ? `<strong>Hoje:</strong> ${plural(hoje.revisao.n, 'revisada', 'revisadas')} · ${plural(hoje.nova.n, 'nova', 'novas')} · ${Math.round(ac * 100 / n)}% certas`
+        : '<strong>Hoje:</strong> nenhuma questão ainda';
+    return `<button type="button" class="home-atalho-dia home-meu-dia"><span class="home-atalho-txt">${linha}</span><span class="home-atalho-ver">Meu dia ›</span></button>
+        <button type="button" class="btn-secondary home-explorar" aria-expanded="${exploracaoAberta}">${exploracaoAberta ? 'Esconder as questões' : 'Explorar questões'}</button>`;
+}
+
+// Partes do Meu dia que antes ficavam na tela Questões (v246)
+export function htmlExtrasMeuDia({ ontem, foco, totalFeitas, simulados }) {
+    return `<div class="md-extras">
         <div class="home-grade">
             <article class="home-card"><h3 class="home-titulo">Ontem</h3>${htmlOntem(ontem, totalFeitas)}</article>
             <article class="home-card"><h3 class="home-titulo">Onde melhorar</h3>${htmlFoco(foco, totalFeitas)}</article>
         </div>
         <article class="home-card"><h3 class="home-titulo">Seus simulados</h3>${htmlSimulados(simulados)}</article>
-        <button type="button" class="btn-secondary home-explorar" aria-expanded="${exploracaoAberta}">${exploracaoAberta ? 'Esconder as questões' : 'Explorar questões'}</button>`;
+    </div>`;
 }

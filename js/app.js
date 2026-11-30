@@ -94,8 +94,8 @@ import {
 } from './storage.js';
 
 // ---------- 1.45 Revisão espaçada ----------
-import { resumirPorDia, renderizarMeuDia, juntarComPendentes } from './meu-dia.js';
-import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados } from './home-painel.js';
+import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
+import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
 import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA } from './revisao.js';
 
@@ -587,7 +587,7 @@ function atualizarTituloDaBarra(filtradas) {
         return h && Number(h.tentativas) > 0;
     }).length;
     const n = filtradas.length;
-    contagem.textContent = `${n} ${n === 1 ? "questão" : "questões"} · ${respondidas} ${respondidas === 1 ? "respondida" : "respondidas"}`;
+    contagem.textContent = `${n} ${n === 1 ? "questão" : "questões"} no banco · ${respondidas} já ${respondidas === 1 ? "respondida" : "respondidas"}`; // v246: deixa claro que são questões diferentes
 }
 
 function criarChip(classe, html, ativo, dados) {
@@ -2294,9 +2294,14 @@ if (btnMeuDia && modalMeuDia) {
         conteudoMeuDia.prepend(el);
     }
     conteudoMeuDia.addEventListener('click', (e) => {
+        // v246: atalhos que vieram da tela Questões
+        const verErros = e.target.closest('.home-caderno');
+        if (verErros) { modalMeuDia.classList.remove('visible'); abrirCadernoApp({ materia: verErros.dataset.materia, assunto: verErros.dataset.assunto }); return; }
+        if (e.target.closest('.home-simulados')) { modalMeuDia.classList.remove('visible'); document.getElementById('btn-painel-simulado')?.click(); return; }
         const a = e.target.closest('[data-md]');
         if (!a) return;
         modalMeuDia.classList.remove('visible');
+        if (a.dataset.md === 'continuar') { continuarHoje(); return; }
         if (a.dataset.md === 'mais') {
             const n = ampliarFilaDoDia(questoes, historico);
             if (n) { atualizarPlacar(historico, questoes); document.getElementById('btn-modo-revisao')?.click(); }
@@ -2308,23 +2313,31 @@ if (btnMeuDia && modalMeuDia) {
     btnMeuDia.addEventListener('click', async () => {
         conteudoMeuDia.innerHTML = '<p class="modal-mensagem">Carregando…</p>';
         modalMeuDia.classList.add('visible');
-        // Sem internet o pedido à nuvem pode demorar muito: avisa na hora (e desiste depois de 8 s)
+        // Sem internet o pedido à nuvem pode demorar muito: desiste depois de 8 s
         const semRede = navigator.onLine === false;
-        const dados = semRede ? null : await Promise.race([
+        const nuvem = semRede ? null : await Promise.race([
             carregarRespostasRecentes(7),
             new Promise(resolve => setTimeout(() => resolve(null), 8000))
         ]);
-        if (!dados) {
-            conteudoMeuDia.innerHTML = semRede
-                ? '<p class="modal-mensagem">Sem internet. O "Meu dia" usa o histórico guardado na nuvem e abre quando o sinal voltar. Suas respostas de agora ficam guardadas no aparelho e sobem sozinhas.</p>'
-                : '<p class="modal-mensagem">Entre na sua conta (e confira a internet) para ver o seu dia. Os números vêm do histórico guardado na nuvem.</p>';
-                return;
-        }
-        // Respostas ainda na fila do aparelho entram na conta (30/11): o relatório mostra tudo o que foi feito
-        const inicioJanela = new Date(); inicioJanela.setHours(0, 0, 0, 0); inicioJanela.setDate(inicioJanela.getDate() - 6);
-        const juntas = juntarComPendentes(dados.linhas, respostasPendentesNaFila().filter(l => new Date(l.created_at) >= inicioJanela));
-        renderizarMeuDia(conteudoMeuDia, resumirPorDia(juntas.linhas, dados.jaVistas, 7), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length });
-        if (juntas.pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${juntas.pendentes} ${juntas.pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
+        const agora = Date.now();
+        // v246: sem nuvem, o Meu dia abre com o que está no aparelho (antes ficava só o aviso "sem internet")
+        const pendentesTodas = respostasPendentesNaFila();
+        let linhas, jaVistas, pendentes = 0;
+        if (nuvem) {
+            const inicioJanela = new Date(); inicioJanela.setHours(0, 0, 0, 0); inicioJanela.setDate(inicioJanela.getDate() - 6);
+            const juntas = juntarComPendentes(nuvem.linhas, pendentesTodas.filter(l => new Date(l.created_at) >= inicioJanela));
+            linhas = juntas.linhas; jaVistas = nuvem.jaVistas; pendentes = juntas.pendentes;
+        } else ({ linhas, jaVistas } = dadosLocaisMeuDia(pendentesTodas, historico));
+        renderizarMeuDia(conteudoMeuDia, resumirPorDia(linhas, jaVistas, 7, agora), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length });
+        conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="btn-primary md-continuar" data-md="continuar">▶ Continuar o treino de hoje</button>`);
+        if (!nuvem) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">${semRede ? 'Sem internet' : 'Sem conexão com a nuvem'}: os números vêm deste aparelho (respostas ainda não enviadas). Os dias que já subiram para a nuvem voltam a aparecer quando o sinal voltar.</p>`);
+        else if (pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${pendentes} ${pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
+        conteudoMeuDia.insertAdjacentHTML('beforeend', htmlExtrasMeuDia({
+            ontem: nuvem ? ontemDasLinhas(linhas, agora) : ontemLocal(historico, agora),
+            foco: focoPrioritario(questoes, historico),
+            totalFeitas: totalRespondidas(historico),
+            simulados: dadosDeSimulados(homeSimulados || lerSimuladosLocais())
+        }));
     });
     document.getElementById('btn-fechar-meu-dia')?.addEventListener('click', () => modalMeuDia.classList.remove('visible'));
     modalMeuDia.addEventListener('click', (e) => { if (e.target === modalMeuDia) modalMeuDia.classList.remove('visible'); });
@@ -3407,15 +3420,9 @@ function aplicarHomeNova(semBuscar = false) {
     if (!ligada) { if (painel) painel.remove(); return; }
     const agora = Date.now();
     const usaNuvem = homeCache && agora - homeCache.em < 10 * 60000;
-    const dados = {
-        ontem: usaNuvem ? ontemDasLinhas(homeCache.linhas, agora) : ontemLocal(historico, agora),
-        semana: usaNuvem ? semanaDasLinhas(homeCache.linhas, agora) : semanaLocal(historico, agora),
-        foco: focoPrioritario(questoes, historico),
-        totalFeitas: totalRespondidas(historico),
-        exploracaoAberta,
-        meuDia: usaNuvem ? htmlMeuDia(homeCache.linhas, homeCache.jaVistas, questoes.filter(q => venceHoje(historico[String(q.id)])).length, agora) : null,
-        simulados: dadosDeSimulados(homeSimulados || lerSimuladosLocais())
-    };
+    const base = usaNuvem ? { linhas: homeCache.linhas, jaVistas: homeCache.jaVistas } : dadosLocaisMeuDia(respostasPendentesNaFila(), historico);
+    const dias = resumirPorDia(base.linhas, base.jaVistas, 1, agora);
+    const dados = { hoje: dias[dias.length - 1], exploracaoAberta };
     if (!painel) {
         painel = document.createElement("section");
         painel.className = "home-painel";
