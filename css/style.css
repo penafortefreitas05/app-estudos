@@ -3400,7 +3400,8 @@ body.modo-bancada { overflow: hidden; }
 .bolso .bo-etapas li.ok { color: #86efac; }
 .bolso .bo-chamado { margin: 0; padding: 0.6rem 0.7rem; background: #111a2e; border-left: 3px solid #f59e0b; border-radius: 8px; font-size: 0.88rem; line-height: 1.45; }
 .bolso .bo-mapa { width: 100%; height: auto; max-height: 38vh; background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; touch-action: manipulation; }
-.bolso .bo-cabo { stroke: #64748b; stroke-width: 3; }
+.bolso .bo-cabo { stroke: #22c55e; stroke-width: 3; }
+.bolso .bo-cabo.parado { stroke: #ef4444; stroke-dasharray: 8 6; }
 .bolso .bo-cabo.parado { stroke: #ef4444; stroke-dasharray: 8 6; }
 .bolso .bo-no { cursor: pointer; }
 .bolso .bo-no circle { fill: #1e293b; stroke: #334155; stroke-width: 2; }

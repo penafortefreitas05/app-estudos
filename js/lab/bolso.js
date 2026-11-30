@@ -159,9 +159,10 @@ export function abrirBolso() {
         const minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 50, minY = Math.min(...ys) - 40, maxY = Math.max(...ys) + 50;
         const cabos = rede.cabos.map(c => {
             const A = M.aparelho(rede, c.a.id), B = M.aparelho(rede, c.b.id); if (!A || !B) return '';
-            // Todos os cabos com a mesma cor de propósito: se o enlace caiu, o aluno descobre pelo comando
-            // (show interfaces status / show ip interface brief), e não olhando a cor do cabo no mapa.
-            return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="bo-cabo"/>`;
+            // Verde = enlace ligado; vermelho tracejado = enlace parado. Pedido do Nathan (30/11): a cor ajuda a
+            // começar a investigar; o comando (show interfaces status) confirma e explica o porquê.
+            const ok = M.estadoPorta(rede, A, M.porta(A, c.a.porta)) === 'up';
+            return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="bo-cabo${ok ? '' : ' parado'}"/>`;
         }).join('');
         const nos = as.map(a => `<g class="bo-no${a.nome === sel ? ' sel' : ''}${m.comandos.some(([n]) => n === a.nome) ? ' tem' : ''}" data-no="${esc(a.nome)}" transform="translate(${a.x},${a.y})" tabindex="0" role="button" aria-label="${esc(a.nome)}">
             <circle r="26"/><text class="bo-ic" y="8">${ICONE[a.tipo] || '•'}</text><text class="bo-nome" y="44">${esc(a.nome)}</text></g>`).join('');
