@@ -3501,3 +3501,20 @@ body.modo-bancada { overflow: hidden; }
 .rv-qtd { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0; font-size: 0.9rem; color: #e2e8f0; }
 .rv-qtd i { color: #64748b; font-style: normal; }
 .rv-qtd input { width: 4.5rem; min-height: 2.4rem; box-sizing: border-box; padding: 0.3rem 0.5rem; border: 1px solid #334155; border-radius: 8px; background: #0b1220; color: #f8fafc; font-size: 1rem; text-align: center; }
+
+/* v245: Simulado em abas (Rápido · Prova completa · Do meu jeito), pedido da Sala Design 30/11 */
+.sm-abas { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.3rem; padding: 0.25rem; margin: 0.2rem 0 1rem; border: 1px solid #1e293b; border-radius: 12px; background: #0f172a; }
+.sm-aba { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; min-height: 2.6rem; padding: 0.4rem 0.3rem; border-radius: 9px; font-size: 0.88rem; font-weight: 700; color: #94a3b8; display: flex; align-items: center; justify-content: center; }
+.sm-aba.ativa { background: #1d4ed8; color: #fff; }
+.sm-aba:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.sm-intro { margin: 0 0 0.6rem; font-size: 0.88rem; color: #94a3b8; line-height: 1.45; }
+.sm-resumo { margin: 1.1rem 0 0.4rem; padding: 0.7rem 0.85rem; border: 1px solid #1e3a8a; border-radius: 12px; background: #0b1a3a; font-size: 0.9rem; line-height: 1.5; color: #cbd5e1; }
+.sm-resumo b { color: #fff; }
+.sm-mat-lista { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; margin-top: 0.5rem; }
+.sm-mat { all: unset; box-sizing: border-box; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 0.4rem; min-height: 2.6rem; padding: 0.4rem 0.65rem; border: 1px solid #1e293b; border-radius: 10px; background: #0f172a; color: #cbd5e1; font-size: 0.82rem; font-weight: 600; }
+.sm-mat.ativo { border-color: #3b82f6; background: #172554; color: #fff; }
+.sm-mat:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.sm-prova-lista { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0.25rem 1rem; font-size: 0.85rem; color: #cbd5e1; }
+.sm-prova-lista li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid #111a2e; }
+@media (min-width: 900px) { .sm-mat-lista { grid-template-columns: repeat(3, 1fr); } }
+.sm-sec .mt-legenda + .sm-comecar { margin-top: 0.9rem; }
