@@ -3422,6 +3422,12 @@ body.modo-bancada { overflow: hidden; }
 .bolso .bo-term .ok { color: #86efac; }
 .bolso .bo-term .ruim { color: #fca5a5; }
 .bolso .bo-term .aviso { color: #fcd34d; }
+.bolso .bo-tab-rolar { overflow-x: auto; border: 1px solid #1e293b; border-radius: 10px; background: #020617; }
+.bolso .bo-tab { border-collapse: collapse; width: 100%; font-size: 0.78rem; color: #cbd5e1; }
+.bolso .bo-tab th { text-align: left; padding: 0.4rem 0.6rem; background: #0f172a; color: #93c5fd; border-bottom: 1px solid #1e293b; white-space: nowrap; }
+.bolso .bo-tab td { padding: 0.35rem 0.6rem; border-bottom: 1px solid #111a2e; white-space: nowrap; }
+.bolso .bo-tab td i { color: #fcd34d; font-style: normal; font-weight: 700; }
+.bolso .bo-cmd code { white-space: pre-wrap; }
 .bolso .bo-pistas summary { cursor: pointer; font-size: 0.82rem; color: #94a3b8; }
 .bolso .bo-pistas p { margin: 0.2rem 0; font-size: 0.78rem; }
 .bolso .bo-pergunta { margin: 0; font-weight: 600; line-height: 1.4; }

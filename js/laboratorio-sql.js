@@ -355,3 +355,13 @@ export async function tabelasLab(historico) {
     for (const t of lista) { const r = await executar(`SELECT * FROM "${t}";`); out.push({ titulo: t, columns: r[0] ? r[0].columns : [], values: r[0] ? r[0].values : [] }); }
     return out;
 }
+// ---------- Para as Missões de bolso de BD (js/lab/bolso-bd.js, 30/11/2026) ----------
+// Banco próprio da missão (ex.: "Mercadinho"): recria o banco do zero, roda a consulta e devolve só os resultados.
+// Não mexe em BASE_EMPRESA nem em rodarLab.
+export async function rodarBase(baseSql, sql) {
+    const tempo = motorPronto ? TEMPO_EXECUCAO_MS : TEMPO_PRIMEIRA_CARGA_MS;
+    await pedir({ action: 'open' }, tempo);
+    motorPronto = true;
+    await pedir({ action: 'exec', sql: baseSql }, TEMPO_EXECUCAO_MS);
+    return sql.trim() ? await executar(sql) : [];
+}
