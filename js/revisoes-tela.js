@@ -8,12 +8,12 @@
 
 import { esc } from './ui.js';
 import { icone } from './icones.js';
-import { venceHoje, formatarDiaCurto, excluirDaRevisao, devolverARevisao, TETO_DIARIO, planejarDistribuicao, aplicarDistribuicao, totalAdiadas, desfazerDistribuicao, somarDias } from './revisao.js';
+import { venceHoje, formatarDiaCurto, excluirDaRevisao, devolverARevisao, TETO_DIARIO, compararPrioridade, planejarDistribuicao, aplicarDistribuicao, totalAdiadas, desfazerDistribuicao, somarDias } from './revisao.js';
 import { diaLocal } from './storage.js';
 import { TIPOS_ERRO, lerDiagnosticos, gravarDiagnostico } from './bloco.js';
 
 const PAGINA = 10;
-export const ABAS = [['hoje', 'Para hoje'], ['agendadas', 'Em espera'], ['fora', 'Fora da revisão']];
+export const ABAS = [['hoje', 'Para revisar'], ['agendadas', 'Em espera'], ['fora', 'Fora da revisão']];
 
 /** Em qual aba a questão aparece (ou null se não está no banco de revisão). */
 export function abaDe(h, hoje = diaLocal()) {
@@ -29,13 +29,7 @@ export function listarRevisoes(questoes, historico, hoje = diaLocal()) {
         .map((q) => ({ q, h: historico && historico[String(q.id)] }))
         .map((i) => ({ ...i, aba: abaDe(i.h, hoje) }))
         .filter((i) => i.aba)
-        .sort((a, b) => {
-            const ca = a.h.erroComCerteza ? 0 : 1, cb = b.h.erroComCerteza ? 0 : 1;
-            if (ca !== cb) return ca - cb;
-            const ra = a.h.revisaoEm || '9999', rb = b.h.revisaoEm || '9999';
-            if (ra !== rb) return ra < rb ? -1 : 1;
-            return String(a.q.id).localeCompare(String(b.q.id));
-        });
+        .sort((a, b) => compararPrioridade(a.h, b.h, a.q.id, b.q.id));
 }
 
 /** Como foi a última resposta, em palavras: "Errou com certeza", "Acertou na dúvida"... */
@@ -80,6 +74,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
     const focoAntes = document.activeElement;
     let aba = 'hoje', materia = '', tipo = '', busca = '', mostrando = PAGINA;
     const marcadas = new Set(); // questões escolhidas para refazer
+    const composicao = {};      // quantas de cada categoria no lote por composição
     let listaAtual = [];        // itens que passam pelos filtros agora
     let distribuindo = null;    // plano em prévia, esperando confirmação
     let editando = null;      // id da questão com o painel de justificativa aberto
@@ -112,6 +107,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
             <details class="rv-resumo" hidden><summary>Resumo por matéria</summary><div class="rv-resumo-corpo"></div></details>
             <div class="ce-materias"></div>
             <div class="ce-materias rv-tipos"></div>
+            <details class="rv-lote" hidden><summary>Montar lote por composição</summary><div class="rv-lote-corpo"></div></details>
             <input type="search" class="ce-busca" placeholder="Buscar por assunto ou texto" aria-label="Buscar nas revisões" autocomplete="off">
             <p class="rv-aviso" role="status" aria-live="polite" hidden></p>
             <p class="ce-uso rv-explica"></p>
@@ -141,12 +137,13 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
     const elExplica = el.querySelector('.rv-explica');
     const elTipos = el.querySelector('.rv-tipos');
     const elResumo = el.querySelector('.rv-resumo');
+    const elLote = el.querySelector('.rv-lote');
     const elDistribuir = el.querySelector('.rv-distribuir');
     const elBarra = el.querySelector('.rv-barra');
 
     const EXPLICA = {
-        hoje: 'Estas voltam na fila de hoje. Tocar em “Refazer” abre só elas, uma por vez.',
-        agendadas: 'Estas esperam a data marcada para voltar. Não são atraso: a fila de hoje já está com a meta do dia.',
+        hoje: 'Estas já chegaram na data. Você escolhe o lote do dia: use os filtros, o lote por composição ou as caixinhas.',
+        agendadas: 'Estas esperam a data marcada para voltar. Não são atraso.',
         fora: 'Você tirou estas da revisão. Elas continuam no banco de questões, só não entram mais na fila. Dá para devolver.'
     };
 
@@ -205,7 +202,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         const todos = listarRevisoes(questoes, historico, hoje);
         const por = { hoje: 0, agendadas: 0, fora: 0 };
         todos.forEach((i) => { por[i.aba]++; });
-        sub.textContent = todos.length ? `${por.hoje} para hoje · ${por.agendadas} em espera${por.fora ? ` · ${por.fora} fora` : ''}` : '';
+        sub.textContent = todos.length ? `${por.hoje} para revisar · ${por.agendadas} em espera${por.fora ? ` · ${por.fora} fora` : ''}` : '';
         elAbas.innerHTML = ABAS.map(([id, nome]) =>
             `<button type="button" class="ce-chip ${aba === id ? 'ativo' : ''}" data-rv="aba" data-v="${id}" aria-pressed="${aba === id}">${nome} <span>${por[id]}</span></button>`).join('');
         elExplica.textContent = EXPLICA[aba];
@@ -246,13 +243,23 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         if (distribuindo) {
             const linhas = distribuindo.lotes.map((l) => `<li><span>${l.dia === hoje ? 'Hoje' : l.dia === somarDias(hoje, 1) ? 'Amanhã' : esc(formatarDiaCurto(l.dia))}</span><b>${l.ids.length}</b></li>`).join('');
             elDistribuir.hidden = false;
-            elDistribuir.innerHTML = `<p><b>Distribuir ${distribuindo.total} vencidas?</b> No máximo ${TETO_DIARIO} por dia, erro com certeza primeiro.</p><ul class="rv-lotes">${linhas}</ul>
+            elDistribuir.innerHTML = `<p><b>Distribuir ${distribuindo.total} questões?</b> No máximo ${TETO_DIARIO} por dia: errou com certeza primeiro, acertou com certeza por último.</p><ul class="rv-lotes">${linhas}</ul>
                 <div class="ce-acoes"><button type="button" class="ce-btn principal" data-rv="confirmar-distribuir">Distribuir</button><button type="button" class="ce-btn" data-rv="cancelar-distribuir">Cancelar</button></div>`;
         } else if (aba === 'hoje' && (naoCabem || adiadas)) {
             elDistribuir.hidden = false;
-            elDistribuir.innerHTML = `${naoCabem ? `<p>${por.hoje} vencidas e a meta é ${TETO_DIARIO} por dia.</p><button type="button" class="ce-btn" data-rv="distribuir">Distribuir em lotes de ${TETO_DIARIO}</button>` : ''}
+            elDistribuir.innerHTML = `${naoCabem ? `<p>${por.hoje} para revisar e a meta é ${TETO_DIARIO} por dia.</p><button type="button" class="ce-btn" data-rv="distribuir">Distribuir em lotes de ${TETO_DIARIO}</button>` : ''}
                 ${adiadas ? `<p class="rv-desfazer">${adiadas} ${adiadas === 1 ? 'questão está' : 'questões estão'} com a data adiada. <button type="button" class="bd-link" data-rv="desfazer-distribuir">Desfazer</button></p>` : ''}`;
         } else { elDistribuir.hidden = true; elDistribuir.innerHTML = ''; }
+
+        // Lote por composição: quantas de cada categoria (na matéria escolhida)
+        if (aba === 'hoje' && daMateria.length) {
+            const aberto = elLote.open;
+            elLote.hidden = false;
+            elLote.querySelector('.rv-lote-corpo').innerHTML = `<p class="rv-linha">${materia ? esc(materia) : 'Todas as matérias'}. Escolha quantas de cada tipo; o app marca as de maior prioridade.</p>
+                ${TIPOS_FILTRO.map(([t, nome]) => `<label class="rv-qtd"><span>${nome} <i>(${porTipo[t] || 0})</i></span><input type="number" inputmode="numeric" min="0" max="${porTipo[t] || 0}" value="${composicao[t] || 0}" data-rv-q="${t}"></label>`).join('')}
+                <div class="ce-acoes"><button type="button" class="ce-btn principal" data-rv="montar-lote">Marcar este lote</button></div>`;
+            elLote.open = aberto;
+        } else elLote.hidden = true;
 
         const b = busca.trim().toLowerCase();
         const lista = daMateria.filter((i) =>
@@ -291,6 +298,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
     });
 
     el.addEventListener('input', (e) => {
+        if (e.target.dataset && e.target.dataset.rvQ) { composicao[e.target.dataset.rvQ] = Math.max(0, parseInt(e.target.value, 10) || 0); return; }
         if (e.target.classList.contains('ce-diag-texto')) rascunho.texto = e.target.value;
         else if (e.target.classList.contains('ce-busca')) { busca = e.target.value; mostrando = PAGINA; desenhar(); }
     });
@@ -306,6 +314,15 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
 
         if (acao === 'resumo') { materia = alvo.dataset.m; tipo = alvo.dataset.t; mostrando = PAGINA; desenhar(); el.querySelector('.ce-lista').scrollIntoView({ block: 'start' }); return; }
         if (acao === 'bloco') { fechar(); aoBloco(); return; }
+        if (acao === 'montar-lote') {
+            marcadas.clear();
+            const base = listarRevisoes(questoes, historico).filter((i) => i.aba === 'hoje' && (!materia || (i.q.materia || 'Geral') === materia));
+            TIPOS_FILTRO.forEach(([t]) => {
+                base.filter((i) => tipoDe(i.h) === t).slice(0, Number(composicao[t]) || 0).forEach((i) => marcadas.add(String(i.q.id)));
+            });
+            aviso = marcadas.size ? `${marcadas.size} marcadas. Toque em “Refazer” na barra de baixo.` : 'Nenhuma marcada: ponha as quantidades.';
+            return desenhar();
+        }
         if (acao === 'tipo-filtro') { tipo = alvo.dataset.v; mostrando = PAGINA; return desenhar(); }
         if (acao === 'refazer-todas') {
             // Com a lista grande, refaz só as primeiras do dia (meta diária); o resto fica para outro dia
