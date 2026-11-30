@@ -113,6 +113,8 @@ export function abrirCaderno({ questoes, historico, aoRefazer, pedirIA, pedirGab
     let itens = bloco ? itensTodos.filter(doBloco) : itensTodos;
     const focoAntes = document.activeElement;
     let estado = 'abertas', materia = '', busca = '', mostrando = PAGINA;
+    // v247 (Sala Design): ordem dos erros em aberto. 'recentes' (padrão de antes) ou 'assunto' (agrupado, com título)
+    let ordem = (() => { try { return localStorage.getItem('appEstudos_CadernoOrdem') === 'assunto' ? 'assunto' : 'recentes'; } catch (e) { return 'recentes'; } })();
     const emUso = new Set();
     const abriuEm = Date.now();
     const rascunho = new Map(); // id da questão -> { tipo, texto } enquanto o aluno ainda não confirmou
@@ -203,7 +205,7 @@ export function abrirCaderno({ questoes, historico, aoRefazer, pedirIA, pedirGab
         return `
             <article class="ce-item${aguardaDiag ? ' ce-diagnosticar' : ''}" data-id="${esc(String(q.id))}">
                 <p class="ce-meta">${esc(q.materia || 'Geral')} · ${esc(q.assunto || 'Geral')}</p>
-                <p class="ce-pergunta">${esc(q.pergunta || '')}</p>
+                <p class="ce-pergunta${bloco ? ' aberta' : ''}" data-ce="ler" tabindex="0" title="Toque para ler a questão inteira">${esc(q.pergunta || '')}</p>
                 ${bloco ? alternativasHtml(q) : ''}
                 <p class="ce-info${naFila(q.id) ? ' urgente' : ''}"><span class="ce-info-n">${h.erros} ${h.erros === 1 ? 'erro' : 'erros'}</span><span class="ce-info-volta">${esc(volta)}</span></p>
                 ${diag ? `<p class="ce-diag-feito">Tipo de erro: <b>${esc(nomeTipo(diag.tipo))}</b>${diag.texto ? ' · ' + esc(diag.texto) : ''} <button type="button" class="bd-link" data-ce="corrigir-tipo">Corrigir</button></p>` : ''}
@@ -216,6 +218,21 @@ export function abrirCaderno({ questoes, historico, aoRefazer, pedirIA, pedirGab
                 </div>
                 <div class="ce-ia" ${guardada && !aguardaDiag ? '' : 'hidden'}>${esc(guardada)}</div>
             </article>`;
+    }
+
+    // Erros em aberto: na ordem "por assunto", um título por assunto com a contagem (a questão continua inteira e individual)
+    function listaAbertas(lista) {
+        if (ordem !== 'assunto' || bloco) return lista.slice(0, mostrando).map(cartao).join('');
+        const chave = (i) => `${i.q.materia || 'Geral'} · ${i.q.assunto || 'Geral'}`;
+        const cont = {}; lista.forEach((i) => { cont[chave(i)] = (cont[chave(i)] || 0) + 1; });
+        const ord = [...lista].sort((a, b) => (cont[chave(b)] - cont[chave(a)]) || chave(a).localeCompare(chave(b), 'pt-BR') || (b.h.ultimaData || 0) - (a.h.ultimaData || 0));
+        let html = '', atual = null;
+        ord.slice(0, mostrando).forEach((i) => {
+            const k = chave(i);
+            if (k !== atual) { atual = k; html += `<h3 class="ce-grupo">${esc(i.q.assunto || 'Geral')} <span>${esc(i.q.materia || 'Geral')} · ${cont[k]} ${cont[k] === 1 ? 'erro' : 'erros'}</span></h3>`; }
+            html += cartao(i);
+        });
+        return html;
     }
 
     function blocoNota(materiaNome, assuntoNome) {
@@ -269,12 +286,13 @@ export function abrirCaderno({ questoes, historico, aoRefazer, pedirIA, pedirGab
             elLista.innerHTML = (estado === 'abertas' ? `<button type="button" class="ce-btn ce-todas principal" data-ce="refazer-todas">▶ Refazer ${bloco ? 'os erros do bloco' : (materia ? 'esta matéria' : 'todas')} no Foco (${lista.length})</button><p class="ce-legenda">${icone("refazer")} refazer · ${icone("olho")} resposta · ${icone("ia")} entender o erro com IA</p>` : '') +
                 (estado === 'superadas'
                     ? '<p class="ce-criterio">Superada: você acertou esta questão na última vez que respondeu. Releia de vez em quando para não esquecer.</p>' + listaComNotas([...lista].sort((a, b) => chaveNota(a.q.materia, a.q.assunto).localeCompare(chaveNota(b.q.materia, b.q.assunto), 'pt-BR') || (a.h.ultimaData || 0) - (b.h.ultimaData || 0)).slice(0, mostrando))
-                    : lista.slice(0, mostrando).map(cartao).join('')) +
+                    : (bloco ? '' : `<div class="ce-ordem" role="group" aria-label="Ordem"><button type="button" class="ce-chip ${ordem === 'recentes' ? 'ativo' : ''}" data-ce="ordem" data-v="recentes">Mais recentes</button><button type="button" class="ce-chip ${ordem === 'assunto' ? 'ativo' : ''}" data-ce="ordem" data-v="assunto">Por assunto</button></div>`) + listaAbertas(lista)) +
                 (lista.length > mostrando ? `<button type="button" class="ce-mais" data-ce="mais">Mostrar mais (${lista.length - mostrando})</button>` : '');
         }
         textoUso();
     }
 
+    el.addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.ce-pergunta[data-ce=ler]')) { e.preventDefault(); e.target.classList.toggle('aberta'); } });
     el.addEventListener('input', (e) => {
         if (e.target.classList.contains('ce-diag-texto')) {
             const id = e.target.closest('.ce-item').dataset.id;
@@ -293,6 +311,8 @@ export function abrirCaderno({ questoes, historico, aoRefazer, pedirIA, pedirGab
         if (acao === 'estado') { estado = alvo.dataset.v; materia = ''; mostrando = PAGINA; return desenhar(); }
         if (acao === 'materia') { materia = alvo.dataset.v; mostrando = PAGINA; return desenhar(); }
         if (acao === 'mais') { mostrando += PAGINA; return desenhar(); }
+        if (acao === 'ordem') { ordem = alvo.dataset.v; try { localStorage.setItem('appEstudos_CadernoOrdem', ordem); } catch (err) { /* segue */ } mostrando = PAGINA; return desenhar(); }
+        if (acao === 'ler') { alvo.classList.toggle('aberta'); return; }
         if (acao === 'proxima') { fechar(); if (aoProximaEtapa) aoProximaEtapa(); return; }
         if (acao === 'tipo') {
             const art = alvo.closest('.ce-item');
