@@ -98,8 +98,10 @@ export function renderizarPersonagem(questoes, historico) {
         const s = situacaoDaConta(questoes, historico);
         const atr = calcularAtributos(questoes, historico);
         const falta = s.proximo ? `faltam <b>${s.falta}</b> para ${esc(s.proximo.nome)}` : 'nível máximo';
+        // v249 (Sala Design): dá para recolher a figura e os atributos (notebook de tela baixa); o app lembra
+        let recolhido = false; try { recolhido = localStorage.getItem('appEstudos_PersRecolhido') === '1'; } catch (e) { /* segue aberto */ }
         raiz.innerHTML = `
-            <div class="pers-cartao">
+            <div class="pers-cartao${recolhido ? ' recolhido' : ''}">
                 <button type="button" class="pers-nivel" data-acao="nivel" title="Seu nível sobe quando você domina questões. Toque para ver a regra.">
                     <span class="pers-selo" aria-hidden="true">★</span> Nível ${s.indice + 1} · ${esc(s.nome)}</button>
                 <div class="pers-figura" title="Imagem fixa: passe o mouse ou arraste para inclinar"><img src="img/personagem.webp" alt="Seu personagem" width="198" height="560" decoding="async"></div>
@@ -119,6 +121,7 @@ export function renderizarPersonagem(questoes, historico) {
                             <p><b>Agora:</b> ${esc(a.detalhe)}.</p>
                             <p><b>Para melhorar:</b> ${esc(a.melhorar)}</p></div>` : ''}</li>`).join('')}
                 </ul>
+                <button type="button" class="pers-recolher" data-acao="recolher" aria-expanded="${!recolhido}">${recolhido ? 'Mostrar personagem e atributos ▾' : 'Recolher ▴'}</button>
                 ${s.emQueda ? `<p class="pers-aviso">Você errou questões que estavam dominadas: o nível fica, mas só volta a avançar quando recuperar ${s.faltaParaManter} pontos.</p>` : ''}
             </div>`;
         ligarInclinacao(raiz.querySelector('.pers-figura'));
@@ -127,6 +130,7 @@ export function renderizarPersonagem(questoes, historico) {
         raiz.dataset.ligado = '1';
         raiz.addEventListener('click', ev => {
             if (ev.target.closest('[data-acao="nivel"]')) { const b = document.getElementById('btn-nivel-conta'); if (b) b.click(); return; }
+            if (ev.target.closest('[data-acao="recolher"]')) { try { const r = localStorage.getItem('appEstudos_PersRecolhido') === '1'; localStorage.setItem('appEstudos_PersRecolhido', r ? '0' : '1'); } catch (e) { /* segue */ } desenhar(); return; }
             const b = ev.target.closest('[data-atr]'); if (!b) return;
             aberto = aberto === b.dataset.atr ? null : b.dataset.atr; desenhar();
         });
