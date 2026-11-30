@@ -112,11 +112,29 @@ export function executar(rede, est, a, cmdTxt) {
     } else out.push({ t: '', texto: 'Comando não disponível aqui.' });
     return out;
 }
-const rotuloCmd = c => ({ 'show dhcp': 'ver serviço DHCP', 'show dns': 'ver registros DNS', 'show servicos': 'ver serviços e portas' }[c] || c);
+// Rótulo humano de cada comando: diz o que ele faz e entre quem (ex.: "Ping de PC3 para PC1").
+// O comando real continua aparecendo embaixo, pequeno, para o aluno aprender a escrever.
+// `donos` = quem tem cada IP no começo da missão (não revela defeito: só diz de quem é o endereço).
+function descreverCmd(donos, de, c) {
+    const [cmd, ...args] = c.trim().split(/\s+/); const k = cmd.toLowerCase(); const resto = args.join(' ').toLowerCase();
+    const limpo = (args[0] || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+    const alvo = /[a-z]/i.test(limpo) ? `o nome ${limpo}` : (donos[limpo] && donos[limpo] !== de ? donos[limpo] : limpo);
+    if (k === 'ping') return `Ping de ${de} para ${alvo}`;
+    if (k === 'tracert') return `Caminho de ${de} até ${alvo}`;
+    if (k === 'curl') return `${de} abre ${alvo} por ${/^https:/i.test(args[0] || '') ? 'HTTPS (porta 443)' : 'HTTP (porta 80)'}`;
+    if (k === 'telnet') return `${de} testa a porta ${args[1] || 23} de ${alvo}`;
+    if (k === 'nslookup') return `${de} pergunta ao DNS: ${args[0]}`;
+    if (k === 'ipconfig') return resto === '/renew' ? `${de} pede um IP novo ao DHCP` : `Ver o IP, a máscara e o gateway de ${de}`;
+    const show = { 'ip route': 'Ver a tabela de rotas', 'ip interface brief': 'Ver as interfaces e os IPs', 'interfaces status': 'Ver o estado das portas e o que está ligado em cada uma', 'vlan brief': 'Ver as VLANs e as portas de cada uma',
+        'dhcp': 'Ver o serviço DHCP', 'dns': 'Ver os registros do DNS', 'servicos': 'Ver os serviços e as portas abertas', 'ip nat statistics': 'Ver o resumo do NAT', 'ip nat translations': 'Ver as traduções do NAT',
+        'access-lists': 'Ver as regras do firewall (ACL)', 'access-list': 'Ver as regras do firewall (ACL)', 'spanning-tree': 'Ver o STP (quem é a raiz e quais portas bloqueiam)' };
+    if (k === 'show' && show[resto]) return `${show[resto]} em ${de}`;
+    return c;
+}
 
 export function abrirBolso() {
     if (document.querySelector('.bolso')) return;
-    let m = null, rede = null, est = null, fase = 'mapa', sel = null, saida = [], pistas = [], passos = 0, errosDiag = 0, errosFix = 0, tentouDiag = new Set(), tentouFix = new Set(), msgFix = null, ultimoTeste = null;
+    let m = null, rede = null, est = null, donos = {}, fase = 'mapa', sel = null, saida = [], pistas = [], passos = 0, errosDiag = 0, errosFix = 0, tentouDiag = new Set(), tentouFix = new Set(), msgFix = null, ultimoTeste = null;
 
     const el = document.createElement('div');
     el.className = 'bolso';
@@ -130,7 +148,7 @@ export function abrirBolso() {
 
     function iniciar(mb) {
         const base = MISSOES.find(x => x.id === mb.base);
-        m = mb; rede = base.inicio(); est = M.novoEstado(); fase = 'investigar'; sel = null; saida = []; pistas = []; passos = 0; errosDiag = 0; errosFix = 0; tentouDiag = new Set(); tentouFix = new Set(); msgFix = null; ultimoTeste = null;
+        m = mb; rede = base.inicio(); est = M.novoEstado(); donos = {}; rede.aparelhos.forEach(a => M.interfaces(a).forEach(p => { if (p.ip && !donos[p.ip]) donos[p.ip] = a.nome; })); fase = 'investigar'; sel = null; saida = []; pistas = []; passos = 0; errosDiag = 0; errosFix = 0; tentouDiag = new Set(); tentouFix = new Set(); msgFix = null; ultimoTeste = null;
         sel = (m.comandos[0] || [])[0] || null;
         desenhar();
     }
@@ -141,8 +159,9 @@ export function abrirBolso() {
         const minX = Math.min(...xs) - 50, maxX = Math.max(...xs) + 50, minY = Math.min(...ys) - 40, maxY = Math.max(...ys) + 50;
         const cabos = rede.cabos.map(c => {
             const A = M.aparelho(rede, c.a.id), B = M.aparelho(rede, c.b.id); if (!A || !B) return '';
-            const ok = M.estadoPorta(rede, A, M.porta(A, c.a.porta)) === 'up';
-            return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="bo-cabo${ok ? '' : ' parado'}"/>`;
+            // Todos os cabos com a mesma cor de propósito: se o enlace caiu, o aluno descobre pelo comando
+            // (show interfaces status / show ip interface brief), e não olhando a cor do cabo no mapa.
+            return `<line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" class="bo-cabo"/>`;
         }).join('');
         const nos = as.map(a => `<g class="bo-no${a.nome === sel ? ' sel' : ''}${m.comandos.some(([n]) => n === a.nome) ? ' tem' : ''}" data-no="${esc(a.nome)}" transform="translate(${a.x},${a.y})" tabindex="0" role="button" aria-label="${esc(a.nome)}">
             <circle r="26"/><text class="bo-ic" y="8">${ICONE[a.tipo] || '•'}</text><text class="bo-nome" y="44">${esc(a.nome)}</text></g>`).join('');
@@ -183,12 +202,12 @@ export function abrirBolso() {
         return `${cabecalhoMissao()}<div class="bo-corpo">
             <p class="bo-chamado">📞 ${esc(m.chamado)}</p>
             ${mapaSvg()}
-            <p class="bo-dica-mapa">Toque num aparelho. Os que têm comando estão com borda azul.</p>
-            <div class="bo-cmds">${a ? `<p class="bo-rot">${ICONE[a.tipo] || ''} ${esc(a.nome)}</p>` : ''}
-                ${cmds.length ? cmds.map(([, c]) => `<button type="button" class="bo-cmd" data-cmd="${esc(c)}"><code>${esc(rotuloCmd(c))}</code></button>`).join('') : '<p class="bo-vazio">Nada para rodar neste aparelho. Escolha outro.</p>'}
+            <p class="bo-dica-mapa">1) Toque num aparelho do mapa (borda azul = tem comando). 2) Escolha o que rodar nele. 3) Leia a saída.</p>
+            <div class="bo-cmds">${a ? `<p class="bo-rot">${ICONE[a.tipo] || ''} ${esc(a.nome)}: o que rodar aqui?</p>` : ''}
+                ${cmds.length ? cmds.map(([, c]) => `<button type="button" class="bo-cmd" data-cmd="${esc(c)}"><span class="bo-cmd-t">${esc(descreverCmd(donos, sel, c))}</span><code>${esc(c)}</code></button>`).join('') : '<p class="bo-vazio">Nenhum comando útil neste aparelho. Toque num aparelho com borda azul.</p>'}
             </div>
             ${saida.length ? terminal(saida) : ''}
-            ${pistas.length > 1 ? `<details class="bo-pistas"><summary>Pistas que você já viu (${pistas.length})</summary>${pistas.map(p => `<p><b>${esc(p.de)}</b> · <code>${esc(rotuloCmd(p.cmd))}</code></p>`).join('')}</details>` : ''}
+            ${pistas.length > 1 ? `<details class="bo-pistas"><summary>Pistas que você já viu (${pistas.length})</summary>${pistas.map(p => `<p>${esc(descreverCmd(donos, p.de, p.cmd))}<br><code>${esc(p.cmd)}</code></p>`).join('')}</details>` : ''}
         </div>
         <footer class="bo-rodape"><button type="button" class="bo-principal" data-acao="diagnosticar" ${passos ? '' : 'disabled'}>Já sei a causa →</button></footer>`;
     }
@@ -210,7 +229,7 @@ export function abrirBolso() {
     function telaConsertar() {
         const ordem = ordemFixa(m.consertos.length, m.id + 'c');
         return `${cabecalhoMissao()}<div class="bo-corpo">
-            <p class="bo-pergunta">Qual conserto você aplica? O app aplica e roda o teste: <code>${esc(m.teste[0])} › ${esc(m.teste[1])}</code></p>
+            <p class="bo-pergunta">Qual conserto você aplica? O app aplica e roda o teste: <b>${esc(descreverCmd(donos, m.teste[0], m.teste[1]))}</b><br><code>${esc(m.teste[1])}</code></p>
             <div class="bo-ops">${ordem.map(i => `<button type="button" class="bo-op${tentouFix.has(i) ? ' errada' : ''}" data-fix="${i}" ${tentouFix.has(i) ? 'disabled' : ''}>${esc(m.consertos[i].texto)}</button>`).join('')}</div>
             ${msgFix ? `<p class="bo-aviso">✕ Não resolve o chamado. ${esc(msgFix)} A rede voltou ao estado anterior.</p>${terminal(ultimoTeste)}` : ''}
         </div>`;
