@@ -3680,6 +3680,9 @@ async function abrirEscolhaAprender(opcoes = {}) {
         aoAbrirRevisao: () => { const b = document.getElementById("btn-modo-revisao"); if (b) b.click(); },
         aoAbrirCaderno: () => { const i = document.querySelector('.menu-item[data-acao="caderno"]'); if (i) i.click(); },
         aoAbrirSimulado: () => { const b = document.getElementById("btn-painel-simulado"); if (b) b.click(); },
+        // v247: o Bloco do dia mora no cartão "Continuar aprendendo" (saiu das Revisões)
+        aoBloco: () => document.getElementById('btn-bloco-dia')?.click(),
+        retestesVencidos: () => { if (!retestes.length) retestes = lerRetestesLocal(); return totalRetestesVencidos(retestes); },
         prioridades: () => prioridadesDeRecuperacao(questoes, historico),
         // Só há "Praticar" quando o assunto tem questão de nível Iniciante ou Intermediário
         temQuestoes: (materia, assunto) => nivelDoPraticar(materia, assunto) !== null,
@@ -3719,13 +3722,7 @@ async function abrirRevisoesApp() {
     const { abrirRevisoes } = await import('./revisoes-tela.js');
     abrirRevisoes({
         questoes, historico, naFila,
-        // O bloco do dia e os retestes saíram do Meu dia (30/11) e moram aqui
-        bloco: (() => {
-            if (!retestes.length) retestes = lerRetestesLocal();
-            const b = lerBloco();
-            return { titulo: b ? b.assunto : '', sub: b ? (b.suspenso ? 'Suspenso: você está vendo todos os assuntos' : b.materia) : 'Nenhum bloco escolhido', tem: Boolean(b), retestes: totalRetestesVencidos(retestes) };
-        })(),
-        aoBloco: () => document.getElementById('btn-bloco-dia')?.click(),
+        // v247: o Bloco do dia saiu das Revisões e foi para o Aprender (cartão "Continuar aprendendo")
         aoRefazer: (lista) => {
             encerrarProva();
             entrarFoco(lista, { silencioso: true, titulo: "Revisões" });

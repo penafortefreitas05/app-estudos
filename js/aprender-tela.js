@@ -105,7 +105,7 @@ function guardarUltimo(materia, assunto) {
 // opcoes.aoAbrirRevisao/aoAbrirCaderno/aoAbrirSimulado(): atalhos dos dias de recuperação e comprovação; opcoes.prioridades(): assuntos a focar na recuperação
 // opcoes.materia: matéria já escolhida ao abrir (ex.: primeira sessão guiada)
 // Devolve false quando não há cartões carregados (ex.: sem internet na primeira vez).
-export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => false, nivelPraticar = () => '', avisoSemQuestoes = () => '', aoPraticar, materia: materiaInicial, assuntoVisivel = null, perfil = null, aoConfigurarPlano, aoAbrirRevisao, aoAbrirCaderno, aoAbrirSimulado, prioridades } = {}) {
+export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => false, nivelPraticar = () => '', avisoSemQuestoes = () => '', aoPraticar, materia: materiaInicial, assuntoVisivel = null, perfil = null, aoConfigurarPlano, aoAbrirRevisao, aoAbrirCaderno, aoAbrirSimulado, prioridades, aoBloco = null, retestesVencidos = () => 0 } = {}) {
     if (document.querySelector('.aprender-tela')) return true;
     const todos = await assuntosComCartoes();
     if (!todos.length) return false;
@@ -143,6 +143,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
             <div class="at-continuar-area"></div>
             <div class="at-plano-area"></div>
             <div class="at-videos-area"></div>
+            <p class="at-nota">Estudado = você leu os cartões e marcou “Aprendi”. Quem mostra se você domina o assunto são as questões e a revisão.</p>
             <div class="at-grade">
                 <nav class="at-materias" aria-label="Matérias"></nav>
                 <section class="at-assuntos" aria-label="Assuntos da matéria">
@@ -170,7 +171,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
 
     function desenharTopo(aprendidos) {
         const feitos = lista.filter(a => estadoDe(a, aprendidos) === 'feitos').length;
-        q('.at-sub').textContent = `${feitos} de ${lista.length} assuntos aprendidos · ${lista.reduce((n, a) => n + a.cartoes.length, 0)} cartões`;
+        q('.at-sub').textContent = `${feitos} de ${lista.length} assuntos estudados · ${lista.reduce((n, a) => n + a.cartoes.length, 0)} cartões`;
         // C2: com Bloco do dia ativo (e com cartões), o destaque do topo é o assunto do bloco
         const bl = lerBloco();
         const doBloco = bl && !bl.suspenso ? lista.find(x => x.materia === bl.materia && x.assunto === bl.assunto) : null;
@@ -182,13 +183,20 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         }
         const a = lista.find(x => x.materia === c.materia && x.assunto === c.assunto);
         const rotulo = c.tipo === 'bloco' ? 'Bloco do dia' : c.tipo === 'continuar' ? 'Retomar leitura · de onde parei' : (c.tipo === 'proximo' ? 'Próximo assunto' : 'Começar por aqui');
+        const estudado = estadoDe(a, aprendidos) === 'feitos';
+        // v247 (Sala Design): um cartão só, "Continuar aprendendo". Com Bloco do dia, as ações do bloco
+        // (questões, retestes, trocar) moram aqui, e não mais nas Revisões.
+        const acoesBloco = c.tipo === 'bloco' && typeof aoBloco === 'function'
+            ? `<div class="at-continuar-acoes"><button type="button" class="at-plano-btn" data-acao="bloco">${(() => { const n = retestesVencidos(); return n ? `Questões e retestes (${n})` : 'Questões do bloco'; })()}</button><button type="button" class="at-plano-link" data-acao="bloco">Trocar bloco</button></div>`
+            : (!bl && typeof aoBloco === 'function' ? `<div class="at-continuar-acoes"><button type="button" class="at-plano-link" data-acao="bloco">Escolher o Bloco do dia</button></div>` : '');
         area.innerHTML = `
+            <div class="at-continuar-caixa">
             <button type="button" class="at-continuar" data-acao="continuar" data-materia="${esc(c.materia)}" data-assunto="${esc(c.assunto)}">
-                <span class="at-continuar-rotulo">${rotulo}</span>
+                <span class="at-continuar-rotulo">Continuar aprendendo · ${rotulo}</span>
                 <span class="at-continuar-nome">${esc(c.assunto)}</span>
-                <span class="at-continuar-det">${esc(c.materia)} · ${cartoesTxt(a.cartoes.length)}</span>
+                <span class="at-continuar-det">${esc(c.materia)} · ${cartoesTxt(a.cartoes.length)} · ${estudado ? 'já estudado' : 'ainda não estudado'}</span>
                 <span class="at-continuar-play" aria-hidden="true">${icone("play")}</span>
-            </button>`;
+            </button>${acoesBloco}</div>`;
     }
 
     function desenharPlano(aprendidos) {
@@ -226,11 +234,9 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
             // O plano da semana vira referência, para não haver dois assuntos "de hoje".
             const bloco = lerBloco();
             if (bloco && !bloco.suspenso) {
-                const antigo = bloco.dia && bloco.dia !== diaDeHoje();
-                topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}${antigo ? `Bloco escolhido em ${esc(formatarDiaBR(bloco.dia))}` : 'Hoje: o assunto do Bloco do dia'}</p>
-                    <div class="at-plano-bloco"><p class="at-plano-materia">${esc(bloco.materia)}</p>
-                    <button type="button" class="at-plano-assunto" data-acao="assunto" data-materia="${esc(bloco.materia)}" data-assunto="${esc(bloco.assunto)}"><span aria-hidden="true">○</span> ${esc(bloco.assunto)}</button></div>
-                    <p class="at-plano-texto">${antigo ? 'Continue nele ou troque o bloco no Meu dia. ' : ''}O plano da semana fica como referência em "Ver a semana".</p>`;
+                // v247: o assunto do bloco já está no cartão "Continuar aprendendo"; aqui fica só a semana
+                topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Meu plano da semana</p>
+                    <p class="at-plano-texto">Hoje quem manda é o Bloco do dia (no cartão acima). O plano fica como referência.</p>`;
             } else {
                 topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Estudar pelo plano · hoje${tag(hoje)}, ${esc(hoje.nome.toLowerCase())}</p>${blocosHtml(hoje)}
                 <p class="at-plano-q">${icone("alvo", "ic-azul")}<b>${hoje.questoes} questões</b> <span>(a revisão do dia entra nessa conta)</span></p>`;
@@ -255,7 +261,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
             return `<button type="button" class="at-materia${ativa ? ' ativa' : ''}" data-acao="materia" data-materia="${esc(g.materia)}" aria-current="${ativa ? 'true' : 'false'}">
                 <span class="at-materia-texto">${esc(g.materia)}</span>
                 ${barra(p.assuntosFeitos, p.assuntos)}
-                <span class="at-materia-det">${p.assuntosFeitos} de ${p.assuntos} assuntos aprendidos</span>
+                <span class="at-materia-det">${p.assuntosFeitos} de ${p.assuntos} assuntos estudados</span>
             </button>`;
         }).join('');
     }
@@ -264,7 +270,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         const grupo = grupos.find(g => g.materia === materia) || grupos[0];
         const p = progressoDaMateria(grupo.assuntos, aprendidos);
         q('.at-materia-nome').textContent = grupo.materia;
-        q('.at-materia-prog').textContent = `${p.assuntosFeitos} de ${p.assuntos} assuntos aprendidos`;
+        q('.at-materia-prog').textContent = `${p.assuntosFeitos} de ${p.assuntos} assuntos estudados`;
         const contagem = { todos: grupo.assuntos.length, novos: 0, feitos: 0 };
         grupo.assuntos.forEach(a => { contagem[estadoDe(a, aprendidos)] += 1; });
         q('.at-chips').innerHTML = FILTROS.map(([id, nome]) =>
@@ -274,7 +280,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
             const estado = estadoDe(a, aprendidos);
             const marca = aprendidos[`${a.materia}|${a.assunto}`];
             const comVideo = videosDoAssunto(videos, a.materia, a.assunto).length ? ` <span class="at-selo-video">${icone('play')}Vídeo</span>` : '';
-            const detalhe = (estado === 'feitos' ? `Aprendido${dataCurta(marca && marca.data) ? ' em ' + dataCurta(marca.data) : ''} · ${cartoesTxt(a.cartoes.length)}` : cartoesTxt(a.cartoes.length)) + comVideo;
+            const detalhe = (estado === 'feitos' ? `Estudado${dataCurta(marca && marca.data) ? ' em ' + dataCurta(marca.data) : ''} · ${cartoesTxt(a.cartoes.length)}` : cartoesTxt(a.cartoes.length)) + comVideo;
             return `<li><button type="button" class="at-assunto ${estado}" data-acao="assunto" data-materia="${esc(a.materia)}" data-assunto="${esc(a.assunto)}">
                 <span class="at-assunto-icone" aria-hidden="true">${estado === 'feitos' ? '✓' : '○'}</span>
                 <span class="at-assunto-texto"><span class="at-assunto-nome">${esc(a.assunto)}</span>
@@ -290,7 +296,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         if (!trilha.length) { area.innerHTML = ''; return; }
         const r = resumoTrilha(trilha);
         area.innerHTML = `
-            <button type="button" class="at-videos" data-acao="feed" aria-label="Assistir vídeos de aprendizagem (${r.total} vídeos${r.assistidos ? `, ${r.assistidos} ${r.assistidos === 1 ? 'assistido' : 'assistidos'}` : ''})" title="Vídeos de aprendizagem">${icone('play', 'ic-indigo')}<span class="at-videos-nome">Vídeos de aprendizagem</span><span class="at-videos-det">${r.assistidos} de ${r.total}</span></button>`;
+            <button type="button" class="at-videos" data-acao="feed" aria-label="Assistir vídeos de aprendizagem (${r.total} vídeos${r.assistidos ? `, ${r.assistidos} ${r.assistidos === 1 ? 'assistido' : 'assistidos'}` : ''})" title="Vídeos de aprendizagem">${icone('play', 'ic-indigo')}<span class="at-videos-nome">Vídeos de aprendizagem</span><span class="at-videos-det">${r.assistidos}/${r.total} vistos</span></button>`;
     }
     function abrirVideosEmSequencia() {
         abrirFeed(trilha, {
@@ -353,6 +359,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
             case 'ir-simulado': fechar(); if (typeof aoAbrirSimulado === 'function') aoAbrirSimulado(); return;
             case 'filtro': filtro = d.filtro; return desenharLista(lerAprendidos());
             case 'feed': return abrirVideosEmSequencia();
+            case 'bloco': fechar(); if (typeof aoBloco === 'function') aoBloco(); return;
             case 'continuar':
             case 'assunto': return abrirAssunto(d.materia, d.assunto);
         }

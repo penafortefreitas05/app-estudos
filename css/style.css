@@ -3549,3 +3549,13 @@ body.modo-bancada { overflow: hidden; }
 .md-extras .home-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
 @media (max-width: 560px) { .md-extras .home-grade { grid-template-columns: 1fr; } }
 .rv-hero-sec { width: 100%; justify-content: center; margin-top: 0.6rem; }
+/* v247 (Sala Design, 30/11): Aprender com um cartão "Continuar aprendendo" e Caderno mais leve */
+.at-continuar-caixa { display: flex; flex-direction: column; gap: 0.5rem; }
+.at-continuar-acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; padding: 0 0.2rem; }
+.at-nota { margin: 0.2rem 0 0.8rem; font-size: 0.8rem; line-height: 1.45; color: #94a3b8; }
+.ce-pergunta { -webkit-line-clamp: 3; cursor: pointer; }
+.ce-pergunta.aberta { -webkit-line-clamp: unset; display: block; overflow: visible; }
+.ce-ordem { display: flex; gap: 0.5rem; margin: 0 0 0.8rem; }
+.ce-grupo { margin: 1.1rem 0 0.5rem; font-size: 0.95rem; font-weight: 700; color: #f1f5f9; }
+.ce-grupo span { display: block; margin-top: 0.1rem; font-size: 0.78rem; font-weight: 500; color: #94a3b8; }
+.at-continuar-caixa { margin-bottom: 1rem; } .at-continuar-caixa .at-continuar { margin-bottom: 0; }
