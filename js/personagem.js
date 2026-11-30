@@ -5,7 +5,7 @@
 import { situacaoDaConta } from './conta.js';
 
 const STATUS_RECUPERADO = new Set(['superado', 'dominada']);
-const MIN_BASE = 10;          // respostas mínimas para mostrar %
+const MIN_BASE = 30;          // respostas mínimas para mostrar % (v245: era 10; amostra pequena dava 100% enganoso)
 const MIN_SIMULADOS = 3;      // Estratégia: média dos 3 últimos simulados
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const ehRLM = m => /racioc[ií]nio|\bRLM\b/i.test(m || '');

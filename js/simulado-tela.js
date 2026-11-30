@@ -15,6 +15,8 @@ const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const CHAVE_CONFIG = 'appEstudos_SimuladoConfig';
 const CHAVE_RECEITAS = 'appEstudos_Receitas';
 const CHAVE_MONTAGEM = 'appEstudos_SimuladoMontagem';
+const CHAVE_RAPIDO = 'appEstudos_SimuladoRapido'; // v245: escolhas do Simulado rápido
+const CHAVE_ABA = 'appEstudos_SimuladoAba';
 const MAX_RECEITAS = 12;
 const PAGINA = 8;
 
@@ -248,6 +250,12 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
     // tela: 'inicio' | 'receita' (colar texto); folha: null | { tipo: 'materias' } | { tipo: 'assuntos', ... }
     const rc = { tela: 'inicio', texto: '', lida: null };
     const mt = { cfg: lerMontagem(), folha: null, verTodas: false, copiado: false };
+    // v245 (Sala Design, 30/11): três abas. Rápido = poucas escolhas; Prova completa = 120 na proporção do edital;
+    // Do meu jeito = a montagem completa de antes, sem tirar nada. As três usam o mesmo sorteio (montarPelaReceita).
+    const rp = { ...{ qtd: 20, materias: [], tempo: 'sugerido', abrirMaterias: false }, ...ler(CHAVE_RAPIDO, {}), abrirMaterias: false };
+    let aba = ler(CHAVE_ABA, 'rapido');
+    if (!['rapido', 'prova', 'meu'].includes(aba) || (aba === 'prova' && !modelo)) aba = 'rapido';
+    let sorteioAba = null; // o sorteio mostrado no resumo da aba Rápido/Prova; "Começar" usa exatamente ele
 
     const el = document.createElement('div');
     el.className = 'sm-tela';
@@ -345,6 +353,100 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         </article>`;
     }
 
+    // ---------- v245: Simulado rápido e Prova completa ----------
+    const ORIGEM_PADRAO = { novas: 70, caderno: 30 };
+    const guardarRapido = () => { const { abrirMaterias, ...resto } = rp; gravar(CHAVE_RAPIDO, resto); };
+    function materiasDisponiveis() {
+        const cont = contarPorAssunto(dados().questoes, { niveis: [], tipo: 'todas' });
+        return [...cont.entries()].map(([m, mapa]) => [m, [...mapa.values()].reduce((x, n) => x + n, 0)]).sort((a, b) => a[0].localeCompare(b[0], 'pt'));
+    }
+    // Divide `qtd` igualmente entre as matérias; a sobra vai para as que têm mais questões
+    function dividirIgual(qtd, materias) {
+        const disp = new Map(materiasDisponiveis());
+        const base = Math.floor(qtd / materias.length);
+        let resto = qtd - base * materias.length;
+        const ordem = [...materias].sort((a, b) => (disp.get(b) || 0) - (disp.get(a) || 0));
+        const extra = new Set(ordem.slice(0, resto));
+        return materias.map(m => [m, base + (extra.has(m) ? 1 : 0)]).filter(([, n]) => n > 0);
+    }
+    const bloco = ([m, n]) => ({ materia: m, assuntos: [], qtd: n, porAssunto: false, qtdPorAssunto: {}, temas: [] });
+    function cfgRapido() {
+        const todas = !rp.materias.length;
+        const pares = todas ? (modelo ? modelo.quotas(rp.qtd) : dividirIgual(rp.qtd, materiasDisponiveis().map(([m]) => m))) : dividirIgual(rp.qtd, rp.materias);
+        return { nome: '', blocos: pares.map(bloco), status: { ...ORIGEM_PADRAO }, niveis: [], tipo: 'todas', tempo: { modo: rp.tempo } };
+    }
+    function cfgProva() {
+        return { nome: 'Prova completa', blocos: modelo.quotas(120).map(bloco), status: { ...ORIGEM_PADRAO }, niveis: [], tipo: 'todas', tempo: { modo: 'sugerido' } };
+    }
+    function sortear(cfg) {
+        const { questoes, historico: hist } = dados();
+        const receita = cfgParaReceita(cfg);
+        const montagem = montarPelaReceita(questoes, receita, hist || {});
+        const soma = (k) => montagem.porLinha.reduce((x, l) => x + (l[k] || 0), 0);
+        sorteioAba = { cfg, receita, montagem, pedidas: receita.linhas.reduce((x, l) => x + l.qtd, 0), caderno: soma('caderno'), novas: soma('novas'), vistas: soma('vistas') };
+        return sorteioAba;
+    }
+    // Resumo do que vai sair DE VERDADE (pedido da Sala Design: nada escondido)
+    function htmlResumo(sr, textoMaterias) {
+        const total = sr.montagem.total;
+        const min = minutosDe(sr.cfg.tempo, total);
+        const partes = [`<b>${total} ${total === 1 ? 'questão' : 'questões'}</b>`, textoMaterias,
+            `${sr.novas} ${sr.novas === 1 ? 'nova' : 'novas'}${sr.caderno ? ` e ${sr.caderno} do Caderno de erros` : ''}${sr.vistas ? ` e ${sr.vistas} já ${sr.vistas === 1 ? 'vista' : 'vistas'}` : ''}`,
+            'todos os níveis', min ? `${min} min` : 'sem tempo'];
+        return `<p class="sm-resumo" aria-live="polite">${partes.join(' · ')}</p>
+            ${total < sr.pedidas ? `<p class="sm-ajuste" role="status">${icone('alerta')}Você pediu ${sr.pedidas}, mas só há ${total} com essas matérias.</p>` : ''}
+            <p class="mt-legenda">Origem: 70% questões novas e 30% do seu Caderno de erros, em cada matéria. Se faltar erro, entram novas; se faltar nova, entram já vistas.</p>`;
+    }
+    function htmlAbas() {
+        const abas = [['rapido', 'Rápido'], ...(modelo ? [['prova', 'Prova completa']] : []), ['meu', 'Do meu jeito']];
+        return `<div class="sm-abas" role="tablist" aria-label="Tipo de simulado">${abas.map(([k, t]) => `<button type="button" role="tab" class="sm-aba${aba === k ? ' ativa' : ''}" data-sm="aba" data-v="${k}" aria-selected="${aba === k}">${t}</button>`).join('')}</div>`;
+    }
+    function htmlRapido() {
+        const sr = sortear(cfgRapido());
+        const total = sr.montagem.total;
+        const mats = materiasDisponiveis();
+        const todas = !rp.materias.length;
+        const curtoM = (m) => curto(m);
+        const textoMaterias = todas ? (modelo ? `${sr.receita.linhas.length} matérias, na proporção da prova` : `${sr.receita.linhas.length} matérias, um pouco de cada`)
+            : rp.materias.length <= 2 ? rp.materias.map(curtoM).join(' e ') : `${rp.materias.length} matérias`;
+        const guardadas = lerReceitas();
+        return `<section class="sm-sec">
+            <p class="sm-intro">Poucas escolhas e um botão. O resto o app decide e mostra no resumo.</p>
+            <h3 class="sm-sec-titulo">Quantas questões</h3>
+            <div class="sm-chips sm-g4">${OPCOES_QTD.map(n => chip('rp-qtd', n, String(n), rp.qtd === n)).join('')}</div>
+            <h3 class="sm-sec-titulo">Matérias</h3>
+            <div class="sm-chips sm-g2">${chip('rp-todas', '1', modelo ? 'Todas (como na prova)' : 'Todas', todas)}${chip('rp-escolher', '1', todas ? 'Escolher matérias' : `Escolhidas: ${rp.materias.length}`, !todas)}</div>
+            ${rp.abrirMaterias || !todas ? `<div class="sm-mat-lista">${mats.map(([m, n]) => { const on = rp.materias.includes(m); return `<button type="button" class="sm-mat${on ? ' ativo' : ''}" data-sm="rp-mat" data-v="${esc(m)}" aria-pressed="${on}"><span>${esc(curtoM(m))}</span><span class="mt-disp">${n}</span></button>`; }).join('')}</div>` : ''}
+            <h3 class="sm-sec-titulo">Tempo</h3>
+            <div class="sm-chips sm-g2">${chip('rp-tempo', 'sugerido', `Com tempo (${tempoSugerido(total || rp.qtd)} min)`, rp.tempo === 'sugerido')}${chip('rp-tempo', 'sem', 'Livre', rp.tempo === 'sem')}</div>
+            ${htmlResumo(sr, textoMaterias)}
+            <button type="button" class="sm-comecar" data-sm="aba-comecar" ${total ? '' : 'disabled'}>${total ? `${icone('play')}Começar simulado` : 'Escolha ao menos uma matéria'}</button>
+            <div class="mt-secundarias"><button type="button" class="sm-link" data-sm="rp-ajustar">Mudar origem, nível ou assuntos (Do meu jeito)</button></div>
+            ${guardadas.length ? `<h3 class="sm-sec-titulo">Ou comece por uma receita salva</h3><div class="sm-rc-guardadas">${guardadas.slice(0, 3).map((g, i) => `<div class="mt-guardada"><button type="button" class="sm-rc-guardada" data-sm="rc-abrir" data-v="${i}">${icone('caderno')}<span>${esc(g.nome)}</span></button></div>`).join('')}</div>` : ''}
+        </section>`;
+    }
+    function htmlProva() {
+        const sr = sortear(cfgProva());
+        const total = sr.montagem.total;
+        return `<section class="sm-sec">
+            <p class="sm-intro"><b>${esc(modelo.nome)}</b>: 120 questões, básicos primeiro e depois TI, na proporção do edital.</p>
+            <ul class="sm-prova-lista">${sr.receita.linhas.map(l => `<li><span>${esc(curto(l.materia))}</span><b>${l.qtd}</b></li>`).join('')}</ul>
+            ${htmlResumo(sr, `${sr.receita.linhas.length} matérias`)}
+            <button type="button" class="sm-comecar" data-sm="aba-comecar" ${total ? '' : 'disabled'}>${icone('play')}Começar prova completa</button>
+            <div class="mt-secundarias"><button type="button" class="sm-link" data-sm="prova-ajustar">Ajustar antes de começar (Do meu jeito)</button></div>
+        </section>`;
+    }
+
+    function htmlHistorico(r, tendencia, lista) {
+        return `            <section class="sm-sec">
+                <h3 class="sm-sec-titulo">Seus simulados</h3>
+                ${r.feitos ? `<div class="sm-stats">
+                    <div><b>${r.feitos}</b><span>feitos</span></div><div><b>${r.media}%</b><span>média</span></div><div><b>${r.melhor}%</b><span>melhor</span></div></div>${tendencia}` : '<p class="sm-vazio">Quando você finalizar um simulado, ele aparece aqui com a nota e o tempo.</p>'}
+                <div class="sm-historico">${lista.map(item).join('')}</div>
+                ${historico.length > mostrando ? `<button type="button" class="sm-mais" data-sm="mais">Mostrar mais (${historico.length - mostrando})</button>` : ''}
+            </section>`;
+    }
+
     function desenhar() {
         if (rc.tela === 'receita') return desenharReceita();
         const r = resumirSimulados(historico);
@@ -352,6 +454,12 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         const tendencia = r.tendencia.length > 1
             ? `<div class="sm-tendencia" aria-label="Evolução dos últimos simulados">${r.tendencia.map(p => `<i style="height:${Math.max(6, p)}%" title="${p}%"></i>`).join('')}</div>` : '';
         const lista = historico.slice(0, mostrando);
+        if (aba !== 'meu') {
+            sorteioAba = null;
+            corpo.innerHTML = `${htmlAbas()}${aba === 'prova' ? htmlProva() : htmlRapido()}${htmlHistorico(r, tendencia, lista)}`;
+            return;
+        }
+        sorteioAba = null;
         const guardadas = lerReceitas();
         const visiveis = mt.verTodas ? guardadas : guardadas.slice(0, 2);
         const av = avaliar();
@@ -360,7 +468,7 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         const min = minutosDe(mt.cfg.tempo, total || pedidas);
         const c = mt.cfg;
         const st = c.status.feitas ? 'feitas' : `${c.status.novas}/${c.status.caderno}`;
-        corpo.innerHTML = `
+        corpo.innerHTML = `${htmlAbas()}
             ${guardadas.length ? `<section class="sm-sec">
                 <h3 class="sm-sec-titulo">Receitas salvas</h3>
                 <div class="sm-rc-guardadas">${visiveis.map((g, i) => `<div class="mt-guardada"><button type="button" class="sm-rc-guardada" data-sm="rc-abrir" data-v="${i}">${icone('caderno')}<span>${esc(g.nome)}</span></button>${mt.verTodas ? `<button type="button" class="mt-remover" data-sm="rc-apagar-g" data-v="${i}" aria-label="Apagar a receita ${esc(g.nome)}">${icone('fechar')}</button>` : ''}</div>`).join('')}</div>
@@ -400,16 +508,9 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
                     ${c.blocos.length ? `<button type="button" class="sm-link" data-sm="mt-copiar">${mt.copiado ? 'Texto copiado ✓' : 'Copiar como texto'}</button>` : ''}
                     ${c.blocos.length ? `<button type="button" class="sm-link" data-sm="mt-limpar">Começar do zero</button>` : ''}
                 </div>
-                ${modelo ? `<button type="button" class="mt-modelo" data-sm="mt-modelo">${icone('maleta')}<span><b>Prova completa · 120 questões</b><span>${esc(modelo.nome)} · preenche as matérias na proporção da prova; dá para ajustar antes de começar</span></span></button>` : ''}
                 <p class="sm-aviso">Sem internet, o simulado funciona se você tiver baixado o pacote offline (no menu).</p>
             </section>
-            <section class="sm-sec">
-                <h3 class="sm-sec-titulo">Seus simulados</h3>
-                ${r.feitos ? `<div class="sm-stats">
-                    <div><b>${r.feitos}</b><span>feitos</span></div><div><b>${r.media}%</b><span>média</span></div><div><b>${r.melhor}%</b><span>melhor</span></div></div>${tendencia}` : '<p class="sm-vazio">Quando você finalizar um simulado, ele aparece aqui com a nota e o tempo.</p>'}
-                <div class="sm-historico">${lista.map(item).join('')}</div>
-                ${historico.length > mostrando ? `<button type="button" class="sm-mais" data-sm="mais">Mostrar mais (${historico.length - mostrando})</button>` : ''}
-            </section>`;
+            ${htmlHistorico(r, tendencia, lista)}`;
         const nome = corpo.querySelector('.mt-nome');
         if (nome) nome.addEventListener('input', () => { mt.cfg.nome = nome.value; guardar(); });
     }
@@ -537,6 +638,7 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
     function usarReceita(receitaCasada) {
         mt.cfg = receitaParaCfg(receitaCasada);
         guardar();
+        aba = 'meu'; gravar(CHAVE_ABA, aba);
         rc.tela = 'inicio'; rc.lida = null;
         desenhar();
     }
@@ -572,6 +674,26 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         if (a === 'fechar') return fechar();
         if (a === 'mais') { mostrando += PAGINA; return desenhar(); }
         if (a === 'item') { aberto = aberto === v ? null : v; return desenhar(); }
+        // v245: abas, Rápido e Prova completa
+        if (a === 'aba') { aba = v; gravar(CHAVE_ABA, aba); desenhar(); corpo.scrollTop = 0; return; }
+        if (a === 'rp-qtd') { rp.qtd = Number(v); guardarRapido(); return desenhar(); }
+        if (a === 'rp-todas') { rp.materias = []; rp.abrirMaterias = false; guardarRapido(); return desenhar(); }
+        if (a === 'rp-escolher') { rp.abrirMaterias = true; return desenhar(); }
+        if (a === 'rp-mat') { rp.materias = rp.materias.includes(v) ? rp.materias.filter(x => x !== v) : [...rp.materias, v]; rp.abrirMaterias = true; guardarRapido(); return desenhar(); }
+        if (a === 'rp-tempo') { rp.tempo = v; guardarRapido(); return desenhar(); }
+        if (a === 'rp-ajustar' || a === 'prova-ajustar') {
+            mt.cfg = { ...(a === 'rp-ajustar' ? cfgRapido() : cfgProva()) };
+            if (a === 'rp-ajustar') mt.cfg.nome = '';
+            guardar(); aba = 'meu'; gravar(CHAVE_ABA, aba); desenhar(); corpo.scrollTop = 0; return;
+        }
+        if (a === 'aba-comecar') {
+            const sr = sorteioAba;
+            if (!sr || !sr.montagem.total) return;
+            const minutos = minutosDe(sr.cfg.tempo, sr.montagem.total);
+            fechar();
+            if (aoComecarReceita) aoComecarReceita(sr.receita, minutos, sr.montagem);
+            return;
+        }
         // Montador
         if (a === 'mt-add') return abrirFolha({ tipo: 'materias' });
         if (a === 'mt-escolher-materia') return abrirFolha({ tipo: 'assuntos', i: -1, materia: v, sel: new Set(), porAssunto: false, qtdPor: {}, qtd: 10, busca: '', temas: [] });
@@ -634,6 +756,7 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         if (a === 'rc-abrir') {
             const g = lerReceitas()[Number(v)];
             if (!g) return;
+            aba = 'meu'; gravar(CHAVE_ABA, aba);
             if (g.cfg && Array.isArray(g.cfg.blocos)) { mt.cfg = { ...cfgVazia(), ...g.cfg, nome: g.nome }; guardar(); return desenhar(); }
             const lida = prepararReceita ? prepararReceita(g.texto) : null;
             if (lida) { lida.receita.nome = lida.receita.nome || g.nome; usarReceita(lida.receita); }
