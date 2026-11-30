@@ -8,12 +8,12 @@
 
 import { esc } from './ui.js';
 import { icone } from './icones.js';
-import { venceHoje, formatarDiaCurto, excluirDaRevisao, devolverARevisao } from './revisao.js';
+import { venceHoje, formatarDiaCurto, excluirDaRevisao, devolverARevisao, TETO_DIARIO, planejarDistribuicao, aplicarDistribuicao, totalAdiadas, desfazerDistribuicao, somarDias } from './revisao.js';
 import { diaLocal } from './storage.js';
 import { TIPOS_ERRO, lerDiagnosticos, gravarDiagnostico } from './bloco.js';
 
 const PAGINA = 10;
-export const ABAS = [['hoje', 'Para hoje'], ['agendadas', 'Agendadas'], ['fora', 'Fora da revisão']];
+export const ABAS = [['hoje', 'Para hoje'], ['agendadas', 'Em espera'], ['fora', 'Fora da revisão']];
 
 /** Em qual aba a questão aparece (ou null se não está no banco de revisão). */
 export function abaDe(h, hoje = diaLocal()) {
@@ -46,6 +46,19 @@ export function descricaoUltima(h) {
     return `${verbo} ${como}`;
 }
 
+// Tipos para filtrar (pedido de 30/11): como foi a última resposta
+export const TIPOS_FILTRO = [
+    ['errou-certeza', 'Errei com certeza'],
+    ['errou-duvida', 'Errei na dúvida'],
+    ['acertou-duvida', 'Acertei na dúvida'],
+    ['acertou-certeza', 'Acertei com certeza']
+];
+export function tipoDe(h) {
+    if (!h) return '';
+    if (h.ultimaResposta === 'errado') return h.ultimaConfianca === 'duvida' ? 'errou-duvida' : 'errou-certeza';
+    return h.ultimaConfianca === 'duvida' ? 'acertou-duvida' : 'acertou-certeza';
+}
+
 /** Pergunta de justificativa, conforme o caso. */
 export function perguntaJustificar(h) {
     if (!h) return 'Anote o motivo';
@@ -65,7 +78,10 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => {}, naFila = () => false }) {
     if (document.querySelector('.rv-tela')) return;
     const focoAntes = document.activeElement;
-    let aba = 'hoje', materia = '', busca = '', mostrando = PAGINA;
+    let aba = 'hoje', materia = '', tipo = '', busca = '', mostrando = PAGINA;
+    const marcadas = new Set(); // questões escolhidas para refazer
+    let listaAtual = [];        // itens que passam pelos filtros agora
+    let distribuindo = null;    // plano em prévia, esperando confirmação
     let editando = null;      // id da questão com o painel de justificativa aberto
     let rascunho = { tipo: '', texto: '' };
     let confirmando = null;   // id da questão pedindo confirmação para sair da revisão
@@ -86,11 +102,18 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         </header>
         <div class="ce-corpo">
             <div class="ce-estados rv-abas"></div>
+            <div class="rv-distribuir" hidden></div>
+            <details class="rv-resumo" hidden><summary>Resumo por matéria</summary><div class="rv-resumo-corpo"></div></details>
             <div class="ce-materias"></div>
+            <div class="ce-materias rv-tipos"></div>
             <input type="search" class="ce-busca" placeholder="Buscar por assunto ou texto" aria-label="Buscar nas revisões" autocomplete="off">
             <p class="rv-aviso" role="status" aria-live="polite" hidden></p>
             <p class="ce-uso rv-explica"></p>
             <div class="ce-lista"></div>
+        </div>
+        <div class="rv-barra" hidden>
+            <button type="button" class="ce-btn principal" data-rv="refazer-marcadas"></button>
+            <button type="button" class="ce-btn" data-rv="limpar-marcadas">Limpar</button>
         </div>`;
     document.body.appendChild(el);
     document.body.classList.add('modo-caderno');
@@ -106,14 +129,18 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
 
     const sub = el.querySelector('.ce-sub');
     const elAbas = el.querySelector('.rv-abas');
-    const elMaterias = el.querySelector('.ce-materias');
+    const elMaterias = el.querySelector('.ce-materias:not(.rv-tipos)');
     const elLista = el.querySelector('.ce-lista');
     const elAviso = el.querySelector('.rv-aviso');
     const elExplica = el.querySelector('.rv-explica');
+    const elTipos = el.querySelector('.rv-tipos');
+    const elResumo = el.querySelector('.rv-resumo');
+    const elDistribuir = el.querySelector('.rv-distribuir');
+    const elBarra = el.querySelector('.rv-barra');
 
     const EXPLICA = {
         hoje: 'Estas voltam na fila de hoje. Tocar em “Refazer” abre só elas, uma por vez.',
-        agendadas: 'Já estão no banco de revisão, mas só voltam na data marcada.',
+        agendadas: 'Estas esperam a data marcada para voltar. Não são atraso: a fila de hoje já está com a meta do dia.',
         fora: 'Você tirou estas da revisão. Elas continuam no banco de questões, só não entram mais na fila. Dá para devolver.'
     };
 
@@ -142,19 +169,15 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         if (a === 'hoje') volta = naFila(q.id) ? 'Na fila de hoje' : 'Vence hoje';
         else if (a === 'agendadas') volta = `Volta em ${formatarDiaCurto(h.revisaoEm)}`;
         else volta = 'Fora da revisão';
-        const certeza = h.ultimaConfianca === 'duvida' ? 'duvida' : 'certeza';
-        const jaCerteza = h.jaErrouComCerteza && !(h.ultimaResposta === 'errado' && certeza === 'certeza');
+        const jaCerteza = h.jaErrouComCerteza && !(h.ultimaResposta === 'errado' && h.ultimaConfianca !== 'duvida');
         const emEdicao = editando === id;
         return `
             <article class="ce-item rv-item" data-id="${esc(id)}">
+                ${a !== 'fora' ? `<label class="rv-marcar"><input type="checkbox" data-rv="marcar"${marcadas.has(id) ? ' checked' : ''}> <span>Escolher para refazer</span></label>` : ''}
                 <p class="ce-meta">${esc(q.materia || 'Geral')} · ${esc(q.assunto || 'Geral')}</p>
                 <p class="ce-pergunta">${esc(q.pergunta || '')}</p>
-                <p class="ce-info${a === 'hoje' ? ' urgente' : ''}">
-                    <span class="ce-info-n">${plural(erros, 'erro', 'erros')}</span>
-                    <span class="rv-acertos">${plural(acertos, 'acerto', 'acertos')}</span>
-                    <span class="ce-info-volta">${esc(volta)}</span>
-                </p>
-                <p class="rv-ultima"><span class="rv-selo ${h.ultimaResposta === 'errado' ? 'erro' : 'ok'} ${certeza}">${esc(ultima || 'Sem resposta')}</span>${jaCerteza ? '<span class="rv-selo erro certeza">Já errou com certeza</span>' : ''}</p>
+                <p class="rv-linha">${plural(erros, 'erro', 'erros')} · ${plural(acertos, 'acerto', 'acertos')} · ${esc(volta)}</p>
+                <p class="rv-linha rv-ultima"><b>${esc(ultima || 'Sem resposta')}</b>${jaCerteza ? ' · já errou com certeza antes' : ''}</p>
                 ${diag ? `<p class="ce-diag-feito rv-motivo"><b>${esc(nomeTipo(diag.tipo))}</b>${diag.texto ? ' · ' + esc(diag.texto) : ''} <button type="button" class="bd-link" data-rv="editar">Editar</button></p>` : ''}
                 ${emEdicao ? painelJustificar(q, h) : ''}
                 ${confirmando === id ? `<div class="rv-confirma" role="alertdialog" aria-label="Confirmar">
@@ -176,7 +199,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         const todos = listarRevisoes(questoes, historico, hoje);
         const por = { hoje: 0, agendadas: 0, fora: 0 };
         todos.forEach((i) => { por[i.aba]++; });
-        sub.textContent = todos.length ? `${por.hoje} para hoje · ${por.agendadas} agendadas${por.fora ? ` · ${por.fora} fora` : ''}` : '';
+        sub.textContent = todos.length ? `${por.hoje} para hoje · ${por.agendadas} em espera${por.fora ? ` · ${por.fora} fora` : ''}` : '';
         elAbas.innerHTML = ABAS.map(([id, nome]) =>
             `<button type="button" class="ce-chip ${aba === id ? 'ativo' : ''}" data-rv="aba" data-v="${id}" aria-pressed="${aba === id}">${nome} <span>${por[id]}</span></button>`).join('');
         elExplica.textContent = EXPLICA[aba];
@@ -192,25 +215,74 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
               listaMats.map(([m, n]) => `<button type="button" class="ce-mat ${materia === m ? 'ativo' : ''}" data-rv="materia" data-v="${esc(m)}"><span class="ce-mat-nome">${esc(m)}</span><span class="ce-mat-n">${n}</span></button>`).join('')
             : '';
 
+        // Tipo da última resposta (conta dentro da matéria escolhida)
+        const daMateria = daAba.filter((i) => !materia || (i.q.materia || 'Geral') === materia);
+        const porTipo = {};
+        daMateria.forEach((i) => { const t = tipoDe(i.h); porTipo[t] = (porTipo[t] || 0) + 1; });
+        elTipos.innerHTML = daAba.length
+            ? `<button type="button" class="ce-chip ${tipo === '' ? 'ativo' : ''}" data-rv="tipo-filtro" data-v="">Todas <span>${daMateria.length}</span></button>` +
+              TIPOS_FILTRO.map(([id, nome]) => `<button type="button" class="ce-chip ${tipo === id ? 'ativo' : ''}" data-rv="tipo-filtro" data-v="${id}">${nome} <span>${porTipo[id] || 0}</span></button>`).join('')
+            : '';
+
+        // Resumo matéria x categoria (só contagens). Tocar num número filtra a lista.
+        if (daAba.length && listaMats.length) {
+            const cel = (m, t) => daAba.filter((i) => (i.q.materia || 'Geral') === m && tipoDe(i.h) === t).length;
+            const aberto = elResumo.open;
+            elResumo.hidden = false;
+            elResumo.querySelector('.rv-resumo-corpo').innerHTML = `<table class="rv-tabela"><thead><tr><th></th>${TIPOS_FILTRO.map(([, nome]) => `<th>${esc(nome.replace('Errei', 'Errei').replace(' com certeza', ' certeza').replace(' na dúvida', ' dúvida'))}</th>`).join('')}</tr></thead><tbody>${
+                listaMats.map(([m]) => `<tr><th scope="row">${esc(m)}</th>${TIPOS_FILTRO.map(([t]) => { const n = cel(m, t); return `<td>${n ? `<button type="button" class="rv-num" data-rv="resumo" data-m="${esc(m)}" data-t="${t}">${n}</button>` : '<span class="rv-zero">0</span>'}</td>`; }).join('')}</tr>`).join('')}</tbody></table>`;
+            elResumo.open = aberto;
+        } else elResumo.hidden = true;
+
+        // Distribuir: só quando vence mais do que cabe num dia
+        const naoCabem = por.hoje > TETO_DIARIO;
+        const adiadas = totalAdiadas(historico);
+        if (distribuindo) {
+            const linhas = distribuindo.lotes.map((l) => `<li><span>${l.dia === hoje ? 'Hoje' : l.dia === somarDias(hoje, 1) ? 'Amanhã' : esc(formatarDiaCurto(l.dia))}</span><b>${l.ids.length}</b></li>`).join('');
+            elDistribuir.hidden = false;
+            elDistribuir.innerHTML = `<p><b>Distribuir ${distribuindo.total} vencidas?</b> No máximo ${TETO_DIARIO} por dia, erro com certeza primeiro.</p><ul class="rv-lotes">${linhas}</ul>
+                <div class="ce-acoes"><button type="button" class="ce-btn principal" data-rv="confirmar-distribuir">Distribuir</button><button type="button" class="ce-btn" data-rv="cancelar-distribuir">Cancelar</button></div>`;
+        } else if (aba === 'hoje' && (naoCabem || adiadas)) {
+            elDistribuir.hidden = false;
+            elDistribuir.innerHTML = `${naoCabem ? `<p>${por.hoje} vencidas e a meta é ${TETO_DIARIO} por dia.</p><button type="button" class="ce-btn" data-rv="distribuir">Distribuir em lotes de ${TETO_DIARIO}</button>` : ''}
+                ${adiadas ? `<p class="rv-desfazer">${adiadas} ${adiadas === 1 ? 'questão está' : 'questões estão'} com a data adiada. <button type="button" class="bd-link" data-rv="desfazer-distribuir">Desfazer</button></p>` : ''}`;
+        } else { elDistribuir.hidden = true; elDistribuir.innerHTML = ''; }
+
         const b = busca.trim().toLowerCase();
-        const lista = daAba.filter((i) =>
-            (!materia || (i.q.materia || 'Geral') === materia) &&
+        const lista = daMateria.filter((i) =>
+            (!tipo || tipoDe(i.h) === tipo) &&
             (!b || `${i.q.assunto || ''} ${i.q.pergunta || ''}`.toLowerCase().includes(b)));
+        listaAtual = lista;
 
         if (!daAba.length) {
             elLista.innerHTML = `<p class="ce-vazio">${aba === 'hoje' ? 'Nada vence hoje. Quando uma questão errada ou na dúvida chegar na data, ela aparece aqui.' : aba === 'agendadas' ? 'Nenhuma revisão agendada.' : 'Você ainda não tirou nenhuma questão da revisão.'}</p>`;
         } else if (!lista.length) {
             elLista.innerHTML = '<p class="ce-vazio">Nada por aqui com esse filtro.</p>';
         } else {
+            const n = Math.min(TETO_DIARIO, lista.length);
             elLista.innerHTML =
-                (aba === 'hoje' ? `<button type="button" class="ce-btn ce-todas principal" data-rv="refazer-todas">▶ Refazer ${materia ? 'esta matéria' : 'as de hoje'} (${lista.length})</button>` : '') +
+                (aba !== 'fora' ? `<button type="button" class="ce-btn ce-todas principal" data-rv="refazer-todas">▶ Refazer ${lista.length > TETO_DIARIO ? `as primeiras ${n} (de ${lista.length})` : `todas (${n})`}</button>` : '') +
                 lista.slice(0, mostrando).map(cartao).join('') +
                 (lista.length > mostrando ? `<button type="button" class="ce-mais" data-rv="mais">Mostrar mais (${lista.length - mostrando})</button>` : '');
         }
+        elBarra.hidden = !marcadas.size;
+        const bt = elBarra.querySelector('[data-rv=refazer-marcadas]');
+        if (bt) bt.textContent = `▶ Refazer ${marcadas.size} ${marcadas.size === 1 ? 'escolhida' : 'escolhidas'}`;
     }
 
     const itemDe = (alvo) => alvo.closest('.rv-item');
     const achar = (id) => (questoes || []).find((q) => String(q.id) === String(id));
+
+    el.addEventListener('change', (e) => {
+        if (e.target.dataset && e.target.dataset.rv === 'marcar') {
+            const id = e.target.closest('.rv-item').dataset.id;
+            if (e.target.checked) marcadas.add(id); else marcadas.delete(id);
+            const total = marcadas.size;
+            elBarra.hidden = !total;
+            const bt = elBarra.querySelector('[data-rv=refazer-marcadas]');
+            if (bt) bt.textContent = `▶ Refazer ${total} ${total === 1 ? 'escolhida' : 'escolhidas'}`;
+        }
+    });
 
     el.addEventListener('input', (e) => {
         if (e.target.classList.contains('ce-diag-texto')) rascunho.texto = e.target.value;
@@ -222,15 +294,37 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         if (!alvo) return;
         const acao = alvo.dataset.rv;
         if (acao === 'fechar') return fechar();
-        if (acao === 'aba') { aba = alvo.dataset.v; materia = ''; mostrando = PAGINA; editando = confirmando = null; aviso = ''; return desenhar(); }
+        if (acao === 'aba') { aba = alvo.dataset.v; materia = ''; tipo = ''; mostrando = PAGINA; editando = confirmando = null; aviso = ''; return desenhar(); }
         if (acao === 'materia') { materia = alvo.dataset.v; mostrando = PAGINA; return desenhar(); }
         if (acao === 'mais') { mostrando += PAGINA; return desenhar(); }
 
+        if (acao === 'resumo') { materia = alvo.dataset.m; tipo = alvo.dataset.t; mostrando = PAGINA; desenhar(); el.querySelector('.ce-lista').scrollIntoView({ block: 'start' }); return; }
+        if (acao === 'tipo-filtro') { tipo = alvo.dataset.v; mostrando = PAGINA; return desenhar(); }
         if (acao === 'refazer-todas') {
-            const hoje = diaLocal();
-            const lista = listarRevisoes(questoes, historico, hoje)
-                .filter((i) => i.aba === 'hoje' && (!materia || (i.q.materia || 'Geral') === materia)).map((i) => i.q);
+            // Com a lista grande, refaz só as primeiras do dia (meta diária); o resto fica para outro dia
+            const lista = listaAtual.slice(0, TETO_DIARIO).map((i) => i.q);
             fechar(); if (aoRefazer && lista.length) aoRefazer(lista); return;
+        }
+        if (acao === 'refazer-marcadas') {
+            const lista = (questoes || []).filter((q) => marcadas.has(String(q.id)));
+            fechar(); if (aoRefazer && lista.length) aoRefazer(lista); return;
+        }
+        if (acao === 'limpar-marcadas') { marcadas.clear(); return desenhar(); }
+        if (acao === 'distribuir') { distribuindo = planejarDistribuicao(questoes, historico); return desenhar(); }
+        if (acao === 'cancelar-distribuir') { distribuindo = null; return desenhar(); }
+        if (acao === 'confirmar-distribuir') {
+            const n = aplicarDistribuicao(historico, distribuindo);
+            const quantas = distribuindo.ficamHoje.length;
+            distribuindo = null;
+            aviso = `Pronto: ${quantas} ficam para hoje e ${n} foram para os próximos dias.`;
+            aoMudar();
+            return desenhar();
+        }
+        if (acao === 'desfazer-distribuir') {
+            const n = desfazerDistribuicao(historico);
+            aviso = `${n} ${n === 1 ? 'questão voltou' : 'questões voltaram'} para a data que tinham.`;
+            aoMudar();
+            return desenhar();
         }
 
         const art = itemDe(alvo);

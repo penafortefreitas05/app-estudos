@@ -175,6 +175,7 @@ export function aplicarExclusoes(historico) {
         if (h.revisaoEm) h.revisaoEm = null;
         h.status = statusFora(h.status);
     });
+    aplicarAdiadas(historico);
     return historico;
 }
 
@@ -274,7 +275,7 @@ export function formatarDiaCurto(dia) {
 //   - o resto não some: fica no Caderno de erros e volta quando chegar a vez.
 // Tudo sai do histórico (que vem da nuvem), então celular e computador chegam ao mesmo resultado.
 
-export const TETO_DIARIO = 15;
+export const TETO_DIARIO = 20; // 30/11/2026: era 15; a média de revisões do Nathan é 20 por dia
 export const POR_ASSUNTO = 3;
 const CHAVE_FILA_DIA = 'appEstudos_FilaDia';
 // Lotes extras do dia ("Revisar mais 10"): ficam só no aparelho. A fila da nuvem continua a do começo do dia.
@@ -461,6 +462,124 @@ export function relatorioVencidas(questoes, historico, hoje = diaLocal()) {
     materias.forEach((m) => m.assuntos.sort((a, b) => b.total - a.total || a.assunto.localeCompare(b.assunto)));
     const dias = maisAntiga ? Math.round((Date.parse(hoje + 'T12:00:00') - Date.parse(maisAntiga + 'T12:00:00')) / 864e5) : 0;
     return { total, pausadas, naFilaHoje: filaAtual.restantes.length, maisAntiga, diasMaisAntiga: dias, materias };
+}
+
+// ============================================================
+// DISTRIBUIR AS VENCIDAS (30/11/2026, pedido do Nathan)
+// ============================================================
+// Quando vencem mais questões do que cabem num dia (ex.: 55 para uma meta de 20), a tela Revisões
+// espalha o excedente nos próximos dias, erro com certeza primeiro. A agenda nova fica numa lista
+// própria (id -> data) porque o histórico da nuvem recalcula a agenda e apagaria a mudança.
+// A data só vale enquanto a questão não for respondida de novo (depois disso a regra normal manda).
+export const CHAVE_ADIADAS = 'appEstudos_RevisaoAdiadas';
+
+export function lerAdiadas() {
+    try {
+        const v = JSON.parse(localStorage.getItem(CHAVE_ADIADAS) || '{}');
+        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) { return {}; }
+}
+function gravarAdiadas(v) {
+    try {
+        if (Object.keys(v).length) localStorage.setItem(CHAVE_ADIADAS, JSON.stringify(v));
+        else localStorage.removeItem(CHAVE_ADIADAS);
+    } catch (e) { /* sem espaço: vale só até fechar o app */ }
+}
+
+// Uma adiada ainda vale se a questão não foi respondida depois do adiamento
+const adiadaVale = (h, a) => Boolean(h && a && !h.excluidaRevisao && (h.ultimaData || 0) <= a.em);
+
+/** Reaplica as datas adiadas ao histórico (chamada ao carregar, junto com as exclusões). */
+export function aplicarAdiadas(historico) {
+    const lista = lerAdiadas();
+    const ids = Object.keys(lista);
+    if (!ids.length || !historico) return historico;
+    let limpar = false;
+    ids.forEach((id) => {
+        const h = historico[id], a = lista[id];
+        if (!adiadaVale(h, a)) { delete lista[id]; limpar = true; return; }
+        if (h.revisaoEm && h.revisaoEm < a.para) h.revisaoEm = a.para;
+    });
+    if (limpar) gravarAdiadas(lista);
+    return historico;
+}
+
+const idsDaFilaDeHoje = (hoje) => {
+    const f = lerFilaDoDia();
+    return [...(f && f.dia === hoje ? f.ids : []), ...lerExtra(hoje)];
+};
+
+/**
+ * Plano de distribuição, sem mexer em nada. Devolve
+ * { total, lotes: [{ dia, ids }], ficamHoje, naoCabem }. Hoje conta o que já foi feito hoje.
+ */
+export function planejarDistribuicao(questoes, historico, hoje = diaLocal(), porDia = TETO_DIARIO) {
+    const vencidas = (questoes || []).filter((q) => venceHoje(historico[String(q.id)], hoje));
+    vencidas.sort((a, b) => {
+        const ha = historico[String(a.id)], hb = historico[String(b.id)];
+        const ca = ha.erroComCerteza ? 0 : 1, cb = hb.erroComCerteza ? 0 : 1;
+        if (ca !== cb) return ca - cb;
+        if (ha.revisaoEm !== hb.revisaoEm) return ha.revisaoEm < hb.revisaoEm ? -1 : 1;
+        return String(a.id).localeCompare(String(b.id));
+    });
+    const feitas = idsDaFilaDeHoje(hoje).filter((id) => historico[id] && !venceHoje(historico[id], hoje)).length;
+    const vagasHoje = Math.max(0, porDia - feitas);
+    const lotes = [];
+    let i = 0, dia = hoje, vagas = vagasHoje;
+    while (i < vencidas.length) {
+        const ids = vencidas.slice(i, i + vagas).map((q) => String(q.id));
+        lotes.push({ dia, ids });
+        i += vagas;
+        dia = somarDias(dia, 1);
+        vagas = porDia;
+    }
+    const ficamHoje = lotes.length && lotes[0].dia === hoje ? lotes[0].ids : [];
+    return { total: vencidas.length, lotes, ficamHoje, naoCabem: vencidas.length - ficamHoje.length };
+}
+
+/** Aplica o plano: o que passa de hoje ganha data nova; a fila de hoje é refeita com o que fica. */
+export function aplicarDistribuicao(historico, plano, hoje = diaLocal(), agora = Date.now()) {
+    const lista = lerAdiadas();
+    const adiados = new Set();
+    plano.lotes.forEach((l) => {
+        if (l.dia === hoje) return;
+        l.ids.forEach((id) => {
+            const h = historico[id];
+            if (!h) return;
+            lista[id] = { de: lista[id] ? lista[id].de : h.revisaoEm, para: l.dia, em: agora };
+            h.revisaoEm = l.dia;
+            adiados.add(id);
+        });
+    });
+    gravarAdiadas(lista);
+    // Fila de hoje: tira as adiadas e põe as que ficam (as já feitas continuam contadas)
+    const salva = lerFilaDoDia();
+    const base = (salva && salva.dia === hoje ? salva.ids : []).filter((id) => !adiados.has(id));
+    const entram = plano.ficamHoje.filter((id) => !base.includes(id) && !lerExtra(hoje).includes(id));
+    guardarFilaDoDia({ dia: hoje, ids: [...base, ...entram], venciam: plano.total });
+    try {
+        const e = lerExtra(hoje).filter((id) => !adiados.has(id));
+        localStorage.setItem(CHAVE_FILA_EXTRA, JSON.stringify({ dia: hoje, ids: e }));
+    } catch (e) { /* refaz na próxima */ }
+    return adiados.size;
+}
+
+/** Quantas questões têm data adiada que ainda vale (para mostrar "Desfazer"). */
+export function totalAdiadas(historico) {
+    const lista = lerAdiadas();
+    return Object.keys(lista).filter((id) => adiadaVale(historico[id], lista[id]) && historico[id].revisaoEm === lista[id].para).length;
+}
+
+/** Volta as questões adiadas para a data que tinham antes da distribuição. */
+export function desfazerDistribuicao(historico) {
+    const lista = lerAdiadas();
+    let n = 0;
+    Object.keys(lista).forEach((id) => {
+        const h = historico[id], a = lista[id];
+        if (adiadaVale(h, a) && h.revisaoEm === a.para && a.de) { h.revisaoEm = a.de; n++; }
+    });
+    gravarAdiadas({});
+    return n;
 }
 
 // Usada na sincronização com a nuvem: a fila gravada no aparelho para hoje (ou null)
