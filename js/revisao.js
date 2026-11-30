@@ -22,11 +22,12 @@
 import { diaLocal } from './storage.js';
 
 // Dias até a próxima revisão, por nível
-export const INTERVALOS = [1, 3, 7, 21];
+export const INTERVALOS = [1, 7, 14, 30]; // 30/11/2026: acerto com certeza volta em 7 dias ou mais, crescendo (era 1, 3, 7, 21)
 // Regra da fila (13/11/2026)
 export const NIVEL_DOMINA_CEDO = 2;      // 2 acertos com certeza em revisões seguidas
 export const CHECAGENS = [45, 90];       // dias até cada checagem de uma Dominada
-export const INTERVALO_DUVIDA = 2;       // acerto na dúvida volta em 2 dias
+export const INTERVALO_DUVIDA = 3;       // acerto na dúvida volta em 3 dias (era 2)
+export const INTERVALO_ERRO_DUVIDA = 2;  // erro na dúvida volta em 2 dias; erro com certeza continua em 1
 
 // Marca a questão como Dominada e agenda a 1ª checagem
 function dominar(h, hoje) {
@@ -81,7 +82,7 @@ function aplicarRespostaBase(h, { acertou, confianca, momento = Date.now(), letr
     if (!acertou) {
         if (letra) h.letraErrada = String(letra).trim().toUpperCase();
         h.nivel = 0;
-        h.revisaoEm = somarDias(hoje, INTERVALOS[0]);
+        h.revisaoEm = somarDias(hoje, comCerteza ? INTERVALOS[0] : INTERVALO_ERRO_DUVIDA);
         h.status = 'erro';
         h.erroComCerteza = comCerteza;
         if (comCerteza) h.jaErrouComCerteza = true;
@@ -219,6 +220,20 @@ export function descansa(h, hoje = diaLocal()) {
     return false;
 }
 
+// Prioridade pela forma como a questão entrou (pedido de 30/11): errou com certeza, errou na dúvida,
+// acertou na dúvida e, por último, acertou com certeza.
+export function categoriaPrioridade(h) {
+    if (!h) return 4;
+    if (h.ultimaResposta === 'errado') return h.ultimaConfianca === 'duvida' ? 1 : 0;
+    return h.ultimaConfianca === 'duvida' ? 2 : 3;
+}
+export function compararPrioridade(ha, hb, ida = '', idb = '') {
+    const ca = categoriaPrioridade(ha), cb = categoriaPrioridade(hb);
+    if (ca !== cb) return ca - cb;
+    if (ha.revisaoEm !== hb.revisaoEm) return ha.revisaoEm < hb.revisaoEm ? -1 : 1;
+    return String(ida).localeCompare(String(idb));
+}
+
 // A questão vence hoje (ou já venceu)?
 export function venceHoje(h, hoje = diaLocal()) {
     return Boolean(h && h.revisaoEm && h.revisaoEm <= hoje);
@@ -329,14 +344,7 @@ export function montarFilaDoDia(questoes, historico, hoje = diaLocal(), { teto =
         const emPausa = pausaDoAssunto(hs, hoje) > 0;
         if (emPausa) pausadas += vencidas.length;
         if (emPausa !== soPausadas) return; // fila normal pula as pausadas; soPausadas (lote extra) pega só elas
-        vencidas.sort((a, b) => {
-            const ha = historico[String(a.id)], hb = historico[String(b.id)];
-            // Erro com certeza primeiro (é o que mais pede revisão), depois as mais atrasadas
-            const ca = ha.erroComCerteza ? 0 : 1, cb = hb.erroComCerteza ? 0 : 1;
-            if (ca !== cb) return ca - cb;
-            if (ha.revisaoEm !== hb.revisaoEm) return ha.revisaoEm < hb.revisaoEm ? -1 : 1;
-            return String(a.id).localeCompare(String(b.id));
-        });
+        vencidas.sort((a, b) => compararPrioridade(historico[String(a.id)], historico[String(b.id)], a.id, b.id));
         candidatos.push(vencidas);
     });
 
@@ -468,7 +476,7 @@ export function relatorioVencidas(questoes, historico, hoje = diaLocal()) {
 // DISTRIBUIR AS VENCIDAS (30/11/2026, pedido do Nathan)
 // ============================================================
 // Quando vencem mais questões do que cabem num dia (ex.: 55 para uma meta de 20), a tela Revisões
-// espalha o excedente nos próximos dias, erro com certeza primeiro. A agenda nova fica numa lista
+// espalha o excedente nos próximos dias, errou com certeza primeiro e acertou com certeza por último. A agenda nova fica numa lista
 // própria (id -> data) porque o histórico da nuvem recalcula a agenda e apagaria a mudança.
 // A data só vale enquanto a questão não for respondida de novo (depois disso a regra normal manda).
 export const CHAVE_ADIADAS = 'appEstudos_RevisaoAdiadas';
@@ -515,13 +523,7 @@ const idsDaFilaDeHoje = (hoje) => {
  */
 export function planejarDistribuicao(questoes, historico, hoje = diaLocal(), porDia = TETO_DIARIO) {
     const vencidas = (questoes || []).filter((q) => venceHoje(historico[String(q.id)], hoje));
-    vencidas.sort((a, b) => {
-        const ha = historico[String(a.id)], hb = historico[String(b.id)];
-        const ca = ha.erroComCerteza ? 0 : 1, cb = hb.erroComCerteza ? 0 : 1;
-        if (ca !== cb) return ca - cb;
-        if (ha.revisaoEm !== hb.revisaoEm) return ha.revisaoEm < hb.revisaoEm ? -1 : 1;
-        return String(a.id).localeCompare(String(b.id));
-    });
+    vencidas.sort((a, b) => compararPrioridade(historico[String(a.id)], historico[String(b.id)], a.id, b.id));
     const feitas = idsDaFilaDeHoje(hoje).filter((id) => historico[id] && !venceHoje(historico[id], hoje)).length;
     const vagasHoje = Math.max(0, porDia - feitas);
     const lotes = [];
