@@ -80,7 +80,6 @@ export function renderizarMeuDia(raiz, dias, { vencidas = 0 } = {}) {
         ${linhaGrupo(`${icone('estrela', 'ic-amarelo')}Questões novas`, hoje.nova)}
         <div class="dia-total">${linhaGrupo('Total de hoje', total)}</div>
     </div>
-    ${linhaMeta}
     <h4 class="dia-subtitulo">Últimos 7 dias</h4>
     <div class="dia-semana">`;
     dias.forEach((d, i) => {

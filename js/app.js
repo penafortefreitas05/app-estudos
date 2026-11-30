@@ -2308,7 +2308,6 @@ if (btnMeuDia && modalMeuDia) {
     btnMeuDia.addEventListener('click', async () => {
         conteudoMeuDia.innerHTML = '<p class="modal-mensagem">Carregando…</p>';
         modalMeuDia.classList.add('visible');
-        desenharBlocoNoMeuDia();
         // Sem internet o pedido à nuvem pode demorar muito: avisa na hora (e desiste depois de 8 s)
         const semRede = navigator.onLine === false;
         const dados = semRede ? null : await Promise.race([
@@ -2319,15 +2318,13 @@ if (btnMeuDia && modalMeuDia) {
             conteudoMeuDia.innerHTML = semRede
                 ? '<p class="modal-mensagem">Sem internet. O "Meu dia" usa o histórico guardado na nuvem e abre quando o sinal voltar. Suas respostas de agora ficam guardadas no aparelho e sobem sozinhas.</p>'
                 : '<p class="modal-mensagem">Entre na sua conta (e confira a internet) para ver o seu dia. Os números vêm do histórico guardado na nuvem.</p>';
-            desenharBlocoNoMeuDia();
-            return;
+                return;
         }
         // Respostas ainda na fila do aparelho entram na conta (30/11): o relatório mostra tudo o que foi feito
         const inicioJanela = new Date(); inicioJanela.setHours(0, 0, 0, 0); inicioJanela.setDate(inicioJanela.getDate() - 6);
         const juntas = juntarComPendentes(dados.linhas, respostasPendentesNaFila().filter(l => new Date(l.created_at) >= inicioJanela));
         renderizarMeuDia(conteudoMeuDia, resumirPorDia(juntas.linhas, dados.jaVistas, 7), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length });
         if (juntas.pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${juntas.pendentes} ${juntas.pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
-        desenharBlocoNoMeuDia();
     });
     document.getElementById('btn-fechar-meu-dia')?.addEventListener('click', () => modalMeuDia.classList.remove('visible'));
     modalMeuDia.addEventListener('click', (e) => { if (e.target === modalMeuDia) modalMeuDia.classList.remove('visible'); });
@@ -3715,6 +3712,13 @@ async function abrirRevisoesApp() {
     const { abrirRevisoes } = await import('./revisoes-tela.js');
     abrirRevisoes({
         questoes, historico, naFila,
+        // O bloco do dia e os retestes saíram do Meu dia (30/11) e moram aqui
+        bloco: (() => {
+            if (!retestes.length) retestes = lerRetestesLocal();
+            const b = lerBloco();
+            return { titulo: b ? b.assunto : '', sub: b ? (b.suspenso ? 'Suspenso: você está vendo todos os assuntos' : b.materia) : 'Nenhum bloco escolhido', tem: Boolean(b), retestes: totalRetestesVencidos(retestes) };
+        })(),
+        aoBloco: () => document.getElementById('btn-bloco-dia')?.click(),
         aoRefazer: (lista) => {
             encerrarProva();
             entrarFoco(lista, { silencioso: true, titulo: "Revisões" });
