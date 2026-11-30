@@ -75,7 +75,7 @@ const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
  * opcoes.aoMudar(): chamada depois de tirar/devolver (o app salva o histórico e atualiza os números)
  * opcoes.naFila(id): a questão está na fila de hoje?
  */
-export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => {}, naFila = () => false }) {
+export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => {}, naFila = () => false, bloco = null, aoBloco = () => {} }) {
     if (document.querySelector('.rv-tela')) return;
     const focoAntes = document.activeElement;
     let aba = 'hoje', materia = '', tipo = '', busca = '', mostrando = PAGINA;
@@ -101,6 +101,12 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
             <button type="button" class="ce-sair" data-rv="fechar" aria-label="Fechar as revisões">${icone('fechar')}</button>
         </header>
         <div class="ce-corpo">
+            ${bloco ? `<section class="rv-bloco" aria-label="Bloco do dia">
+                <p class="rv-bloco-rotulo">Bloco do dia</p>
+                <p class="rv-bloco-titulo">${esc(bloco.titulo || 'Nenhum bloco escolhido')}</p>
+                ${bloco.titulo ? `<p class="rv-linha">${esc(bloco.sub)}</p>` : ''}
+                <div class="ce-acoes"><button type="button" class="ce-btn" data-rv="bloco">${bloco.tem ? 'Continuar bloco' : 'Escolher bloco'}</button>${bloco.retestes ? `<button type="button" class="ce-btn" data-rv="bloco">Ver retestes (${bloco.retestes})</button>` : ''}</div>
+            </section>` : ''}
             <div class="ce-estados rv-abas"></div>
             <div class="rv-distribuir" hidden></div>
             <details class="rv-resumo" hidden><summary>Resumo por matéria</summary><div class="rv-resumo-corpo"></div></details>
@@ -299,6 +305,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         if (acao === 'mais') { mostrando += PAGINA; return desenhar(); }
 
         if (acao === 'resumo') { materia = alvo.dataset.m; tipo = alvo.dataset.t; mostrando = PAGINA; desenhar(); el.querySelector('.ce-lista').scrollIntoView({ block: 'start' }); return; }
+        if (acao === 'bloco') { fechar(); aoBloco(); return; }
         if (acao === 'tipo-filtro') { tipo = alvo.dataset.v; mostrando = PAGINA; return desenhar(); }
         if (acao === 'refazer-todas') {
             // Com a lista grande, refaz só as primeiras do dia (meta diária); o resto fica para outro dia
