@@ -3559,3 +3559,20 @@ body.modo-bancada { overflow: hidden; }
 .ce-grupo { margin: 1.1rem 0 0.5rem; font-size: 0.95rem; font-weight: 700; color: #f1f5f9; }
 .ce-grupo span { display: block; margin-top: 0.1rem; font-size: 0.78rem; font-weight: 500; color: #94a3b8; }
 .at-continuar-caixa { margin-bottom: 1rem; } .at-continuar-caixa .at-continuar { margin-bottom: 0; }
+/* v248 (Sala Design, 30/11): Laboratório com entrada clara e menu Projeto */
+.bc-menu { position: relative; }
+.bc-menu > summary { list-style: none; cursor: pointer; border: 1px solid #334155; background: #1e293b; color: #e2e8f0; border-radius: 8px; padding: 6px 10px; }
+.bc-menu > summary::-webkit-details-marker { display: none; }
+.bc-menu[open] > summary { background: #273449; }
+.bc-menu-lista { position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; display: flex; flex-direction: column; gap: 4px; min-width: 230px; padding: 6px; background: #111c33; border: 1px solid #334155; border-radius: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.bancada .bc-menu-lista button { text-align: left; border-color: transparent; background: transparent; }
+.bancada .bc-menu-lista button:hover { background: #1e293b; }
+.bc-comecar { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px; text-align: center; }
+.bc-comecar[hidden] { display: none; }
+.bc-comecar-tit { margin: 0; font-size: 18px; font-weight: 700; color: #e2e8f0; }
+.bc-comecar-opcoes { display: grid; grid-template-columns: repeat(2, minmax(0, 300px)); gap: 14px; }
+.bancada .bc-comecar-op { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 14px; text-align: left; background: #111c33; border-color: #334155; }
+.bancada .bc-comecar-op.destaque { border-color: #3b82f6; background: #0b1a3a; }
+.bc-comecar-op b { font-size: 16px; color: #fff; }
+.bc-comecar-op span { font-size: 13.5px; line-height: 1.45; color: #94a3b8; }
+.bancada .bc-comecar-link { border: 0; background: none; color: #93c5fd; text-decoration: underline; }

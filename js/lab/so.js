@@ -68,7 +68,7 @@ export function abrirLabSO() {
         <header class="bc-topo">
             <div class="bc-titulo"><span class="bc-faixa">Laboratório</span></div>
             ${BOTOES_LAB('so')}
-            <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões</button></div>
+            <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões guiadas</button></div>
             <button type="button" class="bc-sair" data-acao="fechar" aria-label="Sair do laboratório">✕</button>
         </header>
         <div class="so-corpo">
