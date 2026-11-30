@@ -3576,3 +3576,14 @@ body.modo-bancada { overflow: hidden; }
 .bc-comecar-op b { font-size: 16px; color: #fff; }
 .bc-comecar-op span { font-size: 13.5px; line-height: 1.45; color: #94a3b8; }
 .bancada .bc-comecar-link { border: 0; background: none; color: #93c5fd; text-decoration: underline; }
+/* v249 (Sala Design, 30/11): refinamento. 1) Avatar mais baixo em notebook de tela baixa, para o menu caber
+   sem rolar; 2) textos secundários com mais contraste (#64748b no fundo escuro ficava perto de 3,6:1). */
+@media (min-width: 769px) and (max-height: 860px) { .pers-figura img { height: 150px; } .pers-cartao { gap: 0.4rem; } .pers-atr { min-height: 1.9rem; padding: 0.22rem 0.2rem; } }
+@media (min-width: 769px) and (max-height: 720px) { .pers-figura img { height: 110px; } }
+.brand p, .resumo-detalhe, .painel-dica, .foco-atalhos, .campo-contador, .bv-progresso, .painel-vazio,
+.explicacao-desempenho.dica-toque, .sa-grupo, .ft-dica, .ft-grupo, .ce-chip span, .sm-dica, .sm-aviso,
+.sm-liq-conta, .sm-rm small, .sm-dica-sem, .totais-nota, .header-info .badge-info, .tag-item, .ft-ativos-vazio,
+.cq .cq-origem, .cq-rodape .tentativas, .feed-fim-nota, .pers-atr.medindo .pers-atr-valor, .lab-tabela .lab-nulo { color: #8b9bb4; }
+.pers-recolher { all: unset; box-sizing: border-box; cursor: pointer; align-self: center; padding: 0.25rem 0.6rem; border-radius: 8px; font-size: 0.75rem; color: #8b9bb4; }
+.pers-recolher:hover, .pers-recolher:focus-visible { color: #e2e8f0; background: #1e293b; }
+.pers-cartao.recolhido .pers-figura, .pers-cartao.recolhido .pers-atributos { display: none; }
