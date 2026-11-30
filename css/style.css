@@ -3518,3 +3518,34 @@ body.modo-bancada { overflow: hidden; }
 .sm-prova-lista li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.3rem 0; border-bottom: 1px solid #111a2e; }
 @media (min-width: 900px) { .sm-mat-lista { grid-template-columns: repeat(3, 1fr); } }
 .sm-sec .mt-legenda + .sm-comecar { margin-top: 0.9rem; }
+/* v246 (Sala Design, 30/11): Revisões com uma ação no topo e filtros recolhidos */
+.rv-hero { margin: 0 0 0.8rem; padding: 0.9rem 1rem 1rem; border: 1px solid #1e3a8a; border-radius: 14px; background: #0b1a3a; }
+.rv-hero[hidden] { display: none; }
+.rv-hero-n { margin: 0 0 0.2rem; font-size: 1.05rem; color: #e2e8f0; }
+.rv-hero-n b { font-size: 1.6rem; color: #fff; margin-right: 0.15rem; }
+.rv-hero .rv-linha { margin: 0 0 0.7rem; }
+.rv-hero-btn { width: 100%; justify-content: center; min-height: 3rem; font-size: 1rem; }
+.rv-hero-nota { margin: 0.6rem 0 0; font-size: 0.8rem; color: #94a3b8; line-height: 1.45; }
+.rv-mais { margin: 0 0 0.6rem; border: 1px solid #1e293b; border-radius: 12px; background: #0f172a; }
+.rv-mais[hidden] { display: none; }
+.rv-mais > summary { padding: 0.75rem 0.9rem; font-size: 0.92rem; font-weight: 600; color: #cbd5e1; cursor: pointer; min-height: 1.4rem; }
+.rv-mais[open] > summary { border-bottom: 1px solid #1e293b; }
+.rv-mais > :not(summary) { margin-left: 0.7rem; margin-right: 0.7rem; }
+.rv-mais > :last-child { margin-bottom: 0.8rem; }
+.rv-mais .ce-materias { margin-top: 0.7rem; }
+.rv-mais-rot { margin: 0.8rem 0 0.4rem; font-size: 0.76rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #94a3b8; }
+.rv-mais .rv-resumo, .rv-mais .rv-lote { border: 0; background: none; margin: 0 0.7rem; }
+.rv-mais .rv-resumo[hidden], .rv-mais .rv-lote[hidden] { display: none; }
+.rv-mais .rv-resumo-corpo { padding: 0; }
+.rv-mais .ce-busca { width: calc(100% - 1.4rem); box-sizing: border-box; margin-top: 0.7rem; }
+.rv-bloco { margin-bottom: 0.8rem; }
+/* v246: tela Questões com atalho de uma linha para o Meu dia; o painel completo mora no Meu dia */
+.home-atalho-dia { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; width: 100%; padding: 0.8rem 1rem; border: 1px solid #1e293b; border-radius: 12px; background: #0f172a; color: #cbd5e1; font-size: 0.92rem; }
+.home-atalho-dia strong { color: #fff; }
+.home-atalho-ver { color: #93c5fd; font-weight: 700; white-space: nowrap; }
+.home-atalho-dia:hover, .home-atalho-dia:focus-visible { border-color: #3b82f6; }
+.md-continuar { width: 100%; margin: 0 0 0.9rem; min-height: 2.9rem; }
+.md-extras { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1rem; }
+.md-extras .home-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+@media (max-width: 560px) { .md-extras .home-grade { grid-template-columns: 1fr; } }
+.rv-hero-sec { width: 100%; justify-content: center; margin-top: 0.6rem; }
