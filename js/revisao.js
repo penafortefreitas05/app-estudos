@@ -59,7 +59,7 @@ export function novoRegistro() {
  * resposta: { acertou, confianca: 'certeza' | 'duvida', momento (ms), letra? }
  * Sem confiança informada (respostas antigas) conta como "certeza".
  */
-export function aplicarResposta(h, { acertou, confianca, momento = Date.now(), letra = null }) {
+function aplicarRespostaBase(h, { acertou, confianca, momento = Date.now(), letra = null }) {
     const hoje = diaLocal(momento);
     const comCerteza = confianca !== 'duvida';
     const emRevisao = Boolean(h.revisaoEm);
@@ -132,6 +132,78 @@ export function aplicarResposta(h, { acertou, confianca, momento = Date.now(), l
     if ((h.diasComAcerto || 0) >= 2) dominar(h, hoje);
     else h.status = 'acerto';
     return h;
+}
+
+/**
+ * Registra uma resposta. Questão tirada da revisão (h.excluidaRevisao) continua contando
+ * acertos e erros, mas não volta para a fila: a agenda fica vazia.
+ */
+export function aplicarResposta(h, resposta) {
+    aplicarRespostaBase(h, resposta);
+    if (h.excluidaRevisao) { h.revisaoEm = null; h.status = statusFora(h.status); }
+    return h;
+}
+
+// ============================================================
+// QUESTÕES TIRADAS DA REVISÃO (30/11/2026, pedido do Nathan)
+// ============================================================
+// Questão de teste ou avançada demais pode ser tirada do banco de revisão. A lista fica no aparelho
+// (id -> como a questão estava) e é reaplicada toda vez que o histórico é carregado, porque o
+// histórico da nuvem não sabe da exclusão e sobrescreveria o registro.
+// Superada e Dominada continuam contando pontos da conta; os outros estados viram "excluida"
+const statusFora = (st) => (st === 'dominada' || st === 'superado' ? st : 'excluida');
+export const CHAVE_EXCLUIDAS = 'appEstudos_RevisaoExcluidas';
+
+export function lerExcluidas() {
+    try {
+        const v = JSON.parse(localStorage.getItem(CHAVE_EXCLUIDAS) || '{}');
+        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) { return {}; }
+}
+function gravarExcluidas(v) {
+    try { localStorage.setItem(CHAVE_EXCLUIDAS, JSON.stringify(v)); } catch (e) { /* sem espaço: vale só até fechar o app */ }
+}
+
+/** Aplica a lista de excluídas ao histórico (muda o objeto). Chamada ao carregar o histórico. */
+export function aplicarExclusoes(historico) {
+    if (!historico || typeof historico !== 'object') return historico;
+    const lista = lerExcluidas();
+    Object.keys(lista).forEach((id) => {
+        const h = historico[id];
+        if (!h) return;
+        if (!h.excluidaRevisao) h.excluidaRevisao = true;
+        if (h.revisaoEm) h.revisaoEm = null;
+        h.status = statusFora(h.status);
+    });
+    return historico;
+}
+
+/** Tira a questão da revisão. Guarda como ela estava para poder devolver. */
+export function excluirDaRevisao(historico, id, agora = Date.now()) {
+    const k = String(id);
+    const h = historico && historico[k];
+    if (!h) return false;
+    const lista = lerExcluidas();
+    if (!lista[k]) lista[k] = { em: agora, status: h.status || 'novo', revisaoEm: h.revisaoEm || null };
+    gravarExcluidas(lista);
+    h.excluidaRevisao = true; h.revisaoEm = null; h.status = statusFora(h.status);
+    return true;
+}
+
+/** Devolve a questão à revisão: erro volta hoje; o resto volta amanhã. */
+export function devolverARevisao(historico, id, hoje = diaLocal()) {
+    const k = String(id);
+    const lista = lerExcluidas();
+    const antes = lista[k];
+    delete lista[k];
+    gravarExcluidas(lista);
+    const h = historico && historico[k];
+    if (!h) return false;
+    delete h.excluidaRevisao;
+    if (h.ultimaResposta === 'errado') { h.status = 'erro'; h.revisaoEm = hoje; h.nivel = 0; }
+    else if (antes && antes.status && antes.status !== 'excluida') { h.status = antes.status; h.revisaoEm = antes.revisaoEm && antes.revisaoEm > hoje ? antes.revisaoEm : somarDias(hoje, 1); }
+    else { h.status = h.tentativas ? 'acerto' : 'novo'; h.revisaoEm = somarDias(hoje, 1); }
+    return true;
 }
 
 // Regra da fila (R3): a questão "descansa" fora do Praticar quando já está Dominada (até a checagem)

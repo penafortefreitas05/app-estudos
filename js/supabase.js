@@ -97,6 +97,11 @@ function lerFila() {
     }
 }
 
+// Respostas deste aparelho que ainda não chegaram à nuvem (para o Meu dia contar tudo, 30/11/2026)
+export function respostasPendentesNaFila() {
+    return lerFila().filter(l => l && l.questao_id && l.created_at);
+}
+
 function gravarFila(fila) {
     try {
         if (fila.length) localStorage.setItem(CHAVE_FILA_NUVEM, JSON.stringify(fila.slice(-5000)));
