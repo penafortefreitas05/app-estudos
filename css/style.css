@@ -3665,3 +3665,23 @@ body.anot-aberta { overflow: hidden; }
 .an-conceito { border-left-color: #818cf8; background: #121633; }
 .an-solto { margin-top: 0.2rem; }
 .an-resp { padding-top: 0.3rem; border-top: 1px dashed #334155; }
+/* v253: motor do dia (tipo de dia no Bloco do dia, no cartão de hoje e no Meu dia) */
+.bd-tipo { border-color: #1e3a8a; background: linear-gradient(135deg, #0b1a3a, #0f172a 80%); }
+.bd-tipo-rot { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #93c5fd; }
+.bd-tipo-nome { margin: 0.15rem 0 0.3rem; font-size: 1.35rem; color: #fff; }
+.bd-tipo-motivo { margin: 0.35rem 0 0; font-size: 0.85rem; color: #cbd5e1; }
+.bd-trocar { margin-top: 0.6rem; }
+.bd-trocar > summary { cursor: pointer; font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
+.bd-trocar-op { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.bd-ontem { margin: 0.4rem 0 0.6rem; padding: 0.6rem 0.75rem; border-radius: 10px; border: 1px solid #a16207; background: #1c160b; font-size: 0.88rem; color: #fde68a; }
+.bd-ontem p { margin: 0 0 0.5rem; }
+.bd-ok { margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; border-radius: 10px; background: #052e16; color: #bbf7d0; font-weight: 600; }
+.bd-passo-btn.principal { background: #2563eb; border-color: #2563eb; color: #fff; }
+.hoje-tipo { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 0.55rem; width: 100%; margin: 0.15rem 0 0.75rem; padding: 0.55rem 0.75rem; border-radius: 10px; background: #0b1a3a; border: 1px solid #1e3a8a; color: #cbd5e1; font-size: 0.88rem; }
+.hoje-tipo b { color: #fff; }
+.hoje-tipo-ver { margin-left: auto; color: #93c5fd; font-weight: 700; }
+.hoje-tipo:focus-visible, .md-tipo:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
+.md-tipo { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 0.6rem; width: 100%; margin: 0 0 0.7rem; padding: 0.7rem 0.85rem; border-radius: 12px; background: #0b1a3a; border: 1px solid #1e3a8a; color: #e2e8f0; }
+.md-tipo > span:first-child { font-size: 1.4rem; }
+.md-tipo small { display: block; margin-top: 0.1rem; font-size: 0.78rem; color: #94a3b8; }
+.md-tipo > span:last-child { margin-left: auto; color: #93c5fd; font-weight: 700; }

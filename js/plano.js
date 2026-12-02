@@ -17,7 +17,7 @@ const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
 // Ciclo da semana (decidido em 08/11/2026): com 3 dias ou mais, o ÚLTIMO dia é de comprovação
 // (simulado), o PENÚLTIMO é de recuperação (revisão + Caderno de erros, sem assunto novo) e os
 // demais são de evolução (assunto novo + Praticar). Com menos de 3 dias, todos são de evolução.
-export const TIPOS_DIA = { evolucao: 'evolução', recuperacao: 'recuperação', comprovacao: 'comprovação' };
+export const TIPOS_DIA = { evolucao: 'assunto novo', recuperacao: 'recuperação', comprovacao: 'simulado', leve: 'dia leve' };
 export function tipoDoDia(indice, total) {
     if (total < 3) return 'evolucao';
     if (indice === total - 1) return 'comprovacao';
@@ -82,7 +82,9 @@ export function montarPlano({ perfil, grupos, aprendidos = {}, hoje = new Date()
     const dias = ordemSemana.map((n, indice) => {
         const data = new Date(segunda);
         data.setDate(segunda.getDate() + ((n + 6) % 7));
-        const tipo = tipoDoDia(indice, ordemSemana.length);
+        // v253: o tipo vem do calendário (sábado simulado, domingo leve), igual ao motor do dia (js/dia.js).
+        // Erros e reteste não dá para prever: o Bloco do dia decide no próprio dia, pelos números.
+        const tipo = n === 6 ? 'comprovacao' : n === 0 ? 'leve' : 'evolucao';
         const dataIso = iso(data);
         const passou = dataIso < hojeIso;
         if (tipo !== 'evolucao') {
@@ -119,5 +121,5 @@ export function montarPlano({ perfil, grupos, aprendidos = {}, hoje = new Date()
 
     const hojeEhDia = dias.some((d) => d.hoje);
     const proximo = dias.find((d) => d.data > hojeIso) || null;
-    return { horas, dias, hojeEhDia, proximo, ciclos: ordemSemana.length >= 3 };
+    return { horas, dias, hojeEhDia, proximo, ciclos: true };
 }

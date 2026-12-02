@@ -36,7 +36,7 @@ import { situacaoDaSubida } from './nivel-praticar.js';
 import { abrirSimulado, abrirResultado, lerSimuladosLocais, guardarSimuladoLocal, mesclarSimulados, novoId } from './simulado-tela.js';
 import { lerReceita, casarReceita, catalogoDe, montarPelaReceita } from './receita.js';
 import { abrirBlocoDoDia } from './bloco-tela.js';
-import { lerBloco, gravarBloco, limparBloco, suspenderBloco, marcarPasso, retestesDoDia, totalRetestesVencidos, lerRetestesLocal, gravarRetestesLocal, mesclarRetestes, usarUsuarioRetestes, diaDeHoje, formatarDiaBR } from './bloco.js';
+import { lerBloco, gravarBloco, limparBloco, suspenderBloco, retestesDoDia, resumoDoBloco, diagnosticadosHoje, totalRetestesVencidos, lerRetestesLocal, gravarRetestesLocal, mesclarRetestes, usarUsuarioRetestes, diaDeHoje, formatarDiaBR } from './bloco.js';
 // ==================== FIM ====================
 
 // ---------- 1.2 Supabase (banco e cliente) ----------
@@ -96,6 +96,8 @@ import {
 // ---------- 1.45 Revisão espaçada ----------
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
 import { missoesPorDia } from './lab-feitas.js';
+import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, registrarResultadoDoDia, TIPOS } from './dia.js';
+import { totalParaRevisar as anotacoesVencidas } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
 import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA } from './revisao.js';
@@ -2303,6 +2305,7 @@ if (btnMeuDia && modalMeuDia) {
         if (!a) return;
         modalMeuDia.classList.remove('visible');
         if (a.dataset.md === 'continuar') { continuarHoje(); return; }
+        if (a.dataset.md === 'bloco') { document.getElementById('btn-bloco-dia')?.click(); return; }
         if (a.dataset.md === 'mais') {
             const n = ampliarFilaDoDia(questoes, historico);
             if (n) { atualizarPlacar(historico, questoes); document.getElementById('btn-modo-revisao')?.click(); }
@@ -2331,6 +2334,8 @@ if (btnMeuDia && modalMeuDia) {
         } else ({ linhas, jaVistas } = dadosLocaisMeuDia(pendentesTodas, historico));
         renderizarMeuDia(conteudoMeuDia, resumirPorDia(linhas, jaVistas, 7, agora), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length, lab: missoesPorDia(7, agora) });
         conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="btn-primary md-continuar" data-md="continuar">▶ Continuar o treino de hoje</button>`);
+        { const t = tipoHoje(); const sit = situacaoDoDia(t.tipo, autoDoDia()); const info = TIPOS[t.tipo];
+          conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="md-tipo" data-md="bloco"><span aria-hidden="true">${info.ic}</span><span>Hoje: dia de <b>${esc(info.nome.toLowerCase())}</b><small>${t.trocado ? `Você escolheu (o app sugeriu ${esc(TIPOS[t.sugerido].nome.toLowerCase())})` : esc(t.motivo)} · ${sit.feitos} de ${sit.passos.length} passos</small></span><span aria-hidden="true">›</span></button>`); }
         if (!nuvem) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">${semRede ? 'Sem internet' : 'Sem conexão com a nuvem'}: os números vêm deste aparelho (respostas ainda não enviadas). Os dias que já subiram para a nuvem voltam a aparecer quando o sinal voltar.</p>`);
         else if (pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${pendentes} ${pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
         conteudoMeuDia.insertAdjacentHTML('beforeend', htmlExtrasMeuDia({
@@ -2524,8 +2529,17 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         aoApagarReteste: apagarRetesteDoBloco,
         aoAbrirRevisao: () => document.getElementById('btn-modo-revisao')?.click(),
         aoCaderno: (b) => abrirCadernoApp(b),
-        aoRever: (b) => abrirEscolhaAprender({ materia: b.materia }),
-        aoPraticar: (b) => praticarAssunto(b.materia, b.assunto)
+        // v253 (D1 da auditoria): abre o Aprender NO assunto do bloco, não só na matéria
+        aoRever: (b) => abrirEscolhaAprender({ materia: b.materia, assunto: b.assunto }),
+        aoPraticar: (b) => praticarAssunto(b.materia, b.assunto),
+        // v253: motor do dia
+        tipo: tipoHoje,
+        auto: () => autoDoDia(),
+        aoTrocarTipo: (t) => { trocarTipo(t); colocarCartaoHoje(); },
+        aoAnotacoes: abrirAnotacoesApp,
+        aoSimulado: () => document.getElementById('btn-painel-simulado')?.click(),
+        aoAprender: () => abrirEscolhaAprender(),
+        aoFechamento: () => registrarResultadoDoDia(resultadoDoDia())
     });
 });
 
@@ -3302,6 +3316,53 @@ if (gavetaDesempenho) {
 // o que fazer agora: primeiro a revisão, depois as novas, até a meta. "Continuar" abre o Foco.
 const CHAVE_SEMANA_DISPENSADA = "appEstudos_ResumoSemanaDispensado";
 
+// ---------- v253: motor do dia (js/dia.js). Um só lugar decide o tipo de hoje; tudo lê daqui. ----------
+function numerosDeHoje() {
+    if (!retestes.length && usuarioAtual) { usarUsuarioRetestes(usuarioAtual.id); retestes = lerRetestesLocal(); }
+    let perfil = null; try { perfil = obterPerfilAtivo(); } catch (e) { /* sem perfil */ }
+    return numerosDoDia({ historico, retestesVencidos: totalRetestesVencidos(retestes), anotacoesVencidas: anotacoesVencidas(), horas: perfil && perfil.horas });
+}
+function tipoHoje() { return tipoDeHoje(numerosDeHoje()); }
+// O que o app consegue marcar sozinho em cada passo (o resto a pessoa marca)
+function autoDoDia() {
+    const inicioHoje = new Date(); inicioHoje.setHours(0, 0, 0, 0);
+    const deHoje = (h) => h && Number(h.ultimaData) >= inicioHoje.getTime();
+    atualizarFilaDoDia(questoes, historico);
+    const fila = filaDeHoje();
+    const b = lerBloco();
+    const r = b ? resumoDoBloco(questoes, historico, b) : null;
+    const n = numerosDeHoje();
+    let novasHoje = 0, refeitasHoje = 0;
+    questoes.forEach((q) => {
+        const h = historico[String(q.id)];
+        if (!deHoje(h)) return;
+        if (b && q.materia === b.materia && q.assunto === b.assunto && (h.tentativas || 0) <= 1) novasHoje++;
+        if ((h.erros || 0) > 0 && (h.tentativas || 0) >= 2) refeitasHoje++;
+    });
+    const simuladoHoje = (homeSimulados || lerSimuladosLocais()).some((x) => x && x.em && new Date(x.em) >= inicioHoje);
+    return {
+        revisar: fila.total ? fila.restantes.length === 0 : true,
+        'erros-bloco': Boolean(r && r.erros === 0),
+        questoes: Boolean(r && (novasHoje >= 5 || r.novas === 0)),
+        caderno: n.cadernoAberto === 0 || diagnosticadosHoje() >= Math.min(5, n.cadernoAberto),
+        refazer: n.cadernoAberto === 0 || refeitasHoje >= 5,
+        anotacoes: anotacoesVencidas() === 0,
+        retestes: totalRetestesVencidos(retestes) === 0,
+        simulado: simuladoHoje
+    };
+}
+function resultadoDoDia() {
+    const inicioHoje = new Date(); inicioHoje.setHours(0, 0, 0, 0);
+    let respondidas = 0, errosCerteza = 0;
+    Object.values(historico).forEach((h) => {
+        if (!h || Number(h.ultimaData) < inicioHoje.getTime()) return;
+        respondidas++;
+        if (h.ultimaResposta === 'errado' && h.ultimaConfianca === 'certeza') errosCerteza++;
+    });
+    return { respondidas, errosCerteza, missoes: (missoesPorDia(1)[0] || {}).lab + (missoesPorDia(1)[0] || {}).bolso || 0 };
+}
+function abrirAnotacoesApp() { import('./anotacoes.js').then(m => m.abrirAnotacoes()).catch(() => showToast("Não deu para abrir as Anotações. Atualize o app e tente de novo.")); }
+
 function questoesParaRevisarHoje() {
     atualizarFilaDoDia(questoes, historico);
     return filaDeHoje().restantes;
@@ -3354,7 +3415,12 @@ function colocarCartaoHoje() {
     const totalRev = Math.max(fila.total || 0, revisar.length);
     const feitasRev = Math.max(0, totalRev - revisar.length);
     const naRevisao = revisar.length > 0;
-    const textoNovas = meta && meta.meta ? `Novas · até ${meta.meta}` : "Novas";
+    // v253: o passo 2 é o miolo do tipo de hoje (motor do dia); em dia de assunto novo continua "Novas"
+    const tHoje = tipoHoje();
+    const infoHoje = TIPOS[tHoje.tipo];
+    const sitHoje = situacaoDoDia(tHoje.tipo, autoDoDia());
+    const MIOLO_CURTO = { erros: 'Caderno de erros', reteste: 'Anotações e retestes', simulado: 'Simulado', leve: '1 cartão' };
+    const textoNovas = tHoje.tipo !== 'novo' ? MIOLO_CURTO[tHoje.tipo] : (meta && meta.meta ? `Novas · até ${meta.meta}` : "Novas");
     const passo1 = totalRev
         ? (naRevisao ? `Revisão · ${totalRev}` : `Revisão ${icone("certo")}`)
         : "Revisão · nada hoje";
@@ -3363,6 +3429,10 @@ function colocarCartaoHoje() {
         barra = Math.round(feitasRev * 100 / totalRev);
         textoBarra = `${feitasRev} de ${totalRev} ${totalRev === 1 ? "revisada" : "revisadas"}`;
         botao = feitasRev ? "Continuar a revisão" : "Começar a revisão";
+    } else if (tHoje.tipo !== 'novo') {
+        barra = Math.round(sitHoje.feitos * 100 / sitHoje.passos.length);
+        textoBarra = `${totalRev ? 'Revisão feita. ' : ''}Agora: ${MIOLO_CURTO[tHoje.tipo].toLowerCase()} (${sitHoje.feitos} de ${sitHoje.passos.length} passos).`;
+        botao = "Ver os passos de hoje";
     } else {
         barra = meta && meta.meta ? Math.min(100, Math.round(meta.feitas * 100 / meta.meta)) : 0;
         textoBarra = meta && meta.meta ? `${Math.min(meta.feitas, meta.meta)} de ${meta.meta} hoje` : (totalRev ? "Revisão feita. Agora, as questões novas." : "Nada para revisar hoje. Siga com as questões novas.");
@@ -3381,6 +3451,7 @@ function colocarCartaoHoje() {
     caixa.innerHTML = `
         <p class="hoje-rotulo">Hoje</p>
         <h2 class="hoje-titulo">Seu treino de hoje</h2>
+        <button type="button" class="hoje-tipo" aria-label="Ver os passos de hoje"><span aria-hidden="true">${infoHoje.ic}</span><span>Hoje: dia de <b>${esc(infoHoje.nome.toLowerCase())}</b> · ${sitHoje.feitos} de ${sitHoje.passos.length} passos</span><span class="hoje-tipo-ver">›</span></button>
         <div class="hoje-passos">
             <span class="hoje-passo${naRevisao ? " ativo" : " feito"}"><b>1</b>${passo1}</span>
             <span class="hoje-passo-linha" aria-hidden="true"></span>
@@ -3388,7 +3459,7 @@ function colocarCartaoHoje() {
         </div>
         <div class="hoje-barra" aria-hidden="true"><i style="width:${barra}%"></i></div>
         <p class="hoje-texto">${esc(textoBarra)}</p>
-        <button type="button" class="btn-primary hoje-continuar">${icone("play")}${esc(botao)}</button>
+        <button type="button" class="btn-primary hoje-continuar" data-tipo="${!naRevisao && tHoje.tipo !== 'novo' ? 'passos' : ''}">${icone("play")}${esc(botao)}</button>
         ${textoSemana}`;
     if (antigo) antigo.replaceWith(caixa);
     else container.prepend(caixa);
@@ -3465,6 +3536,7 @@ function continuarHoje() {
 
 if (container) {
     container.addEventListener("click", (e) => {
+        if (e.target.closest(".hoje-tipo") || e.target.closest('.hoje-continuar[data-tipo="passos"]')) { document.getElementById('btn-bloco-dia')?.click(); return; }
         if (e.target.closest(".hoje-continuar")) { continuarHoje(); return; }
         // v192: Home nova
         if (e.target.closest(".home-explorar")) { exploracaoAberta = !exploracaoAberta; aplicarHomeNova(true); return; }
@@ -3677,6 +3749,7 @@ function praticarAssunto(materia, assunto) {
 // Sem os cartões (primeira vez sem internet), avisa em vez de abrir vazio.
 async function abrirEscolhaAprender(opcoes = {}) {
     const abriu = await abrirAprender({
+        tipoDoDiaHoje: () => { const t = tipoHoje(); return { ...t, info: TIPOS[t.tipo] }; },
         ordemMaterias: [...new Set([...MATERIAS_PARA_COMECAR, ...ORDEM_MACROS])],
         assuntoVisivel: assuntoDoConcurso(),
         perfil: obterPerfilAtivo(),
@@ -3693,7 +3766,8 @@ async function abrirEscolhaAprender(opcoes = {}) {
         nivelPraticar: (materia, assunto) => NOMES_NIVEL_PRATICAR[nivelDoPraticar(materia, assunto)] || "",
         avisoSemQuestoes,
         aoPraticar: praticarAssunto,
-        materia: opcoes.materia
+        materia: opcoes.materia,
+        assunto: opcoes.assunto
     });
     if (!abriu) showToast("Os cartões do Aprender não carregaram. Abra o app com internet uma vez para baixá-los.", "info", 5000);
 }
@@ -3747,7 +3821,7 @@ async function abrirCadernoApp(soAssunto = null) {
     try { cartoesAssuntoCache = new Map((await assuntosComCartoes()).map(a => [`${a.materia}|${a.assunto}`, a.cartoes])); } catch (e) { /* sem cartões: fica sem a linha de conceito */ }
     abrirCaderno({
         questoes, historico, naFila, soAssunto,
-        aoProximaEtapa: () => { const b = lerBloco(); if (b) marcarPasso(b, 'erros'); document.getElementById('btn-bloco-dia')?.click(); },
+        aoProximaEtapa: () => { const b = lerBloco(); marcarFeito(b ? 'erros-bloco' : 'caderno'); document.getElementById('btn-bloco-dia')?.click(); },
         cartoesDoAssunto: (mat, ass) => cartoesAssuntoCache.get(`${mat}|${ass}`) || [],
         pedirIA: pedirExplicacaoIA,
         // Ver a resposta certa e o comentário antes de refazer; funciona sem internet se o pacote offline estiver baixado

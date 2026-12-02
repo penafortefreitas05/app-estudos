@@ -105,7 +105,7 @@ function guardarUltimo(materia, assunto) {
 // opcoes.aoAbrirRevisao/aoAbrirCaderno/aoAbrirSimulado(): atalhos dos dias de recuperação e comprovação; opcoes.prioridades(): assuntos a focar na recuperação
 // opcoes.materia: matéria já escolhida ao abrir (ex.: primeira sessão guiada)
 // Devolve false quando não há cartões carregados (ex.: sem internet na primeira vez).
-export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => false, nivelPraticar = () => '', avisoSemQuestoes = () => '', aoPraticar, materia: materiaInicial, assuntoVisivel = null, perfil = null, aoConfigurarPlano, aoAbrirRevisao, aoAbrirCaderno, aoAbrirSimulado, prioridades, aoBloco = null, retestesVencidos = () => 0 } = {}) {
+export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => false, nivelPraticar = () => '', avisoSemQuestoes = () => '', aoPraticar, materia: materiaInicial, assuntoVisivel = null, perfil = null, aoConfigurarPlano, aoAbrirRevisao, aoAbrirCaderno, aoAbrirSimulado, prioridades, aoBloco = null, retestesVencidos = () => 0, assunto: assuntoInicial = null, tipoDoDiaHoje = null } = {}) {
     if (document.querySelector('.aprender-tela')) return true;
     const todos = await assuntosComCartoes();
     if (!todos.length) return false;
@@ -215,7 +215,15 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         const hoje = plano.dias.find(d => d.hoje);
         const tag = (d) => (plano.ciclos ? ` · ${TIPOS_DIA[d.tipo]}` : '');
         let topo;
-        if (hoje && hoje.tipo === 'recuperacao') {
+        const motor = hoje && typeof tipoDoDiaHoje === 'function' ? tipoDoDiaHoje() : null;
+        if (motor) {
+            // v253: um motor só. O tipo de hoje vem do Bloco do dia (js/dia.js); o plano só mostra e sugere assuntos.
+            const bloco = lerBloco();
+            topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Hoje é dia de ${esc(motor.info.nome.toLowerCase())} · ${esc(hoje.nome.toLowerCase())}</p>
+                <p class="at-plano-texto">${esc(motor.motivo)}</p>
+                ${motor.tipo === 'novo' && !(bloco && !bloco.suspenso) ? `<p class="at-plano-texto">Sugestão de assunto do plano:</p>${blocosHtml(hoje)}` : ''}
+                <div class="at-plano-acoes"><button type="button" class="at-plano-btn" data-acao="bloco">Ver os passos de hoje</button></div>`;
+        } else if (hoje && hoje.tipo === 'recuperacao') {
             const prio = typeof prioridades === 'function' ? prioridades() : [];
             const lista = prio.length
                 ? `<p class="at-plano-texto">Onde focar (mais erros, e os feitos com certeza pesam mais):</p>
@@ -247,10 +255,10 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
                 <p class="at-plano-texto">Seu próximo dia de estudo: <b>${esc(prox.nome.toLowerCase())}</b>${plano.proximo ? '' : ' (semana que vem)'}.</p>`;
         }
         const semana = plano.dias.map(d => `
-            <div class="at-plano-dia${d.hoje ? ' hoje' : ''}"><p class="at-plano-dia-nome">${esc(d.nome)}${d.hoje ? ' · hoje' : ''} <span>${d.tipo === 'evolucao' ? `${plano.ciclos ? 'evolução · ' : ''}${d.questoes} questões` : TIPOS_DIA[d.tipo]}</span></p>
-            ${d.tipo === 'recuperacao' ? '<p class="at-plano-dia-linha">Revisar hoje e Caderno de erros</p>' : d.tipo === 'comprovacao' ? '<p class="at-plano-dia-linha">Simulado e resultado por matéria</p>' : d.blocos.map(b => `<p class="at-plano-dia-linha"><b>${esc(b.materia)}</b>: ${b.assuntos.map(a => (a.feito ? '✓ ' : '') + esc(a.assunto)).join(', ')}</p>`).join('') || '<p class="at-plano-dia-linha">Questões e revisão</p>'}</div>`).join('');
+            <div class="at-plano-dia${d.hoje ? ' hoje' : ''}"><p class="at-plano-dia-nome">${esc(d.nome)}${d.hoje ? ' · hoje' : ''} <span>${d.hoje && motor ? esc(motor.info.nome.toLowerCase()) : d.tipo === 'evolucao' ? `assunto novo · ${d.questoes} questões` : TIPOS_DIA[d.tipo]}</span></p>
+            ${d.tipo === 'leve' ? '<p class="at-plano-dia-linha">Dia leve: revisão e 1 cartão</p>' : d.tipo === 'recuperacao' ? '<p class="at-plano-dia-linha">Revisar hoje e Caderno de erros</p>' : d.tipo === 'comprovacao' ? '<p class="at-plano-dia-linha">Simulado e resultado por matéria</p>' : d.blocos.map(b => `<p class="at-plano-dia-linha"><b>${esc(b.materia)}</b>: ${b.assuntos.map(a => (a.feito ? '✓ ' : '') + esc(a.assunto)).join(', ')}</p>`).join('') || '<p class="at-plano-dia-linha">Questões e revisão</p>'}</div>`).join('');
         area.innerHTML = `<div class="at-plano">${topo}
-            <div class="at-plano-rodape"><details class="at-plano-semana"><summary>Ver a semana (${plano.dias.length} ${plano.dias.length === 1 ? 'dia' : 'dias'} · ${plano.horas} h)</summary>${plano.ciclos ? '' : '<p class="at-plano-texto">Com 3 dias ou mais, o plano ganha um dia de recuperação e um de comprovação.</p>'}${semana}</details>
+            <div class="at-plano-rodape"><details class="at-plano-semana"><summary>Ver a semana (${plano.dias.length} ${plano.dias.length === 1 ? 'dia' : 'dias'} · ${plano.horas} h)</summary><p class="at-plano-texto">Sábado é simulado e domingo é leve. Nos outros dias o Bloco do dia decide pelos números: assunto novo, ou erros e reteste quando acumulam.</p>${semana}</details>
             <button type="button" class="at-plano-link" data-acao="configurar-plano" aria-label="Ajustar dias e horas">Ajustar</button></div></div>`;
     }
 
@@ -396,5 +404,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
     requestAnimationFrame(() => el.classList.add('visivel'));
     const primeiro = q('.at-continuar') || q('.at-materia');
     if (primeiro) primeiro.focus({ preventScroll: true });
+    // v253 (D1): pedido para abrir direto um assunto (ex.: "Abrir no Aprender" do Bloco do dia)
+    if (assuntoInicial && materiaInicial && grupos.some(g => g.materia === materiaInicial && g.assuntos.some(a => a.assunto === assuntoInicial))) abrirAssunto(materiaInicial, assuntoInicial);
     return true;
 }
