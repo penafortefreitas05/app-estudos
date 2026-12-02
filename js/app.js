@@ -2335,7 +2335,7 @@ if (btnMeuDia && modalMeuDia) {
         renderizarMeuDia(conteudoMeuDia, resumirPorDia(linhas, jaVistas, 7, agora), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length, lab: missoesPorDia(7, agora) });
         conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="btn-primary md-continuar" data-md="continuar">▶ Continuar o treino de hoje</button>`);
         { const t = tipoHoje(); const sit = situacaoDoDia(t.tipo, autoDoDia()); const info = TIPOS[t.tipo];
-          conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="md-tipo" data-md="bloco"><span aria-hidden="true">${info.ic}</span><span>Hoje: dia de <b>${esc(info.nome.toLowerCase())}</b><small>${t.trocado ? `Você escolheu (o app sugeriu ${esc(TIPOS[t.sugerido].nome.toLowerCase())})` : esc(t.motivo)} · ${sit.feitos} de ${sit.passos.length} passos</small></span><span aria-hidden="true">›</span></button>`); }
+          conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="md-tipo" data-md="bloco"><span aria-hidden="true">${info.ic}</span><span>Hoje: <b>${esc(info.dia)}</b><small>${t.trocado ? `Você escolheu (o app sugeriu ${esc(TIPOS[t.sugerido].nome.toLowerCase())})` : esc(t.motivo)} · ${sit.feitos} de ${sit.passos.length} passos</small></span><span aria-hidden="true">›</span></button>`); }
         if (!nuvem) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">${semRede ? 'Sem internet' : 'Sem conexão com a nuvem'}: os números vêm deste aparelho (respostas ainda não enviadas). Os dias que já subiram para a nuvem voltam a aparecer quando o sinal voltar.</p>`);
         else if (pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${pendentes} ${pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
         conteudoMeuDia.insertAdjacentHTML('beforeend', htmlExtrasMeuDia({
@@ -3451,7 +3451,7 @@ function colocarCartaoHoje() {
     caixa.innerHTML = `
         <p class="hoje-rotulo">Hoje</p>
         <h2 class="hoje-titulo">Seu treino de hoje</h2>
-        <button type="button" class="hoje-tipo" aria-label="Ver os passos de hoje"><span aria-hidden="true">${infoHoje.ic}</span><span>Hoje: dia de <b>${esc(infoHoje.nome.toLowerCase())}</b> · ${sitHoje.feitos} de ${sitHoje.passos.length} passos</span><span class="hoje-tipo-ver">›</span></button>
+        <button type="button" class="hoje-tipo" aria-label="Ver os passos de hoje"><span aria-hidden="true">${infoHoje.ic}</span><span>Hoje: <b>${esc(infoHoje.dia)}</b> · ${sitHoje.feitos} de ${sitHoje.passos.length} passos</span><span class="hoje-tipo-ver">›</span></button>
         <div class="hoje-passos">
             <span class="hoje-passo${naRevisao ? " ativo" : " feito"}"><b>1</b>${passo1}</span>
             <span class="hoje-passo-linha" aria-hidden="true"></span>

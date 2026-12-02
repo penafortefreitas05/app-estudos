@@ -16,11 +16,11 @@ const CHAVE_FEITOS = 'focopro_lab_dia_passos'; // { dia, feitos: [ids marcados �
 export const LIMITES = { caderno: 15, errosCerteza3d: 5, anotacoes: 3, retestes: 1, horasLeve: 0.5 };
 
 export const TIPOS = {
-    novo: { nome: 'Assunto novo', ic: '📗', resumo: 'aprender um assunto e treinar com questões novas' },
-    erros: { nome: 'Erros', ic: '🩹', resumo: 'corrigir o que você errou, dizendo a causa' },
-    reteste: { nome: 'Reteste', ic: '🔁', resumo: 'puxar da memória o que já estudou' },
-    simulado: { nome: 'Simulado', ic: '⏱️', resumo: 'prova com tempo e análise dos erros' },
-    leve: { nome: 'Dia leve', ic: '🌿', resumo: 'só o essencial: revisão e 1 cartão' }
+    novo: { nome: 'Assunto novo', dia: 'dia de assunto novo', ic: '📗', resumo: 'aprender um assunto e treinar com questões novas' },
+    erros: { nome: 'Erros', dia: 'dia de erros', ic: '🩹', resumo: 'corrigir o que você errou, dizendo a causa' },
+    reteste: { nome: 'Reteste', dia: 'dia de reteste', ic: '🔁', resumo: 'puxar da memória o que já estudou' },
+    simulado: { nome: 'Simulado', dia: 'dia de simulado', ic: '⏱️', resumo: 'prova com tempo e análise dos erros' },
+    leve: { nome: 'Dia leve', dia: 'dia leve', ic: '🌿', resumo: 'só o essencial: revisão e 1 cartão' }
 };
 export const ORDEM_TIPOS = ['novo', 'erros', 'reteste', 'simulado', 'leve'];
 
