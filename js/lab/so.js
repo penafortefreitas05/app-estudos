@@ -371,7 +371,7 @@ export function abrirLabSO() {
         const feitas = progresso(); let grupo = '';
         const d = $('.bc-dialogo');
         const tipo = m => m.tipo === 'chamado' ? 'Chamado de suporte: ache a causa e resolva' : m.tipo === 'tutorial' ? 'Tutorial: aprenda a mexer no escalonador' : m.tipo === 'contas' ? 'Preveja antes de ver' : 'Ver por dentro, passo a passo';
-        d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Sistemas Operacionais</p>
+        d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><div class="bc-caixa-topo"><p class="bc-rot">Missões · Sistemas Operacionais</p><button type="button" class="bc-x" data-acao="fechar-dialogo" aria-label="Fechar a lista de missões">✕ Fechar</button></div>
             ${TODAS.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : '';
                 return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${feitas[m.id] ? '✓' : '○'}</span><span><b>${esc(m.titulo)}</b><small>${tipo(m)}</small></span></button>`; }).join('')}
             <p class="bc-nota">Missões de SO: escalonador, memória e deadlock.</p>

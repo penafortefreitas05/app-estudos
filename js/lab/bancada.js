@@ -464,7 +464,7 @@ export function abrirBancada() {
     function listaMissoes() {
         const feitas = progresso(); let grupo = '';
         const d = $('.bc-dialogo');
-        d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões</p>
+        d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><div class="bc-caixa-topo"><p class="bc-rot">Missões</p><button type="button" class="bc-x" data-acao="fechar-dialogo" aria-label="Fechar a lista de missões">✕ Fechar</button></div>
             <p class="bc-nota">Cada missão abre a sua própria bancada. Seu projeto atual fica guardado se você usou "Salvar".</p>
             ${MISSOES.map((m, i) => { const g = m.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = m.grupo))}</p>` : ''; const f = feitas[m.id];
                 return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${f ? '✓' : '○'}</span><span><b>${esc(m.titulo)}</b><small>${m.tipo === 'chamado' ? 'Chamado de suporte: ache a causa e conserte' : m.tipo === 'montar' ? 'Monte do zero' : m.tipo === 'tutorial' ? 'Tutorial: aprenda a mexer na bancada' : m.tipo === 'contas' ? 'Contas: preveja antes de ver' : 'Modo simulação'}</small></span></button>`; }).join('')}
