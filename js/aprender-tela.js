@@ -219,7 +219,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         if (motor) {
             // v253: um motor só. O tipo de hoje vem do Bloco do dia (js/dia.js); o plano só mostra e sugere assuntos.
             const bloco = lerBloco();
-            topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Hoje é dia de ${esc(motor.info.nome.toLowerCase())} · ${esc(hoje.nome.toLowerCase())}</p>
+            topo = `<p class="at-plano-titulo">${icone("calendario", "ic-indigo")}Hoje é ${esc(motor.info.dia)} · ${esc(hoje.nome.toLowerCase())}</p>
                 <p class="at-plano-texto">${esc(motor.motivo)}</p>
                 ${motor.tipo === 'novo' && !(bloco && !bloco.suspenso) ? `<p class="at-plano-texto">Sugestão de assunto do plano:</p>${blocosHtml(hoje)}` : ''}
                 <div class="at-plano-acoes"><button type="button" class="at-plano-btn" data-acao="bloco">Ver os passos de hoje</button></div>`;
