@@ -10,9 +10,10 @@
 import { esc } from './ui.js';
 import { icone } from './icones.js';
 import {
-    PASSOS, TETO_ERROS_BLOCO, diaDeHoje, somarDiasData, formatarDiaBR, dataValida,
-    lerPassos, alternarPasso, resumoDoBloco, retestesDoDia, criarReteste
+    TETO_ERROS_BLOCO, diaDeHoje, somarDiasData, formatarDiaBR, dataValida,
+    resumoDoBloco, retestesDoDia, criarReteste
 } from './bloco.js';
+import { TIPOS, ORDEM_TIPOS, situacaoDoDia, alternarFeito } from './dia.js';
 
 const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -35,7 +36,7 @@ export function abrirBlocoDoDia(ctx) {
         <header class="ce-topo">
             <div>
                 <h2 id="bd-titulo" class="ce-titulo">${icone('alvo', 'ic-azul')}Bloco do dia</h2>
-                <p class="ce-sub" aria-live="polite">Um assunto por dia: erro primeiro, depois rever e questões novas.</p>
+                <p class="ce-sub" aria-live="polite">O plano de hoje: o tipo do dia e os passos, na ordem.</p>
             </div>
             <button type="button" class="ce-sair" data-bd="fechar" aria-label="Fechar o bloco do dia">${icone('fechar')}</button>
         </header>
@@ -134,7 +135,7 @@ export function abrirBlocoDoDia(ctx) {
             </div>` : `<button type="button" class="ce-btn" data-bd="novo-reteste">+ Marcar reteste</button>`;
         return `
             <section class="bd-sec" aria-labelledby="bd-h-revisar">
-                <h3 id="bd-h-revisar" class="bd-h">Revisar hoje</h3>
+                <h3 id="bd-h-revisar" class="bd-h">Revisar hoje e retestes</h3>
                 <p class="bd-linha">${fila ? `<b>${fila}</b> ${fila === 1 ? 'questão vence' : 'questões vencem'} na fila de hoje` : 'Nenhuma questão vencida na fila de hoje'}${fila ? ` <button type="button" class="bd-link" data-bd="fila">Abrir a fila</button>` : ''}</p>
                 <p class="bd-linha">${vencidos ? `<b>${vencidos}</b> ${vencidos === 1 ? 'reteste' : 'retestes'} para hoje ou atrasados` : 'Sem retestes vencidos'}</p>
                 ${partes.join('')}${vazio}${proximos}
@@ -153,9 +154,12 @@ export function abrirBlocoDoDia(ctx) {
             </section>`;
         }
         const r = resumoDoBloco(ctx.questoes(), ctx.historico(), b);
+        // v253 (R2 da auditoria): bloco escolhido em outro dia não vale em silêncio
+        const deOutroDia = b.dia && b.dia < diaDeHoje();
         return `
             <section class="bd-sec" aria-labelledby="bd-h-bloco">
-                <h3 id="bd-h-bloco" class="bd-h">Bloco de hoje${b.suspenso ? ' (suspenso)' : ''}</h3>
+                <h3 id="bd-h-bloco" class="bd-h">Assunto do bloco${b.suspenso ? ' (suspenso)' : ''}</h3>
+                ${deOutroDia ? `<div class="bd-ontem"><p>Este assunto foi escolhido em <b>${formatarDiaBR(b.dia)}</b>. Continua nele hoje ou troca?</p><div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="continuar-bloco">Continuar hoje</button><button type="button" class="ce-btn" data-bd="escolher-bloco">Trocar</button></div></div>` : ''}
                 <p class="bd-bloco-nome">${esc(b.assunto)}</p>
                 <p class="bd-linha">${esc(b.materia)}</p>
                 <p class="bd-linha"><b>${r.erros}</b> ${r.erros === 1 ? 'erro em aberto' : 'erros em aberto'}${r.erros > TETO_ERROS_BLOCO ? ` (começa pelos ${TETO_ERROS_BLOCO} primeiros)` : ''} · <b>${r.novas}</b> ${r.novas === 1 ? 'questão nova' : 'questões novas'} · ${r.total} no assunto</p>
@@ -169,43 +173,70 @@ export function abrirBlocoDoDia(ctx) {
             </section>`;
     }
 
+    // v253: o tipo do dia (motor em js/dia.js) e os passos dele. Marcação: à mão ou automática (o app sabe).
+    function htmlTipo() {
+        const t = ctx.tipo();
+        const info = TIPOS[t.tipo];
+        return `
+            <section class="bd-sec bd-tipo" aria-labelledby="bd-h-tipo">
+                <p class="bd-tipo-rot">Hoje é dia de</p>
+                <h3 id="bd-h-tipo" class="bd-tipo-nome"><span aria-hidden="true">${info.ic}</span> ${esc(info.nome)}</h3>
+                <p class="bd-linha">${esc(info.resumo[0].toUpperCase() + info.resumo.slice(1))}.</p>
+                <p class="bd-tipo-motivo">${t.trocado ? `Você trocou. O app tinha sugerido <b>${esc(TIPOS[t.sugerido].nome)}</b>: ${esc(t.motivo)}` : `Por quê: ${esc(t.motivo)}`}</p>
+                <details class="bd-trocar"><summary>Trocar o tipo de hoje</summary>
+                    <div class="bd-trocar-op">${ORDEM_TIPOS.map((k) => `<button type="button" class="ce-chip${k === t.tipo ? ' ativo' : ''}" data-bd="tipo" data-tipo="${k}" aria-pressed="${k === t.tipo}">${TIPOS[k].ic} ${esc(TIPOS[k].nome)}</button>`).join('')}</div>
+                </details>
+            </section>`;
+    }
+
+    const PRECISA_BLOCO = new Set(['erros-bloco', 'rever', 'questoes']);
+    const ACAO_PASSO = {
+        revisar: ['fila', 'Abrir a fila'], 'erros-bloco': ['caderno', 'Erros do assunto'], rever: ['rever', 'Abrir no Aprender'],
+        questoes: ['praticar', 'Praticar o assunto'], caderno: ['caderno-geral', 'Abrir o Caderno'], refazer: ['caderno-geral', 'Abrir o Caderno'],
+        anotacoes: ['anotacoes', 'Abrir as anotações'], simulado: ['simulado', 'Abrir o Simulado'], analise: ['caderno-geral', 'Abrir o Caderno'],
+        cartao: ['aprender', 'Abrir o Aprender']
+    };
     function htmlSequencia() {
+        const t = ctx.tipo();
         const b = ctx.bloco();
-        const feitos = b ? lerPassos(b) : new Set();
+        const auto = ctx.auto(t.tipo);
+        const sit = situacaoDoDia(t.tipo, auto);
         const r = b ? resumoDoBloco(ctx.questoes(), ctx.historico(), b) : null;
-        const acao = { erros: ['caderno', 'Abrir o caderno'], rever: ['rever', 'Abrir no Aprender'], questoes: ['praticar', 'Praticar'] };
-        const passo = (n, titulo, ajuda, feito, id, travado, atual) => `
-            <li class="bd-passo${feito ? ' feito' : ''}${travado ? ' travado' : ''}${atual ? ' atual' : ''}">
-                <button type="button" class="bd-check" data-bd="passo" data-id="${id || ''}" aria-pressed="${feito}" aria-label="${feito ? 'Desmarcar' : 'Marcar como feito'}: ${esc(titulo)}" ${!id || travado ? 'disabled' : ''}><span class="bd-check-bola">${feito ? '✓' : n}</span></button>
-                <div class="bd-passo-txt">${atual ? '<em class="bd-passo-tag">Próximo passo</em>' : ''}<b>${esc(titulo)}</b><span>${esc(ajuda)}</span>
-                    ${id && acao[id] && b ? `<button type="button" class="ce-btn bd-passo-btn" data-bd="${acao[id][0]}">${acao[id][1]}</button>` : ''}
+        const itens = sit.passos.map((p, i) => {
+            let ajuda = p.ajuda;
+            if (p.id === 'erros-bloco' && r && !r.erros) ajuda = 'Nenhum erro em aberto neste assunto: pode pular.';
+            if (p.id === 'questoes' && r && !r.novas) ajuda = 'Sem questões novas neste assunto (já respondeu todas).';
+            if (p.auto && p.feito) ajuda += ' (o app marcou sozinho)';
+            const semBloco = PRECISA_BLOCO.has(p.id) && !b;
+            const acao = semBloco ? ['escolher-bloco', 'Escolher o assunto'] : ACAO_PASSO[p.id];
+            const atual = i === sit.proximo;
+            return `
+            <li class="bd-passo${p.feito ? ' feito' : ''}${atual ? ' atual' : ''}">
+                <button type="button" class="bd-check" data-bd="passo" data-id="${p.id}" aria-pressed="${p.feito}" aria-label="${p.feito ? 'Desmarcar' : 'Marcar como feito'}: ${esc(p.titulo)}" ${p.auto ? 'disabled' : ''}><span class="bd-check-bola">${p.feito ? '✓' : i + 1}</span></button>
+                <div class="bd-passo-txt">${atual ? '<em class="bd-passo-tag">Próximo passo</em>' : ''}<b>${esc(p.titulo)}</b><span>${esc(ajuda)}</span>
+                    ${acao && !p.feito ? `<button type="button" class="ce-btn bd-passo-btn${atual ? ' principal' : ''}" data-bd="${acao[0]}">${acao[1]}</button>` : ''}
                 </div>
             </li>`;
-        const dados = [{ titulo: 'Escolher o bloco', ajuda: b ? b.assunto : 'Toque em "Escolher o bloco".', feito: Boolean(b), id: null, travado: false }];
-        PASSOS.forEach((p) => {
-            let ajuda = p.ajuda;
-            if (b && p.id === 'erros' && r && !r.erros) ajuda = 'Nenhum erro em aberto neste assunto: pode pular.';
-            if (b && p.id === 'questoes' && r && !r.novas) ajuda = 'Sem questões novas neste assunto (já respondeu todas).';
-            dados.push({ titulo: p.titulo, ajuda, feito: feitos.has(p.id), id: p.id, travado: !b });
         });
-        const proximo = b ? dados.findIndex((d) => !d.feito) : -1;
-        const feitosN = dados.filter((d) => d.feito).length;
-        const itens = dados.map((d, i) => passo(i + 1, d.titulo, d.ajuda, d.feito, d.id, d.travado, i === proximo));
-        const pct = Math.round((feitosN / dados.length) * 100);
+        const n = sit.passos.length;
+        const pct = Math.round((sit.feitos / n) * 100);
         return `
             <section class="bd-sec" aria-labelledby="bd-h-seq">
                 <div class="bd-seq-topo">
-                    <h3 id="bd-h-seq" class="bd-h">Sequência do dia</h3>
-                    <span class="bd-seq-conta">${feitosN} de ${dados.length}</span>
+                    <h3 id="bd-h-seq" class="bd-h">Passos de hoje</h3>
+                    <span class="bd-seq-conta">${sit.feitos} de ${n}</span>
                 </div>
-                <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${dados.length}" aria-valuenow="${feitosN}" aria-label="Passos feitos"><i style="width:${pct}%"></i></div>
+                <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${sit.feitos}" aria-label="Passos feitos"><i style="width:${pct}%"></i></div>
                 <ol class="bd-passos">${itens.join('')}</ol>
-                <p class="bd-nota">Assunto novo, sem erros ainda: pule o caderno. A aula acontece fora do app; aqui você fixa.</p>
+                ${sit.feitos === n ? '<p class="bd-ok">✓ Dia completo. Bom trabalho.</p>' : ''}
             </section>`;
     }
 
     function desenhar() {
-        corpo.innerHTML = htmlRetestes() + htmlBloco() + htmlSequencia();
+        const t = ctx.tipo();
+        const b = ctx.bloco();
+        // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
+        corpo.innerHTML = htmlTipo() + htmlSequencia() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
     }
 
     // ----- Eventos -----
@@ -227,7 +258,13 @@ export function abrirBlocoDoDia(ctx) {
             ctx.aoEncerrar(); return desenhar();
         }
         if (acao === 'fila') { fechar(); return ctx.aoAbrirRevisao(); }
-        if (acao === 'passo') { if (b && alvo.dataset.id) { alternarPasso(b, alvo.dataset.id); desenhar(); } return; }
+        if (acao === 'passo') { if (alvo.dataset.id) { alternarFeito(alvo.dataset.id); if (alvo.dataset.id === 'fechamento') ctx.aoFechamento(); desenhar(); } return; }
+        if (acao === 'tipo') { ctx.aoTrocarTipo(alvo.dataset.tipo); return desenhar(); }
+        if (acao === 'continuar-bloco') { ctx.aoEscolher(b.materia, b.assunto); return desenhar(); }
+        if (acao === 'caderno-geral') { fechar(); return ctx.aoCaderno(null); }
+        if (acao === 'anotacoes') { fechar(); return ctx.aoAnotacoes(); }
+        if (acao === 'simulado') { fechar(); return ctx.aoSimulado(); }
+        if (acao === 'aprender') { fechar(); return ctx.aoAprender(); }
         if (acao === 'caderno') { fechar(); return ctx.aoCaderno(b); }
         if (acao === 'rever') { fechar(); return ctx.aoRever(b); }
         if (acao === 'praticar') { fechar(); return ctx.aoPraticar(b); }
