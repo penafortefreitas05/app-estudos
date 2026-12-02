@@ -100,7 +100,7 @@ import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, regis
 import { totalParaRevisar as anotacoesVencidas } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
-import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA } from './revisao.js';
+import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, ondeFocar } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
 import {
@@ -2539,7 +2539,19 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         aoAnotacoes: abrirAnotacoesApp,
         aoSimulado: () => document.getElementById('btn-painel-simulado')?.click(),
         aoAprender: () => abrirEscolhaAprender(),
-        aoFechamento: () => registrarResultadoDoDia(resultadoDoDia())
+        aoFechamento: () => registrarResultadoDoDia(resultadoDoDia()),
+        // v255: semana, travadas e onde focar
+        aoMudarTipo: () => colocarCartaoHoje(),
+        reestudar: () => assuntosParaReestudar(questoes, historico),
+        focar: () => ondeFocar(questoes, historico),
+        aoLiberar: (ids) => {
+            const n = liberarTravadas(historico, ids);
+            salvarHistorico(historico);
+            atualizarFilaDoDia(questoes, historico);
+            atualizarPlacar(historico, questoes);
+            if (n) showToast(`${n} ${n === 1 ? 'questão voltou' : 'questões voltaram'} para a revisão de hoje.`, 'sucesso');
+            colocarCartaoHoje();
+        }
     });
 });
 
@@ -3348,7 +3360,9 @@ function autoDoDia() {
         refazer: n.cadernoAberto === 0 || refeitasHoje >= 5,
         anotacoes: anotacoesVencidas() === 0,
         retestes: totalRetestesVencidos(retestes) === 0,
-        simulado: simuladoHoje
+        simulado: simuladoHoje,
+        // v255: questões travadas viram o passo "Reestudar" (nos dias de assunto novo e de erros)
+        __reestudar: (() => { const l = assuntosParaReestudar(questoes, historico); return l.length ? { n: l.reduce((a, x) => a + x.n, 0), assunto: l[0].assunto, nAssunto: l[0].n } : null; })()
     };
 }
 function resultadoDoDia() {

@@ -13,7 +13,7 @@ import {
     TETO_ERROS_BLOCO, diaDeHoje, somarDiasData, formatarDiaBR, dataValida,
     resumoDoBloco, retestesDoDia, criarReteste
 } from './bloco.js';
-import { TIPOS, ORDEM_TIPOS, situacaoDoDia, alternarFeito } from './dia.js';
+import { TIPOS, ORDEM_TIPOS, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
 
 const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -177,8 +177,12 @@ export function abrirBlocoDoDia(ctx) {
     function htmlTipo() {
         const t = ctx.tipo();
         const info = TIPOS[t.tipo];
+        const pend = pendenciaDeOntem();
+        const htmlPend = pend && pend.tipo !== t.tipo ? `
+                <div class="bd-ontem bd-pend"><p><b>${esc(pend.nomeDia)}</b> (${esc(TIPOS[pend.tipo].dia)}) ${esc(pend.motivo)}. Hoje você mantém a sequência ou segue a semana?</p>
+                    <div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="pend" data-v="manter" data-tipo="${pend.tipo}">Manter: hoje ${esc(TIPOS[pend.tipo].nome.toLowerCase())}</button><button type="button" class="ce-btn" data-bd="pend" data-v="seguir" data-tipo="${pend.tipo}">Seguir: hoje ${esc(info.nome.toLowerCase())}</button></div></div>` : '';
         return `
-            <section class="bd-sec bd-tipo" aria-labelledby="bd-h-tipo">
+            <section class="bd-sec bd-tipo" aria-labelledby="bd-h-tipo">${htmlPend}
                 <p class="bd-tipo-rot">Hoje é dia de</p>
                 <h3 id="bd-h-tipo" class="bd-tipo-nome"><span aria-hidden="true">${info.ic}</span> ${esc(info.nome)}</h3>
                 <p class="bd-linha">${esc(info.resumo[0].toUpperCase() + info.resumo.slice(1))}.</p>
@@ -190,11 +194,71 @@ export function abrirBlocoDoDia(ctx) {
     }
 
     const PRECISA_BLOCO = new Set(['erros-bloco', 'rever', 'questoes']);
+
+    // v255: questões travadas (3 erros) -> reestudar o assunto
+    function htmlReestudar() {
+        const lista = ctx.reestudar ? ctx.reestudar() : [];
+        if (!lista.length) return '';
+        const total = lista.reduce((a, x) => a + x.n, 0);
+        return `
+            <section class="bd-sec bd-reest" aria-labelledby="bd-h-reest">
+                <h3 id="bd-h-reest" class="bd-h">🔒 Reestudar · ${total} ${total === 1 ? 'questão travada' : 'questões travadas'}</h3>
+                <p class="bd-linha">Você errou estas questões 3 vezes. Elas saíram da revisão: repetir sem estudar não ajuda. Leia o assunto e toque em "Estudei": as questões dele voltam para a revisão hoje.</p>
+                <ul class="bd-reest-lista">${lista.slice(0, 6).map((x, i) => `
+                    <li><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${x.n} ${x.n === 1 ? 'questão' : 'questões'}</span></div>
+                        <div class="bd-acoes"><button type="button" class="ce-btn" data-bd="reestudar-ir" data-i="${i}">Ler no Aprender</button><button type="button" class="ce-btn principal" data-bd="reestudar-ok" data-i="${i}">Estudei</button></div></li>`).join('')}
+                </ul>
+                ${lista.length > 6 ? `<p class="bd-linha">E mais ${lista.length - 6} ${lista.length - 6 === 1 ? 'assunto' : 'assuntos'}.</p>` : ''}
+            </section>`;
+    }
+
+    // v255: a semana (modelo fixo + números) e as próximas 3 semanas
+    const CURTO_TIPO = { novo: 'Novo', erros: 'Erros', reteste: 'Reteste', simulado: 'Simul.', leve: 'Leve' };
+    const MARCA = { feito: ['✓', 'feito'], metade: ['½', 'pela metade'], sem: ['–', 'sem estudo'] };
+    function celula(d) {
+        const info = TIPOS[d.tipo];
+        const m = d.quando === 'passado' ? MARCA[d.estado] || MARCA.sem : null;
+        const rot = `${NOMES_DIA[d.dow]}: ${info.dia}${m ? `, ${m[1]}` : d.quando === 'hoje' ? ', hoje' : ''}`;
+        return `<li class="bd-sem-dia ${d.quando}${d.estado ? ' ' + d.estado : ''}" aria-label="${esc(rot)}"><span class="bd-sem-nome">${d.quando === 'hoje' ? 'hoje' : CURTO_DIA[d.dow]}</span><span class="bd-sem-ic" aria-hidden="true">${info.ic}</span><span class="bd-sem-tipo">${esc(CURTO_TIPO[d.tipo] || info.nome)}</span><span class="bd-sem-marca" aria-hidden="true">${m ? m[0] : d.quando === 'hoje' ? '●' : ''}</span></li>`;
+    }
+    function htmlSemana() {
+        const dias = diasDoPlano(ctx.tipo().tipo, 4);
+        const semana = dias.slice(0, 7);
+        const futuras = [1, 2, 3].map((k) => dias.slice(7 * k, 7 * k + 7));
+        const fmt = (dia) => `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+        const modelo = [1, 2, 3, 4, 5, 6, 0].map((d) => `${CURTO_DIA[d]} ${TIPOS[MODELO_SEMANA[d]].nome.toLowerCase()}`).join(' · ');
+        return `
+            <section class="bd-sec bd-semana" aria-labelledby="bd-h-sem">
+                <h3 id="bd-h-sem" class="bd-h">Minha semana</h3>
+                <ol class="bd-sem-grade">${semana.map(celula).join('')}</ol>
+                <p class="bd-sem-leg">✓ feito · ½ pela metade · – sem estudo</p>
+                <details class="bd-sem-mais"><summary>Ver as próximas 3 semanas</summary>
+                    ${futuras.map((s) => `<p class="bd-sem-rot">Semana de ${fmt(s[0].dia)} a ${fmt(s[6].dia)}</p><ol class="bd-sem-grade">${s.map(celula).join('')}</ol>`).join('')}
+                    <p class="bd-linha">O modelo: ${esc(modelo)}.</p>
+                    <p class="bd-linha">Os próximos dias seguem o modelo. No dia, o app olha os seus números: se o Caderno ou as anotações passarem do limite, um dia de assunto novo vira dia de erros ou de reteste. Se um dia ficar pela metade, no dia seguinte ele pergunta se você mantém a sequência.</p>
+                </details>
+            </section>`;
+    }
+
+    // v255: onde focar (acerto por assunto com tudo o que já respondeu)
+    function htmlFocar() {
+        const f = ctx.focar ? ctx.focar() : null;
+        if (!f || (!f.foco.length && !f.bem.length)) return '';
+        const linha = (x, i, tipo) => `<li><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${x.pct}% de acerto em ${x.tentativas} ${x.tentativas === 1 ? 'resposta' : 'respostas'}${x.travadas ? ` · ${x.travadas} 🔒` : ''}${x.dominadas ? ` · ${x.dominadas} dominada${x.dominadas === 1 ? '' : 's'}` : ''}</span></div>${tipo === 'foco' ? `<button type="button" class="ce-btn" data-bd="focar-ir" data-i="${i}">Estudar</button>` : ''}</li>`;
+        return `
+            <section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">
+                <h3 id="bd-h-focar" class="bd-h">Onde focar</h3>
+                <p class="bd-linha">Cada resposta conta. Abaixo de 70% de acerto (com 5 respostas ou mais), o assunto precisa de estudo, não de mais repetição.</p>
+                ${f.foco.length ? `<p class="bd-sem-rot">Precisa de estudo</p><ul class="bd-reest-lista">${f.foco.map((x, i) => linha(x, i, 'foco')).join('')}</ul>` : '<p class="bd-linha">Nenhum assunto abaixo de 70%.</p>'}
+                ${f.bem.length ? `<p class="bd-sem-rot">Indo bem (80% ou mais)</p><ul class="bd-reest-lista">${f.bem.map((x, i) => linha(x, i, 'bem')).join('')}</ul>` : ''}
+                <p class="bd-linha">${f.dominadas} ${f.dominadas === 1 ? 'questão dominada' : 'questões dominadas'} · ${f.travadas} ${f.travadas === 1 ? 'travada' : 'travadas'}.</p>
+            </section>`;
+    }
     const ACAO_PASSO = {
         revisar: ['fila', 'Abrir a fila'], 'erros-bloco': ['caderno', 'Erros do assunto'], rever: ['rever', 'Abrir no Aprender'],
         questoes: ['praticar', 'Praticar o assunto'], caderno: ['caderno-geral', 'Abrir o Caderno'], refazer: ['caderno-geral', 'Abrir o Caderno'],
         anotacoes: ['anotacoes', 'Abrir as anotações'], simulado: ['simulado', 'Abrir o Simulado'], analise: ['caderno-geral', 'Abrir o Caderno'],
-        cartao: ['aprender', 'Abrir o Aprender']
+        cartao: ['aprender', 'Abrir o Aprender'], reestudar: ['reestudar-ir', 'Ler no Aprender']
     };
     function htmlSequencia() {
         const t = ctx.tipo();
@@ -236,7 +300,7 @@ export function abrirBlocoDoDia(ctx) {
         const t = ctx.tipo();
         const b = ctx.bloco();
         // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
-        corpo.innerHTML = htmlTipo() + htmlSequencia() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlReestudar() + htmlSemana() + htmlFocar() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
     }
 
     // ----- Eventos -----
@@ -260,6 +324,14 @@ export function abrirBlocoDoDia(ctx) {
         if (acao === 'fila') { fechar(); return ctx.aoAbrirRevisao(); }
         if (acao === 'passo') { if (alvo.dataset.id) { alternarFeito(alvo.dataset.id); if (alvo.dataset.id === 'fechamento') ctx.aoFechamento(); desenhar(); } return; }
         if (acao === 'tipo') { ctx.aoTrocarTipo(alvo.dataset.tipo); return desenhar(); }
+        if (acao === 'pend') { decidirPendencia(alvo.dataset.v, alvo.dataset.tipo); if (ctx.aoMudarTipo) ctx.aoMudarTipo(); return desenhar(); }
+        if (acao === 'reestudar-ir' || acao === 'reestudar-ok') {
+            const x = (ctx.reestudar() || [])[Number(alvo.dataset.i) || 0];
+            if (!x) return desenhar();
+            if (acao === 'reestudar-ir') { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
+            ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
+        }
+        if (acao === 'focar-ir') { const x = ((ctx.focar() || {}).foco || [])[Number(alvo.dataset.i) || 0]; if (x) { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); } return; }
         if (acao === 'continuar-bloco') { ctx.aoEscolher(b.materia, b.assunto); return desenhar(); }
         if (acao === 'caderno-geral') { fechar(); return ctx.aoCaderno(null); }
         if (acao === 'anotacoes') { fechar(); return ctx.aoAnotacoes(); }
