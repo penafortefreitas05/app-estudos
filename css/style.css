@@ -3685,3 +3685,28 @@ body.anot-aberta { overflow: hidden; }
 .md-tipo > span:first-child { font-size: 1.4rem; }
 .md-tipo small { display: block; margin-top: 0.1rem; font-size: 0.78rem; color: #94a3b8; }
 .md-tipo > span:last-child { margin-left: auto; color: #93c5fd; font-weight: 700; }
+
+/* v255: Minha semana, Reestudar (questões travadas) e Onde focar no Bloco do dia */
+.bd-pend { margin-top: 0; }
+.bd-sem-grade { list-style: none; margin: 0.2rem 0 0.4rem; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.bd-sem-dia { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0.35rem 0.1rem; border-radius: 9px; background: #0f172a; border: 1px solid #1e293b; min-width: 0; }
+.bd-sem-nome { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.03em; color: #94a3b8; }
+.bd-sem-ic { font-size: 1.05rem; line-height: 1.2; }
+.bd-sem-tipo { font-size: 0.66rem; color: #cbd5e1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bd-sem-marca { font-size: 0.78rem; font-weight: 700; min-height: 1em; color: #64748b; }
+.bd-sem-dia.hoje { border-color: #818cf8; background: #1e1b4b; }
+.bd-sem-dia.hoje .bd-sem-nome { color: #c7d2fe; font-weight: 700; }
+.bd-sem-dia.hoje .bd-sem-marca { color: #a5b4fc; }
+.bd-sem-dia.passado.feito .bd-sem-marca { color: #4ade80; }
+.bd-sem-dia.passado.metade .bd-sem-marca { color: #fbbf24; }
+.bd-sem-dia.passado { opacity: 0.85; }
+.bd-sem-leg { margin: 0 0 0.3rem; font-size: 0.75rem; color: #94a3b8; }
+.bd-sem-mais summary { cursor: pointer; color: #a5b4fc; font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0; }
+.bd-sem-rot { margin: 0.6rem 0 0.15rem; font-size: 0.78rem; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.03em; }
+.bd-reest-lista { list-style: none; margin: 0.3rem 0 0.4rem; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.bd-reest-lista li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0.6rem; border-radius: 10px; background: #0f172a; border: 1px solid #1e293b; }
+.bd-reest-lista li > div:first-child { display: flex; flex-direction: column; min-width: 0; flex: 1 1 10rem; }
+.bd-reest-lista b { color: #f1f5f9; font-size: 0.9rem; }
+.bd-reest-lista span { color: #94a3b8; font-size: 0.78rem; }
+.bd-reest-lista .bd-acoes { margin: 0; }
+.bd-reest { border-color: #a16207; }

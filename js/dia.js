@@ -24,6 +24,13 @@ export const TIPOS = {
 };
 export const ORDEM_TIPOS = ['novo', 'erros', 'reteste', 'simulado', 'leve'];
 
+// v255 (02/12, escolha do Nathan: "modelo fixo + números"): a semana tem um modelo que dá para ver com
+// antecedência. Os números só trocam um dia de ASSUNTO NOVO quando algo passa do limite, e um dia de erros
+// ou de reteste vira assunto novo quando não há nada para fazer nele. getDay(): 0 = domingo.
+export const MODELO_SEMANA = { 1: 'novo', 2: 'erros', 3: 'novo', 4: 'reteste', 5: 'novo', 6: 'simulado', 0: 'leve' };
+export const NOMES_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+export const CURTO_DIA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+
 // Passos de cada tipo (a espinha entra em volta). auto = o app marca sozinho quando dá para saber.
 const ESPINHA_INICIO = { id: 'revisar', titulo: 'Revisar hoje', ajuda: 'A fila do dia (até 20 questões, no máximo 3 por assunto). Sempre primeiro.' };
 const ESPINHA_FIM = { id: 'fechamento', titulo: 'Fechamento', ajuda: 'Uma linha: o que travou hoje e o que fazer amanhã (5 min).' };
@@ -49,7 +56,15 @@ const MIOLO = {
         { id: 'cartao', titulo: 'Ler 1 cartão', ajuda: 'Um assunto do Aprender, sem pressa.' }
     ]
 };
-export function passosDoTipo(tipo) { return [ESPINHA_INICIO, ...(MIOLO[tipo] || MIOLO.novo), ESPINHA_FIM]; }
+// Questões travadas (v255): errou 3 vezes, saem da revisão e o assunto entra no "Reestudar".
+// Nos dias de assunto novo e de erros, reestudar vira o passo 2.
+export function passosDoTipo(tipo, reestudar = null) {
+    const miolo = [...(MIOLO[tipo] || MIOLO.novo)];
+    if (reestudar && reestudar.n > 0 && (tipo === 'novo' || tipo === 'erros')) {
+        miolo.unshift({ id: 'reestudar', titulo: 'Reestudar o assunto travado', ajuda: `${reestudar.assunto}: ${reestudar.nAssunto} ${reestudar.nAssunto === 1 ? 'questão errada' : 'questões erradas'} 3 vezes. Leia os cartões e toque em "Estudei".` });
+    }
+    return [ESPINHA_INICIO, ...miolo, ESPINHA_FIM];
+}
 
 // ---------- datas ----------
 export function diaLocal(d = new Date()) {
@@ -63,36 +78,51 @@ const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } c
 // ---------- números que a regra usa (tudo do aparelho: funciona sem internet) ----------
 // historico: { id: { erros, ultimaResposta, ultimaConfianca, ultimaData, excluidaRevisao } }
 export function numerosDoDia({ historico = {}, retestesVencidos = 0, anotacoesVencidas = 0, horas = 0, agora = Date.now() } = {}) {
-    let cadernoAberto = 0, errosCerteza3d = 0;
+    let cadernoAberto = 0, errosCerteza3d = 0, travadas = 0;
     const limite3d = agora - 3 * 86400000;
     Object.values(historico || {}).forEach((h) => {
         if (!h || h.excluidaRevisao) return;
         const errou = h.ultimaResposta === 'errado';
-        if (errou && (h.erros || 0) > 0) cadernoAberto++;
+        if (h.travada) travadas++;
+        else if (errou && (h.erros || 0) > 0) cadernoAberto++; // travadas vão para o Reestudar, não pesam no Caderno
         if (errou && h.ultimaConfianca === 'certeza' && Number(h.ultimaData) >= limite3d) errosCerteza3d++;
     });
-    return { cadernoAberto, errosCerteza3d, retestesVencidos: Number(retestesVencidos) || 0, anotacoesVencidas: Number(anotacoesVencidas) || 0, horas: Number(horas) || 0 };
+    return { cadernoAberto, errosCerteza3d, travadas, retestesVencidos: Number(retestesVencidos) || 0, anotacoesVencidas: Number(anotacoesVencidas) || 0, horas: Number(horas) || 0 };
 }
 
-// ---------- a regra ----------
-// Devolve { tipo, motivo }. Ordem: leve → simulado (sábado) → reteste → erros → novo.
-// Trava: o mesmo tipo (fora "novo") não é sugerido 3 dias seguidos; passa para o próximo da ordem.
+// ---------- a regra (v255: modelo da semana + números) ----------
+// Devolve { tipo, motivo }. Domingo e perfil ≤ 30 min: leve. Sábado: simulado. Nos outros dias vale o
+// modelo da semana; os números só trocam o dia de assunto novo (reteste antes de erros) quando passam do
+// limite; dia de erros ou de reteste sem nada para fazer vira assunto novo.
+// Trava: o mesmo tipo (fora "novo") não é sugerido 3 dias seguidos.
 export function sugerirTipo(n, { agora = new Date(), anteriores = [] } = {}) {
     const dow = (agora instanceof Date ? agora : new Date(agora)).getDay();
     const repetido = (t) => anteriores.length >= 2 && anteriores.slice(0, 2).every((x) => x === t);
+    const nome = NOMES_DIA[dow];
     if (dow === 0) return { tipo: 'leve', motivo: 'Domingo: dia leve, para descansar sem parar.' };
     if (n.horas && n.horas <= LIMITES.horasLeve) return { tipo: 'leve', motivo: `Seu perfil diz ${Math.round(n.horas * 60)} min por dia: dia leve.` };
-    if (dow === 6) return { tipo: 'simulado', motivo: 'Sábado: dia de simulado.' };
-    if ((n.retestesVencidos >= LIMITES.retestes || n.anotacoesVencidas >= LIMITES.anotacoes) && !repetido('reteste')) {
-        const partes = [n.anotacoesVencidas && `${n.anotacoesVencidas} ${n.anotacoesVencidas === 1 ? 'anotação vencida' : 'anotações vencidas'}`, n.retestesVencidos && `${n.retestesVencidos} ${n.retestesVencidos === 1 ? 'reteste vencido' : 'retestes vencidos'}`].filter(Boolean);
-        return { tipo: 'reteste', motivo: `Você tem ${partes.join(' e ')}.` };
+    if (dow === 6) return { tipo: 'simulado', motivo: 'Sábado: dia de simulado, pela sua semana.' };
+    const temReteste = n.retestesVencidos >= LIMITES.retestes || n.anotacoesVencidas >= LIMITES.anotacoes;
+    const temAlgumReteste = n.retestesVencidos > 0 || n.anotacoesVencidas > 0;
+    const temErros = n.cadernoAberto >= LIMITES.caderno || n.errosCerteza3d >= LIMITES.errosCerteza3d;
+    const partesReteste = () => [n.anotacoesVencidas && `${n.anotacoesVencidas} ${n.anotacoesVencidas === 1 ? 'anotação vencida' : 'anotações vencidas'}`, n.retestesVencidos && `${n.retestesVencidos} ${n.retestesVencidos === 1 ? 'reteste vencido' : 'retestes vencidos'}`].filter(Boolean).join(' e ');
+    const base = MODELO_SEMANA[dow];
+    if (base === 'reteste') {
+        if (temAlgumReteste) return { tipo: 'reteste', motivo: `${nome}: dia de reteste, pela sua semana (${partesReteste()}).` };
+        return { tipo: 'novo', motivo: `${nome} seria reteste, mas não há anotação nem reteste vencido: dia de avançar.` };
     }
-    if ((n.cadernoAberto >= LIMITES.caderno || n.errosCerteza3d >= LIMITES.errosCerteza3d) && !repetido('erros')) {
+    if (base === 'erros') {
+        if (n.cadernoAberto > 0 || n.errosCerteza3d > 0 || (n.travadas || 0) > 0) return { tipo: 'erros', motivo: `${nome}: dia de erros, pela sua semana (Caderno com ${n.cadernoAberto} em aberto).` };
+        return { tipo: 'novo', motivo: `${nome} seria dia de erros, mas o Caderno está zerado: dia de avançar.` };
+    }
+    // base 'novo'
+    if (temReteste && !repetido('reteste')) return { tipo: 'reteste', motivo: `${nome} seria assunto novo, mas você tem ${partesReteste()} (o limite é ${LIMITES.anotacoes} anotações ou ${LIMITES.retestes} reteste).` };
+    if (temErros && !repetido('erros')) {
         return { tipo: 'erros', motivo: n.cadernoAberto >= LIMITES.caderno
-            ? `O Caderno tem ${n.cadernoAberto} erros em aberto (o limite é ${LIMITES.caderno}).`
-            : `${n.errosCerteza3d} erros com certeza nos últimos 3 dias (o limite é ${LIMITES.errosCerteza3d}).` };
+            ? `${nome} seria assunto novo, mas o Caderno tem ${n.cadernoAberto} erros em aberto (o limite é ${LIMITES.caderno}).`
+            : `${nome} seria assunto novo, mas foram ${n.errosCerteza3d} erros com certeza em 3 dias (o limite é ${LIMITES.errosCerteza3d}).` };
     }
-    return { tipo: 'novo', motivo: 'Nada acumulado acima dos limites: dia de avançar.' };
+    return { tipo: 'novo', motivo: `${nome}: dia de assunto novo, pela sua semana.` };
 }
 
 // ---------- o dia de hoje (sugerido + escolhido), guardado ----------
@@ -112,6 +142,31 @@ export function tipoDeHoje(numeros, agora = new Date()) {
     gravar(CHAVE_DIA, { dia: hoje, sugerido: s.tipo, escolhido: null, motivo: s.motivo });
     registrar(hoje, { sugerido: s.tipo, escolhido: null, motivo: s.motivo, numeros });
     return { tipo: s.tipo, sugerido: s.tipo, motivo: s.motivo, trocado: false };
+}
+// v255: o dia de ontem ficou pela metade (ou o app nem abriu)? Devolve { tipo, dia, motivo } ou null.
+// Só pergunta uma vez por dia; a resposta fica em CHAVE_DIA.pendencia ('manter' | 'seguir').
+export function pendenciaDeOntem(agora = new Date()) {
+    const hoje = diaLocal(agora);
+    const salvo = ler(CHAVE_DIA, null);
+    if (salvo && salvo.dia === hoje && salvo.pendencia) return null;
+    const log = ler(CHAVE_LOG, []);
+    const ontem = diaAnterior(hoje, 1);
+    if (!log.some((x) => x.dia <= ontem)) return null; // começou a usar hoje: nada pendente
+    const r = log.find((x) => x.dia === ontem);
+    const dOntem = new Date(`${ontem}T12:00:00`);
+    const tipo = r ? (r.escolhido || r.sugerido) : MODELO_SEMANA[dOntem.getDay()];
+    if (!TIPOS[tipo] || tipo === 'leve') return null;
+    if (r && r.progresso && r.progresso.miolo) return null;
+    const motivo = r ? 'ficou pela metade' : 'ficou sem estudo';
+    return { tipo, dia: ontem, nomeDia: NOMES_DIA[dOntem.getDay()], motivo };
+}
+export function decidirPendencia(decisao, tipoOntem, agora = new Date()) {
+    const hoje = diaLocal(agora);
+    const salvo = ler(CHAVE_DIA, null) || { dia: hoje, sugerido: tipoOntem, motivo: '' };
+    salvo.dia = hoje; salvo.pendencia = decisao;
+    gravar(CHAVE_DIA, salvo);
+    registrar(hoje, { pendencia: decisao });
+    if (decisao === 'manter') trocarTipo(tipoOntem, agora);
 }
 export function trocarTipo(tipo, agora = new Date()) {
     if (!TIPOS[tipo]) return;
@@ -148,17 +203,48 @@ export function marcarFeito(id, agora = new Date()) {
     gravar(CHAVE_FEITOS, { dia: diaLocal(agora), feitos: [...f] });
 }
 
-// Junta os marcados à mão e os automáticos. auto: { id: true/false } calculado por quem chama (app.js).
-// Devolve [{ ...passo, feito, auto }] e o índice do próximo passo.
+// Junta os marcados à mão e os automáticos. auto: { id: true/false } calculado por quem chama (app.js);
+// auto.__reestudar = { n, assunto, nAssunto } quando há questões travadas (v255).
+// Devolve [{ ...passo, feito, auto }] e o índice do próximo passo. Grava o progresso de hoje no registro
+// dos dias (v255), para o app saber amanhã se o dia ficou pela metade.
 export function situacaoDoDia(tipo, auto = {}, agora = new Date()) {
     const mao = feitosAMao(agora);
-    const passos = passosDoTipo(tipo).map((p) => ({ ...p, feito: mao.has(p.id) || Boolean(auto[p.id]), auto: Boolean(auto[p.id]) }));
+    const passos = passosDoTipo(tipo, auto && auto.__reestudar).map((p) => ({ ...p, feito: mao.has(p.id) || Boolean(auto[p.id]), auto: Boolean(auto[p.id]) }));
     const proximo = passos.findIndex((p) => !p.feito);
-    return { passos, proximo, feitos: passos.filter((p) => p.feito).length };
+    const feitos = passos.filter((p) => p.feito).length;
+    const miolo = passos.filter((p) => p.id !== 'revisar' && p.id !== 'fechamento').every((p) => p.feito);
+    const hoje = diaLocal(agora);
+    const log = ler(CHAVE_LOG, []);
+    const r = log.find((x) => x.dia === hoje);
+    const novo = { tipo, feitos, total: passos.length, miolo };
+    if (r && JSON.stringify(r.progresso) !== JSON.stringify(novo)) registrar(hoje, { progresso: novo });
+    return { passos, proximo, feitos };
 }
 
-// Projeção da semana para o "Meu plano": só o calendário dá para prever (o resto depende dos números do dia)
-export function tipoProjetado(data) {
-    const dow = data.getDay();
-    return dow === 0 ? 'leve' : dow === 6 ? 'simulado' : 'novo';
+// Projeção (v255): os dias da semana atual (segunda a domingo) e das próximas semanas.
+// Passado: o que o registro diz (tipo e se o miolo foi feito). Hoje: o tipo de hoje. Futuro: o modelo.
+// Devolve [{ dia, dow, tipo, quando: 'passado'|'hoje'|'futuro', estado: 'feito'|'metade'|'sem'|null }]
+export function tipoProjetado(data) { return MODELO_SEMANA[data.getDay()]; }
+export function diasDoPlano(tipoHojeAtual, semanas = 1, agora = new Date()) {
+    const hoje = diaLocal(agora);
+    const d0 = new Date(`${hoje}T12:00:00`);
+    const recuo = (d0.getDay() + 6) % 7; // segunda = 0
+    d0.setDate(d0.getDate() - recuo);
+    const log = ler(CHAVE_LOG, []);
+    const dias = [];
+    for (let i = 0; i < 7 * semanas; i++) {
+        const d = new Date(d0); d.setDate(d0.getDate() + i);
+        const dia = diaLocal(d), dow = d.getDay();
+        if (dia < hoje) {
+            const r = log.find((x) => x.dia === dia);
+            const tipo = r ? (r.escolhido || r.sugerido) : MODELO_SEMANA[dow];
+            const estado = !r ? 'sem' : r.progresso && r.progresso.miolo ? 'feito' : r.progresso && r.progresso.feitos > 0 ? 'metade' : 'sem';
+            dias.push({ dia, dow, tipo: TIPOS[tipo] ? tipo : MODELO_SEMANA[dow], quando: 'passado', estado, registrado: Boolean(r) });
+        } else if (dia === hoje) {
+            dias.push({ dia, dow, tipo: tipoHojeAtual, quando: 'hoje', estado: null });
+        } else {
+            dias.push({ dia, dow, tipo: MODELO_SEMANA[dow], quando: 'futuro', estado: null });
+        }
+    }
+    return dias;
 }

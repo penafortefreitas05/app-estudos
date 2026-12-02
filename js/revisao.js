@@ -141,8 +141,96 @@ function aplicarRespostaBase(h, { acertou, confianca, momento = Date.now(), letr
  */
 export function aplicarResposta(h, resposta) {
     aplicarRespostaBase(h, resposta);
-    if (h.excluidaRevisao) { h.revisaoEm = null; h.status = statusFora(h.status); }
+    if (h.excluidaRevisao) { h.revisaoEm = null; h.status = statusFora(h.status); return h; }
+    // v255: errou 3 vezes (no total) -> trava: sai da revisão até o assunto ser reestudado.
+    // Acertou -> destrava. A liberação feita no "Reestudar" é reaplicada ao carregar (aplicarTravadas).
+    if (!resposta.acertou && (h.erros || 0) >= ERROS_TRAVA) { h.travada = true; h.revisaoEm = null; }
+    else if (h.travada) {
+        delete h.travada;
+        // Estava fora da revisão (sem agenda): o acerto a traz de volta, para amanhã
+        if (!h.revisaoEm && h.status !== 'dominada') h.revisaoEm = somarDias(diaLocal(resposta.momento || Date.now()), 1);
+    }
     return h;
+}
+
+// ============================================================
+// QUESTÕES TRAVADAS (v255, 02/12/2026, pedido do Nathan)
+// ============================================================
+// "Se eu errar 3 vezes, essa questão não tem que ficar voltando: tem que me direcionar a estudar o assunto."
+// Travada = 3 erros ou mais no total e a última resposta errada. Fica fora da revisão (sem agenda) e o
+// assunto entra no "Reestudar" do Bloco do dia. Ao tocar "Estudei", as questões do assunto são liberadas
+// (lista própria no aparelho, id -> quando liberou, porque o histórico da nuvem recalcula a agenda) e voltam
+// à revisão no mesmo dia. Errou de novo depois de liberar: trava de novo.
+export const ERROS_TRAVA = 3;
+export const CHAVE_LIBERADAS = 'focopro_lab_liberadas'; // entra no "Salvar meu progresso"
+export function lerLiberadas() {
+    try { const v = JSON.parse(localStorage.getItem(CHAVE_LIBERADAS) || '{}'); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; }
+    catch (e) { return {}; }
+}
+export function aplicarTravadas(historico) {
+    if (!historico || typeof historico !== 'object') return historico;
+    const lib = lerLiberadas();
+    Object.keys(historico).forEach((id) => {
+        const h = historico[id];
+        if (!h || h.excluidaRevisao) return;
+        const trava = (h.erros || 0) >= ERROS_TRAVA && h.ultimaResposta === 'errado';
+        if (!trava) { if (h.travada) delete h.travada; return; }
+        if (lib[id] && lib[id] >= (h.ultimaData || 0)) {
+            if (h.travada) delete h.travada;
+            if (!h.revisaoEm) h.revisaoEm = diaLocal(lib[id]);
+        } else { h.travada = true; h.revisaoEm = null; }
+    });
+    return historico;
+}
+/** Libera as questões (ids) para voltar à revisão hoje. Devolve quantas liberou. */
+export function liberarTravadas(historico, ids, agora = Date.now()) {
+    const lib = lerLiberadas();
+    let n = 0;
+    ids.forEach((id) => {
+        const h = historico && historico[String(id)];
+        if (!h || !h.travada) return;
+        lib[String(id)] = agora;
+        delete h.travada; h.revisaoEm = diaLocal(agora); n++;
+    });
+    try { localStorage.setItem(CHAVE_LIBERADAS, JSON.stringify(lib)); } catch (e) { /* vale até fechar o app */ }
+    return n;
+}
+/** Assuntos com questões travadas: [{ materia, assunto, ids, n }], o que tem mais primeiro. */
+export function assuntosParaReestudar(questoes, historico) {
+    const g = new Map();
+    (questoes || []).forEach((q) => {
+        const h = historico[String(q.id)];
+        if (!h || !h.travada) return;
+        const k = chaveDoAssunto(q);
+        if (!g.has(k)) g.set(k, { materia: q.materia || 'Geral', assunto: q.assunto || 'Geral', ids: [], n: 0 });
+        const x = g.get(k); x.ids.push(String(q.id)); x.n++;
+    });
+    return [...g.values()].sort((a, b) => b.n - a.n || a.assunto.localeCompare(b.assunto));
+}
+/**
+ * "Onde focar" (v255): acerto por assunto com tudo o que já foi respondido.
+ * Devolve { foco: [{ materia, assunto, pct, tentativas, erros, travadas }], bem: [...], dominadas, travadas }.
+ * foco: até 3 assuntos com 5+ tentativas e acerto abaixo de 70%, o pior primeiro. bem: até 3 com 80%+.
+ */
+export function ondeFocar(questoes, historico) {
+    const g = new Map();
+    let dominadas = 0, travadas = 0;
+    (questoes || []).forEach((q) => {
+        const h = historico[String(q.id)];
+        if (!h || !h.tentativas) return;
+        if (h.status === 'dominada') dominadas++;
+        if (h.travada) travadas++;
+        const k = chaveDoAssunto(q);
+        if (!g.has(k)) g.set(k, { materia: q.materia || 'Geral', assunto: q.assunto || 'Geral', tentativas: 0, acertos: 0, erros: 0, travadas: 0, dominadas: 0 });
+        const x = g.get(k);
+        x.tentativas += h.tentativas || 0; x.acertos += h.acertos || 0; x.erros += h.erros || 0;
+        if (h.travada) x.travadas++;
+        if (h.status === 'dominada') x.dominadas++;
+    });
+    const lista = [...g.values()].filter((x) => x.tentativas >= 5).map((x) => ({ ...x, pct: Math.round((x.acertos / x.tentativas) * 100) }));
+    const foco = lista.filter((x) => x.pct < 70).sort((a, b) => a.pct - b.pct || b.erros - a.erros).slice(0, 3);
+    const bem = lista.filter((x) => x.pct >= 80).sort((a, b) => b.pct - a.pct || b.tentativas - a.tentativas).slice(0, 3);
+    return { foco, bem, dominadas, travadas };
 }
 
 // ============================================================
@@ -177,6 +265,7 @@ export function aplicarExclusoes(historico) {
         h.status = statusFora(h.status);
     });
     aplicarAdiadas(historico);
+    aplicarTravadas(historico); // v255
     return historico;
 }
 
