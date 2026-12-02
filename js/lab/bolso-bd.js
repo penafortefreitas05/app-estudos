@@ -8,6 +8,7 @@
 import { esc } from '../ui.js';
 import { rodarBase, traduzirErro } from '../laboratorio-sql.js';
 import { BASE_MERCADINHO, CAPITULO_BD, MISSOES_BD } from './bolso-bd-missoes.js';
+import { registrarMissaoFeita } from '../lab-feitas.js';
 
 const CHAVE = 'focopro_lab_bolso_bd_missoes';
 const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
@@ -121,7 +122,7 @@ export function criarBD() {
             const i = Number(t.dataset.i); const c = m.consertos[i];
             ocupado = true; redesenhar();
             const r = await consultar(c.sql); ocupado = false; ultimo = r;
-            if (igual(r, m.esperado)) { msgFix = null; fase = 'fim'; const prog = ler(); prog[m.id] = { feita: true, em: new Date().toISOString(), passos, errosDiag, errosFix, explicacao: (prog[m.id] && prog[m.id].explicacao) || '' }; gravar(prog); }
+            if (igual(r, m.esperado)) { msgFix = null; fase = 'fim'; const prog = ler(); prog[m.id] = { feita: true, em: new Date().toISOString(), passos, errosDiag, errosFix, explicacao: (prog[m.id] && prog[m.id].explicacao) || '' }; gravar(prog); registrarMissaoFeita(CHAVE, m.id); }
             else { errosFix++; tentouFix.add(i); msgFix = c.porque || (r && r.erro) || 'O resultado não é o pedido.'; }
             return 'ok';
         }

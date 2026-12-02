@@ -11,6 +11,7 @@ import { escalonar, ALGORITMOS, fmt } from './escalonador.js';
 import { MISSOES_SO, MISSOES_MEM, MISSOES_DL } from './so-missoes.js';
 import * as DL from './deadlock.js';
 import { paginar, lerSequencia, ALGS_PAG } from './paginacao.js';
+import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
 
 const TODAS = [...MISSOES_SO, ...MISSOES_MEM, ...MISSOES_DL];
 const DL_LIVRE = { procs: ['P1', 'P2', 'P3'], recs: ['R1', 'R2', 'R3'] };
@@ -429,7 +430,7 @@ export function abrirLabSO() {
             if (b.dataset.resp !== undefined && missao.resposta === null) {
                 missao.resposta = Number(b.dataset.resp);
                 const t = progresso(); const acertou = missao.resposta === missao.def.pergunta.certa;
-                t[missao.def.id] = { feita: true, acertou: (t[missao.def.id] && t[missao.def.id].acertou) || acertou, em: new Date().toISOString().slice(0, 10) };
+                t[missao.def.id] = { feita: true, acertou: (t[missao.def.id] && t[missao.def.id].acertou) || acertou, em: diaLocal() }; registrarMissaoFeita(CHAVE_MISSOES, missao.def.id);
                 gravar(CHAVE_MISSOES, t);
             }
             desenharMissao(); return;

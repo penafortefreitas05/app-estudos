@@ -15,6 +15,7 @@ import * as TX from './transacoes.js';
 const TODAS = [...MISSOES_BD, ...MISSOES_TX, ...MISSOES_NF];
 const TX_LIVRE = { T1: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 10 }, { tipo: 'commit' }], T2: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 20 }, { tipo: 'commit' }] };
 import { irPara, BOTOES_LAB } from './navegar.js';
+import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
 
 const CHAVE_MISSOES = 'focopro_lab_bd_missoes';
 const LIMITE = 60;
@@ -332,7 +333,7 @@ export function abrirLabBD() {
             if (b.dataset.resp !== undefined && missao.resposta === null) {
                 missao.resposta = Number(b.dataset.resp);
                 const t = progresso(); const acertou = missao.resposta === missao.def.pergunta.certa;
-                t[missao.def.id] = { feita: true, acertou: (t[missao.def.id] && t[missao.def.id].acertou) || acertou, em: new Date().toISOString().slice(0, 10) };
+                t[missao.def.id] = { feita: true, acertou: (t[missao.def.id] && t[missao.def.id].acertou) || acertou, em: diaLocal() }; registrarMissaoFeita(CHAVE_MISSOES, missao.def.id);
                 gravar(CHAVE_MISSOES, t);
             }
             desenharMissao(); return;

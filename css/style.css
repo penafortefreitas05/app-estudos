@@ -3587,3 +3587,6 @@ body.modo-bancada { overflow: hidden; }
 .pers-recolher { all: unset; box-sizing: border-box; cursor: pointer; align-self: center; padding: 0.25rem 0.6rem; border-radius: 8px; font-size: 0.75rem; color: #8b9bb4; }
 .pers-recolher:hover, .pers-recolher:focus-visible { color: #e2e8f0; background: #1e293b; }
 .pers-cartao.recolhido .pers-figura, .pers-cartao.recolhido .pers-atributos { display: none; }
+/* v251: missões do Laboratório e de bolso no Meu dia */
+.dia-lab .dia-pct { color: #c4b5fd; font-weight: 700; }
+.dia-col-lab { min-height: 1rem; font-size: 0.68rem; color: #c4b5fd; white-space: nowrap; }

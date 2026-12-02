@@ -7,6 +7,7 @@
 import { esc } from '../ui.js';
 import { MISSOES_ES, RESUMOS } from './es-missoes.js';
 import { irPara, BOTOES_LAB } from './navegar.js';
+import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
 
 const CHAVE = 'focopro_lab_es_missoes';
 const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
@@ -75,7 +76,7 @@ export function abrirLabES() {
     function terminar() {
         const acertos = resp.filter((r, i) => r === m.itens[i].certa).length;
         const t = ler(); const antes = t[m.id] ? t[m.id].melhor : 0;
-        t[m.id] = { melhor: Math.max(antes, acertos), em: new Date().toISOString().slice(0, 10) }; gravar(t);
+        t[m.id] = { melhor: Math.max(antes, acertos), em: diaLocal() }; gravar(t); registrarMissaoFeita(CHAVE, m.id);
     }
     function fechar() { document.removeEventListener('keydown', tecla); document.body.classList.remove('modo-bancada'); el.remove(); }
     const tecla = ev => { if (ev.key === 'Escape') { if (!$('.bc-dialogo').hidden) { $('.bc-dialogo').hidden = true; return; } fechar(); } };
