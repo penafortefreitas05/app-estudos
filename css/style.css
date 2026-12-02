@@ -3710,3 +3710,8 @@ body.anot-aberta { overflow: hidden; }
 .bd-reest-lista span { color: #94a3b8; font-size: 0.78rem; }
 .bd-reest-lista .bd-acoes { margin: 0; }
 .bd-reest { border-color: #a16207; }
+
+/* v256: lista de missões do Laboratório com "Fechar" sempre visível no topo */
+.bc-caixa-topo { position: sticky; top: -16px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -16px -16px 8px; padding: 12px 16px 8px; background: #111c33; border-bottom: 1px solid #1e293b; }
+.bc-caixa-topo .bc-rot { margin: 0; }
+.bc-x { flex: none; }

@@ -66,7 +66,7 @@ export function abrirLabES() {
         const feitas = ler(); let grupo = '';
         const tipo = x => x.tipo === 'tutorial' ? 'Tutorial' : x.tipo === 'defeito' ? 'Ache o defeito' : x.tema === 'pad' ? 'Escolha o padrão' : 'Escolha a melhor opção';
         const d = $('.bc-dialogo');
-        d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><p class="bc-rot">Missões · Engenharia de Software</p>
+        d.innerHTML = `<div class="bc-caixa bc-caixa-larga"><div class="bc-caixa-topo"><p class="bc-rot">Missões · Engenharia de Software</p><button type="button" class="bc-x" data-acao="fechar-dialogo" aria-label="Fechar a lista de missões">✕ Fechar</button></div>
             ${MISSOES_ES.map((x, i) => { const g = x.grupo !== grupo ? `<p class="bc-grupo">${esc((grupo = x.grupo))}</p>` : '';
                 const f = feitas[x.id]; return `${g}<button type="button" class="bc-missao-item" data-iniciar="${i}"><span>${f ? '✓' : '○'}</span><span><b>${esc(x.titulo)}</b><small>${tipo(x)}${f ? ` · melhor: ${f.melhor}/${x.itens.length}` : ''}</small></span></button>`; }).join('')}
             <button type="button" data-acao="fechar-dialogo">Fechar</button></div>`;
