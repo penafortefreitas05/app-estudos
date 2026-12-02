@@ -95,6 +95,7 @@ import {
 
 // ---------- 1.45 Revisão espaçada ----------
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
+import { missoesPorDia } from './lab-feitas.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
 import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA } from './revisao.js';
@@ -2328,7 +2329,7 @@ if (btnMeuDia && modalMeuDia) {
             const juntas = juntarComPendentes(nuvem.linhas, pendentesTodas.filter(l => new Date(l.created_at) >= inicioJanela));
             linhas = juntas.linhas; jaVistas = nuvem.jaVistas; pendentes = juntas.pendentes;
         } else ({ linhas, jaVistas } = dadosLocaisMeuDia(pendentesTodas, historico));
-        renderizarMeuDia(conteudoMeuDia, resumirPorDia(linhas, jaVistas, 7, agora), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length });
+        renderizarMeuDia(conteudoMeuDia, resumirPorDia(linhas, jaVistas, 7, agora), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length, lab: missoesPorDia(7, agora) });
         conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="btn-primary md-continuar" data-md="continuar">▶ Continuar o treino de hoje</button>`);
         if (!nuvem) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">${semRede ? 'Sem internet' : 'Sem conexão com a nuvem'}: os números vêm deste aparelho (respostas ainda não enviadas). Os dias que já subiram para a nuvem voltam a aparecer quando o sinal voltar.</p>`);
         else if (pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${pendentes} ${pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
@@ -2340,6 +2341,8 @@ if (btnMeuDia && modalMeuDia) {
         }));
     });
     document.getElementById('btn-fechar-meu-dia')?.addEventListener('click', () => modalMeuDia.classList.remove('visible'));
+    // v251: missão concluída no Laboratório ou no bolso atualiza o atalho "Hoje" da tela Questões
+    window.addEventListener('focopro:missao-feita', () => { try { aplicarHomeNova(true); } catch (e) { /* segue */ } });
     modalMeuDia.addEventListener('click', (e) => { if (e.target === modalMeuDia) modalMeuDia.classList.remove('visible'); });
 }
 
@@ -3422,7 +3425,8 @@ function aplicarHomeNova(semBuscar = false) {
     const usaNuvem = homeCache && agora - homeCache.em < 10 * 60000;
     const base = usaNuvem ? { linhas: homeCache.linhas, jaVistas: homeCache.jaVistas } : dadosLocaisMeuDia(respostasPendentesNaFila(), historico);
     const dias = resumirPorDia(base.linhas, base.jaVistas, 1, agora);
-    const dados = { hoje: dias[dias.length - 1], exploracaoAberta };
+    const labHoje = missoesPorDia(1, agora)[0];
+    const dados = { hoje: dias[dias.length - 1], missoes: labHoje.lab + labHoje.bolso, exploracaoAberta };
     if (!painel) {
         painel = document.createElement("section");
         painel.className = "home-painel";

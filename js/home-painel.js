@@ -183,13 +183,14 @@ function htmlSimulados(sim) {
 // v246 (Sala Design, 30/11): a tela Questões serve para explorar e resolver. O painel do dia (semana, ontem,
 // onde melhorar, simulados) mora só no Meu dia; aqui fica um atalho de uma linha com os números de hoje.
 // hoje: { revisao: {n, ac}, nova: {n, ac} } ou null
-export function htmlHomePainel({ hoje = null, exploracaoAberta }) {
+export function htmlHomePainel({ hoje = null, missoes = 0, exploracaoAberta }) {
     const n = hoje ? hoje.revisao.n + hoje.nova.n : 0;
     const ac = hoje ? hoje.revisao.ac + hoje.nova.ac : 0;
     const linha = n
         ? `<strong>Hoje:</strong> ${plural(hoje.revisao.n, 'revisada', 'revisadas')} · ${plural(hoje.nova.n, 'nova', 'novas')} · ${Math.round(ac * 100 / n)}% certas`
         : '<strong>Hoje:</strong> nenhuma questão ainda';
-    return `<button type="button" class="home-atalho-dia home-meu-dia"><span class="home-atalho-txt">${linha}</span><span class="home-atalho-ver">Meu dia ›</span></button>
+    const linhaMissoes = missoes ? ` · 🧪 ${plural(missoes, 'missão', 'missões')}` : '';
+    return `<button type="button" class="home-atalho-dia home-meu-dia"><span class="home-atalho-txt">${linha}${linhaMissoes}</span><span class="home-atalho-ver">Meu dia ›</span></button>
         <button type="button" class="btn-secondary home-explorar" aria-expanded="${exploracaoAberta}">${exploracaoAberta ? 'Esconder as questões' : 'Explorar questões'}</button>`;
 }
 

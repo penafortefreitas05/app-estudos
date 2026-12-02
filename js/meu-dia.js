@@ -62,6 +62,18 @@ export function juntarComPendentes(linhasNuvem, pendentes) {
 function pct(b) { return b.n ? Math.round(b.ac * 100 / b.n) : null; }
 function classePct(p) { return p == null ? '' : (p >= 70 ? 'alta' : (p >= 50 ? 'media' : 'baixa')); }
 
+// v251 (pedido do Nathan, 01/12): missões do Laboratório e de bolso também contam como trabalho do dia
+function linhaLab(hoje, semana) {
+    const n = hoje.lab + hoje.bolso;
+    const sem = semana.reduce((x, d) => x + d.lab + d.bolso, 0);
+    const partes = [hoje.lab && `${hoje.lab} no Laboratório`, hoje.bolso && `${hoje.bolso} de bolso`].filter(Boolean).join(', ');
+    return `<div class="dia-linha dia-lab">
+        <span class="dia-rotulo">🧪 Missões</span>
+        <span class="dia-detalhe">${n ? `<strong>${n}</strong> ${n === 1 ? 'concluída' : 'concluídas'} (${partes})` : 'nenhuma ainda'} · ${sem} nos últimos 7 dias</span>
+        <span class="dia-pct">${n || '—'}</span>
+    </div>`;
+}
+
 function linhaGrupo(rotulo, b) {
     const p = pct(b);
     const detalhe = b.n
@@ -81,7 +93,7 @@ export const META_NOVAS_FILA_CHEIA = 10;
 export const LIMITE_FILA_CHEIA = 30;
 export function metaDeNovas(vencidas = 0) { return vencidas > LIMITE_FILA_CHEIA ? META_NOVAS_FILA_CHEIA : META_NOVAS; }
 
-export function renderizarMeuDia(raiz, dias, { vencidas = 0 } = {}) {
+export function renderizarMeuDia(raiz, dias, { vencidas = 0, lab = null } = {}) {
     const hoje = dias[dias.length - 1];
     const meta = metaDeNovas(vencidas);
     const feitas = hoje.nova.n;
@@ -90,7 +102,8 @@ export function renderizarMeuDia(raiz, dias, { vencidas = 0 } = {}) {
     let html = `<div class="dia-hoje">
         ${linhaGrupo(`${icone('repetir', 'ic-azul')}Revisão`, hoje.revisao)}
         ${linhaGrupo(`${icone('estrela', 'ic-amarelo')}Questões novas`, hoje.nova)}
-        <div class="dia-total">${linhaGrupo('Total de hoje', total)}</div>
+        <div class="dia-total">${linhaGrupo('Total de questões hoje', total)}</div>
+        ${lab ? linhaLab(lab[lab.length - 1], lab) : ''}
     </div>
     <h4 class="dia-subtitulo">Últimos 7 dias</h4>
     <div class="dia-semana">`;
@@ -103,8 +116,9 @@ export function renderizarMeuDia(raiz, dias, { vencidas = 0 } = {}) {
             <span class="dia-col-pct">${p == null ? '—' : p + '%'}</span>
             <span class="dia-col-n">${t.n}</span>
             <span class="dia-col-rot">${rot}</span>
+            ${lab ? `<span class="dia-col-lab" title="Missões concluídas no Laboratório e de bolso">${(lab[i].lab + lab[i].bolso) ? `🧪 ${lab[i].lab + lab[i].bolso}` : ''}</span>` : ''}
         </div>`;
     });
-    html += `</div><p class="dia-nota">Revisão = questão que você já tinha respondido antes. Nova = a primeira vez que você a responde. O número sob cada barra é o total de questões do dia.</p>`;
+    html += `</div><p class="dia-nota">Revisão = questão que você já tinha respondido antes. Nova = a primeira vez que você a responde. O número sob cada barra é o total de questões do dia${lab ? '; 🧪 = missões concluídas no Laboratório e de bolso (a mesma missão conta uma vez por dia)' : ''}.</p>`;
     raiz.innerHTML = html;
 }

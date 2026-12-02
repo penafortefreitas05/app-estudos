@@ -6,6 +6,7 @@ import * as M from './motor.js';
 import { calcular, prefixoDaMascara, ipParaNumero } from './ipv4.js';
 import { MISSOES, redeEscritorio, avaliar } from './missoes.js';
 import { irPara, BOTOES_LAB } from './navegar.js';
+import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
 
 const CHAVE_ATUAL = 'focopro_lab_atual';
 const CHAVE_PROJETOS = 'focopro_lab_projetos';
@@ -493,7 +494,7 @@ export function abrirBancada() {
         if (b.dataset.resp !== undefined && missao.resposta === null) {
             missao.resposta = Number(b.dataset.resp);
             const t = progresso(); const acertou = missao.resposta === missao.def.pergunta.certa;
-            t[missao.def.id] = { feita: true, acertou: (t[missao.def.id] && t[missao.def.id].acertou) || acertou, em: new Date().toISOString().slice(0, 10) };
+            t[missao.def.id] = { feita: true, acertou: (t[missao.def.id] && t[missao.def.id].acertou) || acertou, em: diaLocal() }; registrarMissaoFeita(CHAVE_MISSOES, missao.def.id);
             gravar(CHAVE_MISSOES, t);
         }
         desenharMissao();

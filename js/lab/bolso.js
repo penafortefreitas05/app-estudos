@@ -12,6 +12,7 @@ import { calcular } from './ipv4.js';
 import { MISSOES } from './missoes.js';
 import { MISSOES_BOLSO, CAPITULOS } from './bolso-missoes.js';
 import { criarBD } from './bolso-bd.js';
+import { registrarMissaoFeita } from '../lab-feitas.js';
 
 const CHAVE = 'focopro_lab_bolso_missoes';
 const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
@@ -261,7 +262,7 @@ export function abrirBolso() {
 
     function salvarFeita() {
         const prog = ler();
-        prog[m.id] = { feita: true, em: new Date().toISOString(), passos, errosDiag, errosFix, explicacao: (prog[m.id] && prog[m.id].explicacao) || '' };
+        prog[m.id] = { feita: true, em: new Date().toISOString(), passos, errosDiag, errosFix, explicacao: (prog[m.id] && prog[m.id].explicacao) || '' }; registrarMissaoFeita(CHAVE, m.id);
         gravar(prog);
     }
     function salvarExplicacao() {
