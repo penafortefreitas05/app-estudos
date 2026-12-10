@@ -189,7 +189,7 @@ export function htmlHomePainel({ hoje = null, missoes = 0, exploracaoAberta }) {
     const linha = n
         ? `<strong>Hoje:</strong> ${plural(hoje.revisao.n, 'revisada', 'revisadas')} · ${plural(hoje.nova.n, 'nova', 'novas')} · ${Math.round(ac * 100 / n)}% certas`
         : '<strong>Hoje:</strong> nenhuma questão ainda';
-    const linhaMissoes = missoes ? ` · 🧪 ${plural(missoes, 'missão', 'missões')}` : '';
+    const linhaMissoes = missoes ? ` · ${plural(missoes, 'missão', 'missões')} no laboratório` : '';
     return `<button type="button" class="home-atalho-dia home-meu-dia"><span class="home-atalho-txt">${linha}${linhaMissoes}</span><span class="home-atalho-ver">Meu dia ›</span></button>
         <button type="button" class="btn-secondary home-explorar" aria-expanded="${exploracaoAberta}">${exploracaoAberta ? 'Esconder as questões' : 'Explorar questões'}</button>`;
 }

@@ -96,7 +96,7 @@ import {
 // ---------- 1.45 Revisão espaçada ----------
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
 import { missoesPorDia } from './lab-feitas.js';
-import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, registrarResultadoDoDia, TIPOS } from './dia.js';
+import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, registrarResultadoDoDia, TIPOS, icTipo } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
@@ -2340,7 +2340,7 @@ if (btnMeuDia && modalMeuDia) {
         renderizarMeuDia(conteudoMeuDia, resumirPorDia(linhas, jaVistas, 7, agora), { vencidas: questoes.filter(q => venceHoje(historico[String(q.id)])).length, lab: missoesPorDia(7, agora) });
         conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="btn-primary md-continuar" data-md="continuar">▶ Continuar o treino de hoje</button>`);
         { const t = tipoHoje(); const sit = situacaoDoDia(t.tipo, autoDoDia()); const info = TIPOS[t.tipo];
-          conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="md-tipo" data-md="bloco"><span aria-hidden="true">${info.ic}</span><span>Hoje: <b>${esc(info.dia)}</b><small>${t.trocado ? `Você escolheu (o app sugeriu ${esc(TIPOS[t.sugerido].nome.toLowerCase())})` : esc(t.motivo)} · ${sit.feitos} de ${sit.passos.length} passos</small></span><span aria-hidden="true">›</span></button>`); }
+          conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="md-tipo" data-md="bloco">${icTipo(t.tipo)}<span>Hoje: <b>${esc(info.dia)}</b><small>${t.trocado ? `Você escolheu (o app sugeriu ${esc(TIPOS[t.sugerido].nome.toLowerCase())})` : esc(t.motivo)} · ${sit.feitos} de ${sit.passos.length} passos</small></span><span aria-hidden="true">›</span></button>`); }
         if (!nuvem) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">${semRede ? 'Sem internet' : 'Sem conexão com a nuvem'}: os números vêm deste aparelho (respostas ainda não enviadas). Os dias que já subiram para a nuvem voltam a aparecer quando o sinal voltar.</p>`);
         else if (pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${pendentes} ${pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
         conteudoMeuDia.insertAdjacentHTML('beforeend', htmlExtrasMeuDia({
@@ -3417,6 +3417,13 @@ function resumoSemanaPassada() {
     return { chave, diasEstudados, trabalhadas, pct: trabalhadas ? Math.round(certas * 100 / trabalhadas) : 0, dominadas };
 }
 
+// v260 (acabamento): "Boa tarde · quinta, 10/12" no topo do cartão de hoje
+function saudacaoDoDia(agora = new Date()) {
+    const h = agora.getHours();
+    const oi = h < 5 ? 'Boa noite' : h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite';
+    const dia = agora.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: '2-digit' }).replace('-feira', '');
+    return `${oi} · ${dia}`;
+}
 function colocarCartaoHoje() {
     if (!container || listaEspecial) return;
     const antigo = container.querySelector(".cartao-hoje");
@@ -3469,9 +3476,9 @@ function colocarCartaoHoje() {
     caixa.className = "cartao-hoje";
     caixa.setAttribute("aria-label", "Hoje");
     caixa.innerHTML = `
-        <p class="hoje-rotulo">Hoje</p>
+        <p class="hoje-rotulo">${esc(saudacaoDoDia())}</p>
         <h2 class="hoje-titulo">Seu treino de hoje</h2>
-        <button type="button" class="hoje-tipo" aria-label="Ver os passos de hoje"><span aria-hidden="true">${infoHoje.ic}</span><span>Hoje: <b>${esc(infoHoje.dia)}</b> · ${sitHoje.feitos} de ${sitHoje.passos.length} passos</span><span class="hoje-tipo-ver">›</span></button>
+        <button type="button" class="hoje-tipo" aria-label="Ver os passos de hoje">${icTipo(tHoje.tipo)}<span>Hoje: <b>${esc(infoHoje.dia)}</b> · ${sitHoje.feitos} de ${sitHoje.passos.length} passos</span><span class="hoje-tipo-ver">›</span></button>
         <div class="hoje-passos">
             <span class="hoje-passo${naRevisao ? " ativo" : " feito"}"><b>1</b>${passo1}</span>
             <span class="hoje-passo-linha" aria-hidden="true"></span>
