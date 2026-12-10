@@ -44,6 +44,8 @@ const D = {
     // v260: Anotações das aulas (bloco de notas com espiral) e Missões de bolso (celular com terminal)
     anotacao: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2v4M15 2v4M9 11h6M9 15h4"/>',
     celular: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="m9.5 8.5 2 2-2 2M13 12.5h2M11 18.5h2"/>',
+    // v264: processador (laboratório de Sistemas Operacionais)
+    chip: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9.5 9.5h5v5h-5zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
     // v262: laboratório (frasco) e questões travadas (cadeado)
     frasco: '<path d="M9 3h6M10 3v6l-5.4 9.3A1.8 1.8 0 0 0 6.2 21h11.6a1.8 1.8 0 0 0 1.6-2.7L14 9V3"/><path d="M7.2 15h9.6"/>',
     cadeado: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',

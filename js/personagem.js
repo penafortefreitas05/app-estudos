@@ -3,6 +3,7 @@
 // Regra: com base pequena o atributo fica "em medição" (sem %), nunca uma nota inventada.
 // A imagem é ESTÁTICA (render 3D da Sala Design). O "inclinar" ao arrastar é só um efeito visual, não um modelo 3D.
 import { situacaoDaConta } from './conta.js';
+import { icone } from './icones.js';
 
 const STATUS_RECUPERADO = new Set(['superado', 'dominada']);
 const MIN_BASE = 30;          // respostas mínimas para mostrar % (v245: era 10; amostra pequena dava 100% enganoso)
@@ -39,20 +40,20 @@ export function calcularAtributos(questoes, historico, opcoes = {}) {
         ? { valor: pct(ok, base), detalhe: `${ok} de ${base} ${unidade}` }
         : { valor: null, detalhe: `em medição: ${base} de ${MIN_BASE} ${unidade} necessárias` };
     return [
-        { id: 'logica', nome: 'Lógica', icone: '🧩', ...porBase(c.rlmOk, c.rlm),
+        { id: 'logica', nome: 'Lógica', icone: 'calculo', ...porBase(c.rlmOk, c.rlm),
           significa: 'Raciocínio: acertar com segurança as questões de Raciocínio Lógico e Matemática (RLM).',
           entra: 'Só questões de RLM. Conta a última resposta certa com "Tenho certeza".', melhorar: 'Aprender e Praticar em RLM; marcar "dúvida" quando não tiver certeza.' },
-        { id: 'precisao', nome: 'Precisão', icone: '🎯', ...porBase(c.certeza, c.resp),
+        { id: 'precisao', nome: 'Precisão', icone: 'alvo', ...porBase(c.certeza, c.resp),
           significa: 'Responder certo sabendo que está certo.',
           entra: 'Todas as questões que você respondeu. Acertar na dúvida não conta.', melhorar: 'Revisar as que você acerta na dúvida até virarem certeza.' },
-        { id: 'estrategia', nome: 'Estratégia', icone: '♟️',
+        { id: 'estrategia', nome: 'Estratégia', icone: 'niveis',
           ...(sims.length >= MIN_SIMULADOS ? { valor: pct(simAc, simTot), detalhe: `${simAc} de ${simTot} nos ${sims.length} últimos simulados` } : { valor: null, detalhe: `em medição: ${sims.length} de ${MIN_SIMULADOS} simulados de prova neste aparelho` }),
           significa: 'Decidir bem em situação de prova, com tempo e várias matérias juntas.',
           entra: `Média de acerto dos ${MIN_SIMULADOS} últimos simulados de prova (20 ou mais questões, de 3 ou mais matérias) guardados neste aparelho. Treino curto de uma matéria não conta.`, melhorar: 'Fazer o simulado de sábado no app, com tempo e várias matérias, e corrigir os erros no Caderno.' },
-        { id: 'analise', nome: 'Análise', icone: '🔎', ...porBase(c.n2Ok, c.n2),
+        { id: 'analise', nome: 'Análise', icone: 'busca', ...porBase(c.n2Ok, c.n2),
           significa: 'Aplicar o conceito em situação, não só reconhecer a definição.',
           entra: 'Questões de nível 2 ou mais (Intermediário em diante), certas com "Tenho certeza".', melhorar: 'Subir de nível nos assuntos em que você já passa de 85% com certeza.' },
-        { id: 'consistencia', nome: 'Consistência', icone: '🔁', ...porBase(c.revOk, c.rev),
+        { id: 'consistencia', nome: 'Consistência', icone: 'repetir', ...porBase(c.revOk, c.rev),
           significa: 'Manter o que aprendeu: o que voltou na revisão e foi superado.',
           entra: 'Questões que você errou ou que voltaram na revisão; conta as superadas ou dominadas.', melhorar: 'Fazer o "Revisar hoje" todo dia, antes das novas.' }
     ];
@@ -111,7 +112,7 @@ export function renderizarPersonagem(questoes, historico) {
                 </div>
                 <ul class="pers-atributos">
                     ${atr.map(a => `<li><button type="button" class="pers-atr${aberto === a.id ? ' aberto' : ''}${a.valor === null ? ' medindo' : ''}" data-atr="${a.id}" aria-expanded="${aberto === a.id}" title="${esc(a.significa)}">
-                        <span class="pers-atr-ic" aria-hidden="true">${a.icone}</span>
+                        <span class="pers-atr-ic" aria-hidden="true">${icone(a.icone)}</span>
                         <span class="pers-atr-nome">${esc(a.nome)}</span>
                         <span class="pers-atr-barra">${a.valor === null ? '' : `<span style="width:${a.valor}%;background:${cor(a.valor)}"></span>`}</span>
                         <span class="pers-atr-valor">${a.valor === null ? '—' : `${a.valor}%`}</span></button>

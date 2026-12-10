@@ -4,6 +4,7 @@
 // Mesmo "casco" dos outros laboratórios. Aqui o aluno decide ANTES de ver a resposta, e o app explica
 // cada escolha. O resultado fica salvo no aparelho (focopro_lab_es_missoes).
 
+import { icone } from '../icones.js';
 import { esc } from '../ui.js';
 import { MISSOES_ES, RESUMOS } from './es-missoes.js';
 import { irPara, BOTOES_LAB } from './navegar.js';
@@ -24,7 +25,7 @@ export function abrirLabES() {
         <header class="bc-topo">
             <div class="bc-titulo"><span class="bc-faixa">Laboratório</span></div>
             ${BOTOES_LAB('es')}
-            <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões guiadas</button></div>
+            <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">${icone('alvo')}Missões guiadas</button></div>
             <button type="button" class="bc-sair" data-acao="fechar" aria-label="Sair do laboratório">✕</button>
         </header>
         <div class="so-corpo">
@@ -42,7 +43,7 @@ export function abrirLabES() {
     function palco() {
         painel();
         const p = $('.es-palco');
-        if (!m) { p.innerHTML = '<p class="bc-nota">Toque em "🎯 Missões" para começar.</p>'; return; }
+        if (!m) { p.innerHTML = '<p class="bc-nota">Toque em "Missões guiadas" para começar.</p>'; return; }
         if (pos >= m.itens.length) {
             const acertos = resp.filter((r, i) => r === m.itens[i].certa).length;
             const erradas = m.itens.map((it, i) => ({ it, r: resp[i] })).filter(x => x.r !== x.it.certa);

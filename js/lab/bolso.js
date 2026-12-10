@@ -7,6 +7,7 @@
 // Progresso em localStorage (focopro_lab_bolso_missoes), que entra no backup "Salvar meu progresso".
 
 import { esc } from '../ui.js';
+import { icone } from '../icones.js';
 import * as M from './motor.js';
 import { calcular } from './ipv4.js';
 import { MISSOES } from './missoes.js';
@@ -176,7 +177,7 @@ export function abrirBolso() {
     function telaMapa() {
         const prog = ler();
         const feitas = MISSOES_BOLSO.filter(x => prog[x.id]).length + bd.feitas();
-        return `<header class="bo-topo"><div><p class="bo-faixa">📱 Missões de bolso</p><p class="bo-sub">${feitas} de ${MISSOES_BOLSO.length + bd.total} feitas · funciona sem internet</p></div><button type="button" class="bo-x" data-acao="fechar" aria-label="Fechar">✕</button></header>
+        return `<header class="bo-topo"><div><p class="bo-faixa">${icone('celular')}Missões de bolso</p><p class="bo-sub">${feitas} de ${MISSOES_BOLSO.length + bd.total} feitas · funciona sem internet</p></div><button type="button" class="bo-x" data-acao="fechar" aria-label="Fechar">✕</button></header>
         <div class="bo-corpo">
             <p class="bo-intro">Chamados de rede de verdade, só com toques: investigue, diga a causa, conserte e prove com um teste.</p>
             ${CAPITULOS.map(cap => {
@@ -185,7 +186,7 @@ export function abrirBolso() {
                 ${lista.map((x, i) => {
                     const p = prog[x.id]; const liberada = i === 0 || prog[lista[i - 1].id] || p;
                     return `<button type="button" class="bo-item${p ? ' feita' : ''}" data-missao="${x.id}" ${liberada ? '' : 'disabled'}>
-                        <span class="bo-item-ic">${p ? '✓' : liberada ? '▶' : '🔒'}</span><span class="bo-item-txt">${esc(x.titulo)}${p ? `<small>${p.errosDiag + p.errosFix === 0 ? 'de primeira' : `${p.errosDiag + p.errosFix} erro(s)`} · ${p.passos} comando(s)</small>` : ''}</span></button>`;
+                        <span class="bo-item-ic">${p ? '✓' : liberada ? '▶' : icone('cadeado')}</span><span class="bo-item-txt">${esc(x.titulo)}${p ? `<small>${p.errosDiag + p.errosFix === 0 ? 'de primeira' : `${p.errosDiag + p.errosFix} erro(s)`} · ${p.passos} comando(s)</small>` : ''}</span></button>`;
                 }).join('')}</section>`;
             }).join('')}
             ${bd.secaoMapa()}
