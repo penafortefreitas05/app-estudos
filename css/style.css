@@ -3778,3 +3778,30 @@ body.anot-aberta { overflow: hidden; }
 .bd-barra-pct i { display: block; height: 100%; border-radius: inherit; }
 .bd-barra-pct.alta i { background: var(--c-ok); } .bd-barra-pct.media i { background: var(--c-alerta); } .bd-barra-pct.baixa i { background: var(--c-erro); }
 .bd-sec { border-radius: var(--r-lg); }
+
+/* ============================================================
+   v263: acabamento premium 4 — Revisões, Caderno e Anotações
+   ============================================================ */
+/* Revisões: caixinha na linha da matéria, selo da última resposta, botões pequenos numa linha */
+.rv-topo { display: flex; align-items: center; gap: var(--e-2); }
+.rv-topo .rv-marcar { margin: 0; min-height: 0; flex: none; }
+.rv-topo .ce-meta { margin: 0; }
+.rv-item { border-radius: var(--r-lg); }
+.rv-selo { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: var(--r-pill); background: rgba(129, 140, 248, 0.14); color: #c7d2fe; font-size: var(--t-xs); font-weight: 600; }
+.rv-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--e-2); }
+.rv-acoes .bd-mini span { margin: 0; }
+.rv-acoes .rv-tirar { color: var(--c-texto-3); }
+.rv-ordem { margin-top: var(--e-2); font-size: var(--t-xs); color: var(--c-texto-3); }
+.rv-ordem summary { cursor: pointer; color: var(--c-texto-3); }
+.rv-ordem p { margin: 4px 0 0; }
+/* Caderno: cartões no mesmo canto e espaço */
+.ce-item { border-radius: var(--r-lg); }
+/* Anotações: ícones de traço da matéria */
+.anot-titulo { display: flex; align-items: center; gap: 8px; }
+.anot-titulo .ic { width: 20px; height: 20px; color: #fbbf24; }
+.anot-item-ic { display: inline-grid; place-items: center; width: 2.2rem; height: 2.2rem; flex: none; border-radius: var(--r-md); background: color-mix(in srgb, var(--an-cor, #475569) 22%, transparent); color: color-mix(in srgb, var(--an-cor, #94a3b8) 60%, #fff); font-size: 1rem; }
+.anot-item-ic .ic { width: 1.15rem; height: 1.15rem; }
+.anot-mats button { display: inline-flex; align-items: center; gap: 6px; }
+.anot-mats button .ic { width: 14px; height: 14px; color: color-mix(in srgb, var(--an-cor, #94a3b8) 60%, #fff); }
+.anot-pergunta { display: flex; gap: 8px; align-items: flex-start; }
+.anot-pergunta .ic { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--c-reteste); }

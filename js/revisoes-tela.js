@@ -152,7 +152,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
     let loteRecomendado = [];
 
     const EXPLICA = {
-        hoje: 'Estas já chegaram na data. O lote de cima segue a prioridade; para escolher outras, use “Por matéria”, “Personalizar lote” ou as caixinhas.',
+        hoje: 'Já chegaram na data. Para escolher outras além do lote, marque as caixinhas.',
         agendadas: 'Estas esperam a data marcada para voltar. Não são atraso.',
         fora: 'Você tirou estas da revisão. Elas continuam no banco de questões, só não entram mais na fila. Dá para devolver.'
     };
@@ -186,11 +186,12 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         const emEdicao = editando === id;
         return `
             <article class="ce-item rv-item" data-id="${esc(id)}">
-                ${a !== 'fora' ? `<label class="rv-marcar"><input type="checkbox" data-rv="marcar"${marcadas.has(id) ? ' checked' : ''}> <span>Escolher para refazer</span></label>` : ''}
-                <p class="ce-meta">${esc(q.materia || 'Geral')} · ${esc(q.assunto || 'Geral')}</p>
+                <div class="rv-topo">
+                    ${a !== 'fora' ? `<label class="rv-marcar" title="Escolher para refazer"><input type="checkbox" data-rv="marcar"${marcadas.has(id) ? ' checked' : ''}> <span class="sr-only">Escolher para refazer</span></label>` : ''}
+                    <p class="ce-meta">${esc(q.materia || 'Geral')} · ${esc(q.assunto || 'Geral')}</p>
+                </div>
                 <p class="ce-pergunta">${esc(q.pergunta || '')}</p>
-                <p class="rv-linha">${plural(erros, 'erro', 'erros')} · ${plural(acertos, 'acerto', 'acertos')} · ${esc(volta)}</p>
-                <p class="rv-linha rv-ultima"><b>${esc(ultima || 'Sem resposta')}</b>${jaCerteza ? ' · já errou com certeza antes' : ''}</p>
+                <p class="rv-linha"><span class="rv-selo">${esc(ultima || 'Sem resposta')}</span> ${plural(erros, 'erro', 'erros')} · ${plural(acertos, 'acerto', 'acertos')} · ${esc(volta)}${jaCerteza ? ' · já errou com certeza antes' : ''}</p>
                 ${diag ? `<p class="ce-diag-feito rv-motivo"><b>${esc(nomeTipo(diag.tipo))}</b>${diag.texto ? ' · ' + esc(diag.texto) : ''} <button type="button" class="bd-link" data-rv="editar">Editar</button></p>` : ''}
                 ${emEdicao ? painelJustificar(q, h) : ''}
                 ${confirmando === id ? `<div class="rv-confirma" role="alertdialog" aria-label="Confirmar">
@@ -199,10 +200,10 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
                 </div>` : ''}
                 <div class="ce-acoes rv-acoes">
                     ${a === 'fora'
-                        ? '<button type="button" class="ce-btn principal" data-rv="devolver">Voltar para a revisão</button>'
-                        : `<button type="button" class="ce-btn principal" data-rv="refazer">${icone('refazer')}<span>Refazer</span></button>`}
-                    ${!diag && !emEdicao ? `<button type="button" class="ce-btn" data-rv="justificar">Justificar</button>` : ''}
-                    ${a !== 'fora' && confirmando !== id ? '<button type="button" class="ce-btn rv-tirar" data-rv="tirar">Tirar da revisão</button>' : ''}
+                        ? `<button type="button" class="bd-mini principal" data-rv="devolver">${icone('refazer')}Voltar para a revisão</button>`
+                        : `<button type="button" class="bd-mini principal" data-rv="refazer">${icone('refazer')}<span>Refazer</span></button>`}
+                    ${!diag && !emEdicao ? `<button type="button" class="bd-mini" data-rv="justificar">${icone('lapis')}Justificar</button>` : ''}
+                    ${a !== 'fora' && confirmando !== id ? `<button type="button" class="bd-mini rv-tirar" data-rv="tirar">${icone('fechar')}Tirar</button>` : ''}
                 </div>
             </article>`;
     }
@@ -230,7 +231,8 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
             elHero.innerHTML = `<p class="rv-hero-n"><b>${vencidas.length}</b> para revisar</p>
                 <p class="rv-linha">${daFila.length ? 'Lote de hoje' : 'Próximo lote'}: <b>${loteRecomendado.length}</b>${compTxt ? ` · ${esc(compTxt)}` : ''}</p>
                 <button type="button" class="ce-btn principal rv-hero-btn" data-rv="refazer-lote">▶ Revisar ${daFila.length ? 'o lote de hoje' : 'o próximo lote'} (${loteRecomendado.length})</button>
-                <p class="rv-hero-nota">Ordem: errei com certeza, errei na dúvida, acertei na dúvida e acertei com certeza; entre iguais, a que venceu antes.${resto > 0 ? ` As outras ${resto} continuam aqui (não somem).` : ''}${por.agendadas ? ` ${por.agendadas} em espera têm data futura: não são atraso.` : ''}</p>
+                <p class="rv-hero-nota">${resto > 0 ? `As outras ${resto} continuam aqui, não somem.` : ''}${por.agendadas ? ` ${por.agendadas} em espera têm data futura: não são atraso.` : ''}</p>
+                <details class="rv-ordem"><summary>Em que ordem o lote vem?</summary><p>Errei com certeza, errei na dúvida, acertei na dúvida e acertei com certeza; entre iguais, a que venceu antes.</p></details>
                 ${resto > 0 && !distribuindo ? `<button type="button" class="ce-btn rv-hero-sec" data-rv="distribuir">Espalhar as ${vencidas.length} em lotes de ${TETO_DIARIO} por dia</button>` : ''}`;
         } else { elHero.hidden = true; elHero.innerHTML = ''; loteRecomendado = []; }
         elAviso.hidden = !aviso;
