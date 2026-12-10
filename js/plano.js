@@ -14,16 +14,9 @@ export const NOMES_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'S
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
-// Ciclo da semana (decidido em 08/11/2026): com 3 dias ou mais, o ÚLTIMO dia é de comprovação
-// (simulado), o PENÚLTIMO é de recuperação (revisão + Caderno de erros, sem assunto novo) e os
-// demais são de evolução (assunto novo + Praticar). Com menos de 3 dias, todos são de evolução.
+// Rótulos dos tipos de dia usados no plano da semana. Desde a v253 quem decide o tipo de cada dia
+// é o motor do dia (js/dia.js); o antigo ciclo por posição (último dia = simulado) saiu na limpeza de 09/12.
 export const TIPOS_DIA = { evolucao: 'assunto novo', recuperacao: 'recuperação', comprovacao: 'simulado', leve: 'dia leve' };
-export function tipoDoDia(indice, total) {
-    if (total < 3) return 'evolucao';
-    if (indice === total - 1) return 'comprovacao';
-    if (indice === total - 2) return 'recuperacao';
-    return 'evolucao';
-}
 
 // Quantos assuntos novos cabem num dia com essas horas
 export const assuntosPorDia = (horas) => (horas <= 1 ? 1 : horas <= 2 ? 2 : 3);

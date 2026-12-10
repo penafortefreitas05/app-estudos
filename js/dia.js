@@ -184,7 +184,6 @@ function registrar(dia, dados) {
 }
 // Medição (pedido da Sala de Aula): o fechamento grava os números do dia junto do tipo
 export function registrarResultadoDoDia(resultado, agora = new Date()) { registrar(diaLocal(agora), { resultado }); }
-export function lerLogDoDia() { return ler(CHAVE_LOG, []); }
 
 // ---------- passos marcados à mão (por dia; o app soma os automáticos na hora de mostrar) ----------
 export function feitosAMao(agora = new Date()) {
@@ -224,7 +223,6 @@ export function situacaoDoDia(tipo, auto = {}, agora = new Date()) {
 // Projeção (v255): os dias da semana atual (segunda a domingo) e das próximas semanas.
 // Passado: o que o registro diz (tipo e se o miolo foi feito). Hoje: o tipo de hoje. Futuro: o modelo.
 // Devolve [{ dia, dow, tipo, quando: 'passado'|'hoje'|'futuro', estado: 'feito'|'metade'|'sem'|null }]
-export function tipoProjetado(data) { return MODELO_SEMANA[data.getDay()]; }
 export function diasDoPlano(tipoHojeAtual, semanas = 1, agora = new Date()) {
     const hoje = diaLocal(agora);
     const d0 = new Date(`${hoje}T12:00:00`);

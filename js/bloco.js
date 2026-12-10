@@ -79,20 +79,6 @@ export function lerPassos(bloco, hoje = diaDeHoje()) {
     if (!r || r.dia !== hoje || !mesmoBloco(r.bloco, bloco) || !Array.isArray(r.feitos)) return new Set();
     return new Set(r.feitos.filter((id) => PASSOS.some((p) => p.id === id)));
 }
-export function alternarPasso(bloco, id, hoje = diaDeHoje()) {
-    if (!bloco || !PASSOS.some((p) => p.id === id)) return new Set();
-    const feitos = lerPassos(bloco, hoje);
-    if (feitos.has(id)) feitos.delete(id); else feitos.add(id);
-    gravarJSON(CHAVE_PASSOS, { dia: hoje, bloco: { materia: bloco.materia, assunto: bloco.assunto }, feitos: [...feitos] });
-    return feitos;
-}
-export function marcarPasso(bloco, id, hoje = diaDeHoje()) {
-    if (!bloco || !PASSOS.some((p) => p.id === id)) return;
-    const feitos = lerPassos(bloco, hoje);
-    if (feitos.has(id)) return;
-    feitos.add(id);
-    gravarJSON(CHAVE_PASSOS, { dia: hoje, bloco: { materia: bloco.materia, assunto: bloco.assunto }, feitos: [...feitos] });
-}
 
 // ---------- O que o bloco tem hoje (lê histórico e questões; não muda nada) ----------
 const doBloco = (q, b) => q && b && q.materia === b.materia && q.assunto === b.assunto;
