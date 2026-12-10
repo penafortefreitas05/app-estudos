@@ -965,7 +965,7 @@ export function revelar(card, q, letraEscolhida, info = {}) {
             explicacaoDiv.innerHTML = `<div class="cq-comentario"><strong>Comentário:</strong> ${textoSeguro}</div>${htmlIA}${htmlLab}`;
             explicacaoDiv.style.display = "block";
         } else {
-            explicacaoDiv.innerHTML = `<div class="cq-comentario vazio">Sem comentário cadastrado. Use o lápis abaixo para anotar o seu resumo desta questão.</div>${htmlIA}${htmlLab}`;
+            explicacaoDiv.innerHTML = `<div class="cq-comentario vazio">Ainda sem comentário. Anote o seu no lápis ✎ abaixo.</div>${htmlIA}${htmlLab}`;
             explicacaoDiv.style.display = "block";
         }
     }

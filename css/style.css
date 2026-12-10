@@ -2434,9 +2434,9 @@ body.modo-foco.foco-simulado #display-cronometro { display: block !important; wi
 .cq .btn-salvar-anotacao { border-radius: 999px; }
 .cq .exemplo-faixa { display: flex; align-items: center; gap: 0.4rem; }
 /* v153: ajustes do cartão (as regras antigas de correta/incorreta usam !important) */
-.cq .opcao-item.correta, .cq .opcao-item.incorreta { border: 0 !important; border-top: 1px solid #1e293b !important; }
-.cq .opcao-item.correta { background: linear-gradient(90deg, rgba(16, 185, 129, 0.18), transparent) !important; }
-.cq .opcao-item.incorreta { background: linear-gradient(90deg, rgba(248, 113, 113, 0.18), transparent) !important; }
+/* v261: certo/errado com borda inteira na cor (padrão visual) */
+.cq .opcao-item.correta { border: 1px solid #10b981 !important; background: rgba(16, 185, 129, 0.12) !important; }
+.cq .opcao-item.incorreta { border: 1px solid #ef4444 !important; background: rgba(248, 113, 113, 0.1) !important; }
 .cq .opcao-item.correta .letra-badge { color: #fff !important; }
 .cq.resp-certa .card-actions-row, .cq.resp-errada .card-actions-row, .cq.card-exemplo .card-actions-row { display: none; }
 .cq .btn-responder { padding: 0 0.6rem; white-space: nowrap; font-size: 0.92rem; }
@@ -3703,3 +3703,40 @@ body.anot-aberta { overflow: hidden; }
 .home-piloto .home-painel { animation: entra var(--mov) 60ms both; }
 @keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .home-piloto .cartao-hoje, .home-piloto .home-painel { animation: none; } }
+
+/* ============================================================
+   v261: acabamento premium 2 — tela de responder questão (usa as variáveis do padrão visual)
+   ============================================================ */
+.card-questao.cq { border: 1px solid var(--c-borda); border-radius: var(--r-xl); background: linear-gradient(180deg, #0c1528, #0a1222); }
+.cq .enunciado { line-height: 1.6; letter-spacing: -0.005em; }
+/* alternativas como peças separadas, com toque firme */
+.cq .opcoes-container { display: flex; flex-direction: column; gap: var(--e-2); margin: var(--e-3) 0 var(--e-4); }
+.cq .opcao-item { border: 1px solid var(--c-borda); border-radius: var(--r-md); background: rgba(15, 23, 42, 0.55); padding: 0.8rem 0.9rem; transition: background var(--mov), border-color var(--mov), transform 90ms ease; }
+.cq .opcao-item:hover { background: rgba(30, 41, 59, 0.6); border-color: var(--c-borda-forte); }
+.cq .opcao-item:active:not(.desabilitada) { transform: scale(0.99); }
+.cq .opcao-texto { font-size: var(--t-md); line-height: 1.45; color: var(--c-texto-2); }
+.cq .letra-badge { transition: background var(--mov), color var(--mov), transform var(--mov); }
+.cq .opcao-item:has(.radio-opcao:checked) { background: rgba(99, 102, 241, 0.12); border-color: var(--c-primaria-2); box-shadow: 0 0 0 1px var(--c-primaria-2) inset; }
+.cq .opcao-item:has(.radio-opcao:checked) .opcao-texto { color: var(--c-texto); }
+.cq .opcao-item:has(.radio-opcao:checked) .letra-badge { background: var(--c-primaria); transform: scale(1.06); }
+.cq .opcao-item.desabilitada { background: transparent; border-color: rgba(30, 41, 59, 0.6); }
+.cq .opcao-item.correta { background: rgba(16, 185, 129, 0.12); border-color: #10b981; box-shadow: none; }
+.cq .opcao-item.incorreta { background: rgba(248, 113, 113, 0.1); border-color: #ef4444; box-shadow: none; }
+.cq .opcao-item.correta .letra-badge { animation: pop 260ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.cq .opcao-item.incorreta { animation: treme 260ms ease both; }
+/* resultado entra suave */
+.cq .feedback-container { border-radius: var(--r-lg); animation: entra var(--mov) both; }
+.cq-res-titulo { font-size: var(--t-lg); }
+.cq .btn-responder { transition: transform 90ms ease, background var(--mov); }
+.cq .btn-responder:active:not(:disabled) { transform: scale(0.98); }
+@keyframes pop { 0% { transform: scale(0.8); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes treme { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) {
+    .cq .opcao-item.correta .letra-badge, .cq .opcao-item.incorreta, .cq .feedback-container { animation: none; }
+}
+/* depois de responder, certo/errado manda sobre o "escolhido" */
+.cq .opcao-item.correta:has(.radio-opcao:checked) { background: rgba(16, 185, 129, 0.12); border-color: #10b981; box-shadow: none; }
+.cq .opcao-item.incorreta:has(.radio-opcao:checked) { background: rgba(248, 113, 113, 0.1); border-color: #ef4444; box-shadow: none; }
+.cq .opcao-item.correta:has(.radio-opcao:checked) .letra-badge { background: #10b981; }
+.cq .opcao-item.incorreta:has(.radio-opcao:checked) .letra-badge { background: #ef4444; }
+.cq .opcao-item.desabilitada:not(.correta):not(.incorreta):has(.radio-opcao:checked) { background: transparent; border-color: rgba(30, 41, 59, 0.6); box-shadow: none; }
