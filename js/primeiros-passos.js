@@ -23,7 +23,6 @@ export const OPCOES_ALVO = [
     { valor: 'bacen', texto: 'Banco Central (TI)' },
     { valor: 'bnb', texto: 'BNB' }
 ];
-export const TRILHAS_VALIDAS = OPCOES_ALVO.map(o => o.valor);
 export const OPCOES_DIAS = [[1, 'Seg'], [2, 'Ter'], [3, 'Qua'], [4, 'Qui'], [5, 'Sex'], [6, 'Sáb'], [0, 'Dom']];
 export const OPCOES_HORAS = [1, 2, 3, 4];
 export const OPCOES_EXPERIENCIA = [

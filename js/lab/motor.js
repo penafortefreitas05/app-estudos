@@ -51,7 +51,6 @@ export const porta = (a, nome) => (a && a.portas.find(p => p.nome === nome)) || 
 export function caboDa(rede, id, nomePorta) {
     return rede.cabos.find(c => (c.a.id === id && c.a.porta === nomePorta) || (c.b.id === id && c.b.porta === nomePorta)) || null;
 }
-export function portaLivre(rede, a) { return a.portas.find(p => !caboDa(rede, a.id, p.nome)) || null; }
 
 export function ligar(rede, idA, portaA, idB, portaB) {
     if (idA === idB) return { erro: 'Não dá para ligar um aparelho nele mesmo.' };

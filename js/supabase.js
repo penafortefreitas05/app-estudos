@@ -174,7 +174,6 @@ async function inserirLinhas(linhas) {
 // não responde (sem internet). Com internet, o servidor continua sendo quem corrige.
 let gabaritosOffline = null;
 export function definirGabaritosOffline(mapa) { gabaritosOffline = mapa && Object.keys(mapa).length ? mapa : null; }
-export const temGabaritosOffline = () => Boolean(gabaritosOffline);
 
 // Usuário conhecido neste aparelho (logado agora ou guardado, com o app aberto sem rede). Se a
 // sessão não puder ser confirmada (sem internet, login vencido), respostas, favoritos e anotações

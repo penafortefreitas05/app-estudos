@@ -16,7 +16,6 @@ export function novoSistema(procs, recs, { ordem = false } = {}) {
         ordem, preempcoes: 0, encerrados: 0
     };
 }
-export const clonarSistema = s => JSON.parse(JSON.stringify(s));
 const P = (s, nome) => s.procs.find(p => p.nome === nome);
 const R = (s, nome) => s.recs.find(r => r.nome === nome);
 export const recursosDe = (s, p) => s.recs.filter(r => r.dono === p).map(r => r.nome);

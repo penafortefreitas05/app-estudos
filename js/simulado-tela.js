@@ -21,11 +21,6 @@ const MAX_RECEITAS = 12;
 const PAGINA = 8;
 
 export const OPCOES_QTD = [10, 20, 40, 60];
-export const OPCOES_EXTRA = [
-    ['equilibrar', `${icone('balanca')}Um pouco de cada matéria`, 'Sorteio parelho entre as matérias'],
-    ['somenteNovas', `${icone('estrela')}Só questões novas`, 'Nada que você já respondeu'],
-    ['priorizarErros', `${icone('alvo')}Priorizar meus erros`, 'Começa pelo que você errou ou vence na revisão']
-];
 
 // ---------- Regras puras ----------
 export const percentual = (r) => (r && r.total ? Math.round((r.acertos * 100) / r.total) : 0);
@@ -49,16 +44,6 @@ export function resumirSimulados(lista) {
 // Chaves curtas, para caber no jsonb "por_materia" da nuvem sem coluna nova:
 // ac acerto com certeza · ad acerto na dúvida · as acerto sem marcação
 // ec erro com certeza · ed erro na dúvida · es erro sem marcação · b em branco
-export const MARCAS = [
-    ['ec', 'Erro com certeza', 'mc-ec'],
-    ['ed', 'Erro na dúvida', 'mc-ed'],
-    ['es', 'Erro sem marcação', 'mc-sem'],
-    ['ad', 'Acerto na dúvida', 'mc-ad'],
-    ['as', 'Acerto sem marcação', 'mc-sem'],
-    ['ac', 'Acerto com certeza', 'mc-ac'],
-    ['b', 'Em branco', 'mc-sem']
-];
-
 export function chaveMarca({ temResposta, acertou, marca }) {
     if (!temResposta) return 'b';
     const m = marca === 'certeza' ? 'c' : marca === 'duvida' ? 'd' : 's';
