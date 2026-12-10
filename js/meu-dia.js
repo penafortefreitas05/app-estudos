@@ -95,15 +95,21 @@ export function metaDeNovas(vencidas = 0) { return vencidas > LIMITE_FILA_CHEIA 
 
 export function renderizarMeuDia(raiz, dias, { vencidas = 0, lab = null } = {}) {
     const hoje = dias[dias.length - 1];
-    const meta = metaDeNovas(vencidas);
-    const feitas = hoje.nova.n;
-    const linhaMeta = `<p class="dia-meta">Meta de questões novas hoje: <strong>${Math.min(feitas, meta)} de ${meta}</strong>${feitas >= meta ? ' · meta cumprida' : ''}${meta < META_NOVAS ? ` (${vencidas} revisões vencidas no total, acima de ${LIMITE_FILA_CHEIA}: meta menor até baixar)` : ''}</p>`;
     const total = { n: hoje.nova.n + hoje.revisao.n, ac: hoje.nova.ac + hoje.revisao.ac };
-    let html = `<div class="dia-hoje">
-        ${linhaGrupo(`${icone('repetir', 'ic-azul')}Revisão`, hoje.revisao)}
-        ${linhaGrupo(`${icone('estrela', 'ic-amarelo')}Questões novas`, hoje.nova)}
-        <div class="dia-total">${linhaGrupo('Total de questões hoje', total)}</div>
-        ${lab ? linhaLab(lab[lab.length - 1], lab) : ''}
+    const pTotal = pct(total);
+    const labHoje = lab ? lab[lab.length - 1] : null;
+    const nLab = labHoje ? labHoje.lab + labHoje.bolso : 0;
+    const semLab = lab ? lab.reduce((x, d) => x + d.lab + d.bolso, 0) : 0;
+    // v262 (acabamento): o dia em 3 números grandes + uma linha de total, no lugar de 4 caixas com "nenhuma ainda"
+    const tile = (ic, rotulo, n, sub, cls = '') => `<div class="dia-tile ${cls}"><span class="dia-tile-rot">${ic}${rotulo}</span><strong class="dia-tile-n">${n}</strong><span class="dia-tile-sub">${sub}</span></div>`;
+    const subGrupo = (b) => { const p = pct(b); return b.n ? `<span class="dia-pct ${classePct(p)}">${p}%</span> de acerto` : 'ainda nada'; };
+    let html = `<div class="dia-hoje dia-hoje-v2">
+        <p class="dia-total-linha">${total.n ? `<strong>${total.n}</strong> ${total.n === 1 ? 'questão' : 'questões'} hoje · <span class="dia-pct ${classePct(pTotal)}">${pTotal}%</span> de acerto` : 'Nenhuma questão hoje ainda'}</p>
+        <div class="dia-tiles">
+            ${tile(icone('repetir', 'ic-azul'), 'Revisão', hoje.revisao.n, subGrupo(hoje.revisao))}
+            ${tile(icone('estrela', 'ic-amarelo'), 'Novas', hoje.nova.n, subGrupo(hoje.nova))}
+            ${lab ? tile(icone('frasco'), 'Missões', nLab, `${semLab} em 7 dias`, 'dia-tile-lab') : ''}
+        </div>
     </div>
     <h4 class="dia-subtitulo">Últimos 7 dias</h4>
     <div class="dia-semana">`;
@@ -111,14 +117,15 @@ export function renderizarMeuDia(raiz, dias, { vencidas = 0, lab = null } = {}) 
         const t = { n: d.nova.n + d.revisao.n, ac: d.nova.ac + d.revisao.ac };
         const p = pct(t);
         const rot = i === dias.length - 1 ? 'hoje' : NOMES_DIA[d.data.getDay()];
-        html += `<div class="dia-col" title="${t.n ? `${t.ac} de ${t.n} certas (${d.revisao.n} revisão, ${d.nova.n} novas)` : 'sem questões'}">
+        const nl = lab ? lab[i].lab + lab[i].bolso : 0;
+        html += `<div class="dia-col${i === dias.length - 1 ? ' dia-col-hoje' : ''}" title="${t.n ? `${t.ac} de ${t.n} certas (${d.revisao.n} revisão, ${d.nova.n} novas)` : 'sem questões'}">
             <span class="dia-barra-caixa"><span class="dia-barra ${classePct(p)}" style="height:${p == null ? 0 : Math.max(p, 4)}%"></span></span>
             <span class="dia-col-pct">${p == null ? '—' : p + '%'}</span>
             <span class="dia-col-n">${t.n}</span>
             <span class="dia-col-rot">${rot}</span>
-            ${lab ? `<span class="dia-col-lab" title="Missões concluídas no Laboratório e de bolso">${(lab[i].lab + lab[i].bolso) ? `🧪 ${lab[i].lab + lab[i].bolso}` : ''}</span>` : ''}
+            ${lab ? `<span class="dia-col-lab" title="Missões concluídas no Laboratório e de bolso">${nl ? `${icone('frasco')}${nl}` : ''}</span>` : ''}
         </div>`;
     });
-    html += `</div><p class="dia-nota">Revisão = questão que você já tinha respondido antes. Nova = a primeira vez que você a responde. O número sob cada barra é o total de questões do dia${lab ? '; 🧪 = missões concluídas no Laboratório e de bolso (a mesma missão conta uma vez por dia)' : ''}.</p>`;
+    html += `</div><details class="dia-como-ler"><summary>Como ler</summary><p class="dia-nota">A altura da barra é o acerto do dia; o número embaixo, quantas questões. Revisão = questão que você já tinha respondido; nova = a primeira vez${lab ? `; ${icone('frasco')} = missões do Laboratório e de bolso (a mesma missão conta uma vez por dia)` : ''}.</p></details>`;
     raiz.innerHTML = html;
 }

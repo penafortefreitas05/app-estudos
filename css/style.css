@@ -3740,3 +3740,41 @@ body.anot-aberta { overflow: hidden; }
 .cq .opcao-item.correta:has(.radio-opcao:checked) .letra-badge { background: #10b981; }
 .cq .opcao-item.incorreta:has(.radio-opcao:checked) .letra-badge { background: #ef4444; }
 .cq .opcao-item.desabilitada:not(.correta):not(.incorreta):has(.radio-opcao:checked) { background: transparent; border-color: rgba(30, 41, 59, 0.6); box-shadow: none; }
+
+/* ============================================================
+   v262: acabamento premium 3 — Meu dia e Bloco do dia
+   ============================================================ */
+/* Meu dia: total em uma linha + 3 números grandes */
+.dia-hoje-v2 { display: flex; flex-direction: column; gap: var(--e-3); }
+.dia-total-linha { margin: 0; font-size: var(--t-md); color: var(--c-texto-2); }
+.dia-total-linha strong { font-size: var(--t-xl); color: var(--c-texto); margin-right: 2px; }
+.dia-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: var(--e-2); }
+.dia-tile { display: flex; flex-direction: column; gap: 2px; padding: var(--e-3); border: 1px solid var(--c-borda); border-radius: var(--r-lg); background: var(--c-superficie); min-width: 0; animation: entra var(--mov) both; }
+.dia-tile-rot { display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 600; color: var(--c-texto-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.dia-tile-rot .ic { width: 14px; height: 14px; }
+.dia-tile-n { font-size: var(--t-2xl); line-height: 1.1; color: var(--c-texto); font-weight: 700; }
+.dia-tile-sub { font-size: var(--t-xs); color: var(--c-texto-3); }
+.dia-tile-lab .dia-tile-rot .ic { color: var(--c-reteste); }
+.dia-col-lab { display: inline-flex; align-items: center; gap: 2px; }
+.dia-col-lab .ic { width: 11px; height: 11px; color: var(--c-reteste); }
+.dia-col-hoje .dia-col-rot { color: var(--c-primaria-2); font-weight: 700; }
+.dia-como-ler { margin-top: var(--e-2); }
+.dia-como-ler summary { cursor: pointer; font-size: var(--t-xs); color: var(--c-texto-4); }
+.dia-como-ler .dia-nota { margin-top: var(--e-2); }
+.dia-como-ler .ic { width: 12px; height: 12px; vertical-align: -1px; }
+.md-pendentes { display: inline-block; padding: 4px 10px !important; border-radius: var(--r-pill) !important; font-size: var(--t-xs) !important; }
+/* Bloco: títulos com ícone, botões pequenos, barra de acerto */
+.bd-h-ic { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin-right: 6px; border-radius: var(--r-sm); background: rgba(251, 191, 36, 0.14); color: var(--c-alerta); vertical-align: -3px; }
+.bd-h-ic .ic { width: 0.95em; height: 0.95em; }
+.bd-reest-lista li { align-items: center; flex-wrap: nowrap; }
+.bd-acoes-mini { display: flex; gap: 6px; flex: none; }
+.bd-mini { display: inline-flex; align-items: center; gap: 5px; min-height: 2.1rem; padding: 0 0.75rem; border: 1px solid var(--c-borda-forte); border-radius: var(--r-pill); background: transparent; color: var(--c-texto-2); font-size: var(--t-sm); font-weight: 600; cursor: pointer; transition: background var(--mov), transform 90ms ease; }
+.bd-mini .ic { width: 14px; height: 14px; }
+.bd-mini:hover { background: rgba(148, 163, 184, 0.08); }
+.bd-mini:active { transform: scale(0.97); }
+.bd-mini.principal { background: var(--c-acao); border-color: var(--c-acao); color: #fff; }
+.bd-focar-li { flex-wrap: nowrap !important; }
+.bd-barra-pct { display: block; height: 4px; margin: 5px 0 3px; border-radius: var(--r-pill); background: var(--c-borda); overflow: hidden; max-width: 14rem; }
+.bd-barra-pct i { display: block; height: 100%; border-radius: inherit; }
+.bd-barra-pct.alta i { background: var(--c-ok); } .bd-barra-pct.media i { background: var(--c-alerta); } .bd-barra-pct.baixa i { background: var(--c-erro); }
+.bd-sec { border-radius: var(--r-lg); }

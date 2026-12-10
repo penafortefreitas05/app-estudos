@@ -2342,7 +2342,7 @@ if (btnMeuDia && modalMeuDia) {
         conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="btn-primary md-continuar" data-md="continuar">▶ Continuar o treino de hoje</button>`);
         { const t = tipoHoje(); const sit = situacaoDoDia(t.tipo, autoDoDia()); const info = TIPOS[t.tipo];
           conteudoMeuDia.insertAdjacentHTML('afterbegin', `<button type="button" class="md-tipo" data-md="bloco">${icTipo(t.tipo)}<span>Hoje: <b>${esc(info.dia)}</b><small>${t.trocado ? `Você escolheu (o app sugeriu ${esc(TIPOS[t.sugerido].nome.toLowerCase())})` : esc(t.motivo)} · ${sit.feitos} de ${sit.passos.length} passos</small></span><span aria-hidden="true">›</span></button>`); }
-        if (!nuvem) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">${semRede ? 'Sem internet' : 'Sem conexão com a nuvem'}: os números vêm deste aparelho (respostas ainda não enviadas). Os dias que já subiram para a nuvem voltam a aparecer quando o sinal voltar.</p>`);
+        if (!nuvem) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes" title="Os dias que já subiram para a nuvem voltam quando o sinal voltar.">${semRede ? 'Sem internet' : 'Sem conexão com a nuvem'}: números deste aparelho.</p>`);
         else if (pendentes) conteudoMeuDia.insertAdjacentHTML('afterbegin', `<p class="md-pendentes">Inclui ${pendentes} ${pendentes === 1 ? 'resposta aguardando' : 'respostas aguardando'} envio à nuvem (sobem sozinhas quando houver sinal).</p>`);
         conteudoMeuDia.insertAdjacentHTML('beforeend', htmlExtrasMeuDia({
             ontem: nuvem ? ontemDasLinhas(linhas, agora) : ontemLocal(historico, agora),
