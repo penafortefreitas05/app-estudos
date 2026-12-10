@@ -6,6 +6,7 @@
 // o banco (INSERT, UPDATE, DELETE, BEGIN, COMMIT, ROLLBACK...) ficam num histórico que é refeito antes
 // do próximo comando: assim o aluno trabalha como num banco de verdade e pode recomeçar quando quiser.
 
+import { icone } from '../icones.js';
 import { esc } from '../ui.js';
 import { rodarLab, tabelasLab, traduzirErro } from '../laboratorio-sql.js';
 import { MISSOES_BD, MISSOES_TX, MISSOES_NF, PROBLEMAS_NF } from './bd-missoes.js';
@@ -63,7 +64,7 @@ export function abrirLabBD() {
         <header class="bc-topo">
             <div class="bc-titulo"><span class="bc-faixa">Laboratório</span></div>
             ${BOTOES_LAB('bd')}
-            <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões guiadas</button></div>
+            <div class="bc-barra"><button type="button" data-acao="missoes" class="bc-destaque">${icone('alvo')}Missões guiadas</button></div>
             <button type="button" class="bc-sair" data-acao="fechar" aria-label="Sair do laboratório">✕</button>
         </header>
         <div class="so-corpo">
@@ -275,17 +276,17 @@ export function abrirLabBD() {
         const res = avaliar();
         const proximo = res.indexOf(false);
         const tudo = res.every(Boolean);
-        if (!missao.aberta) { box.innerHTML = `<button type="button" class="bc-missao-mini" data-missao="abrir">🎯 ${res.filter(Boolean).length}/${res.length} · ${esc(d.titulo)}</button>`; return; }
+        if (!missao.aberta) { box.innerHTML = `<button type="button" class="bc-missao-mini" data-missao="abrir">${icone('alvo')}${res.filter(Boolean).length}/${res.length} · ${esc(d.titulo)}</button>`; return; }
         const pergunta = tudo ? `<div class="bc-pergunta"><p><b>${esc(d.pergunta.texto)}</b></p>
             ${ordemOpcoes(d).map(i => `<button type="button" data-resp="${i}" class="${missao.resposta === null ? '' : i === d.pergunta.certa ? 'certa' : i === missao.resposta ? 'errada' : ''}" ${missao.resposta !== null ? 'disabled' : ''}>${esc(d.pergunta.opcoes[i])}</button>`).join('')}
             ${missao.resposta !== null ? `<p class="bc-nota">${missao.resposta === d.pergunta.certa ? '<b class="bc-bom">Isso.</b> ' : '<b class="bc-ruim">Não foi isso.</b> '}${esc(d.pergunta.explicacao)}</p><p class="bc-bom"><b>Missão concluída ✓</b></p><button type="button" data-acao="missoes">Próxima missão</button>` : ''}</div>` : '';
-        box.innerHTML = `<div class="bc-missao-cab"><p class="bc-rot">🎯 ${esc(d.grupo)}</p><button type="button" data-missao="recolher" aria-label="Recolher a missão">–</button></div>
+        box.innerHTML = `<div class="bc-missao-cab"><p class="bc-rot">${icone('alvo')}${esc(d.grupo)}</p><button type="button" data-missao="recolher" aria-label="Recolher a missão">–</button></div>
             <p class="bc-missao-tit">${esc(d.titulo)}</p><p class="bc-nota">${esc(d.historia)}</p>
             <ul class="bc-objetivos">${d.objetivos.map((o, i) => `<li class="${res[i] ? 'ok' : ''} ${i === proximo && o.como ? 'agora' : ''}"><span aria-hidden="true">${res[i] ? '✓' : '○'}</span> ${esc(o.texto)}<span class="sr-only">${res[i] ? ' (feito)' : ' (falta)'}</span></li>`).join('')}</ul>
             ${proximo >= 0 && d.objetivos[proximo].como ? `<p class="bc-agora"><b>Agora:</b> ${esc(d.objetivos[proximo].como)}</p>` : ''}
             ${painelDesafio(d)}
             ${d.dicas.slice(0, missao.dicas).map(t => `<p class="bc-dica-m">💡 ${esc(t)}</p>`).join('')}
-            ${!tudo && missao.dicas < d.dicas.length ? `<button type="button" data-missao="dica">💡 Dica ${missao.dicas + 1} de ${d.dicas.length}</button>` : ''}
+            ${!tudo && missao.dicas < d.dicas.length ? `<button type="button" data-missao="dica">${icone('lampada')}Dica ${missao.dicas + 1} de ${d.dicas.length}</button>` : ''}
             ${pergunta}
             <button type="button" class="bc-link" data-missao="sair">Sair da missão</button>`;
     }

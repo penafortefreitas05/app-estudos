@@ -62,29 +62,6 @@ export function juntarComPendentes(linhasNuvem, pendentes) {
 function pct(b) { return b.n ? Math.round(b.ac * 100 / b.n) : null; }
 function classePct(p) { return p == null ? '' : (p >= 70 ? 'alta' : (p >= 50 ? 'media' : 'baixa')); }
 
-// v251 (pedido do Nathan, 01/12): missões do Laboratório e de bolso também contam como trabalho do dia
-function linhaLab(hoje, semana) {
-    const n = hoje.lab + hoje.bolso;
-    const sem = semana.reduce((x, d) => x + d.lab + d.bolso, 0);
-    const partes = [hoje.lab && `${hoje.lab} no Laboratório`, hoje.bolso && `${hoje.bolso} de bolso`].filter(Boolean).join(', ');
-    return `<div class="dia-linha dia-lab">
-        <span class="dia-rotulo">🧪 Missões</span>
-        <span class="dia-detalhe">${n ? `<strong>${n}</strong> ${n === 1 ? 'concluída' : 'concluídas'} (${partes})` : 'nenhuma ainda'} · ${sem} nos últimos 7 dias</span>
-        <span class="dia-pct">${n || '—'}</span>
-    </div>`;
-}
-
-function linhaGrupo(rotulo, b) {
-    const p = pct(b);
-    const detalhe = b.n
-        ? `<strong>${b.ac}</strong> de <strong>${b.n}</strong> certas · ${b.n - b.ac} erradas`
-        : 'nenhuma ainda';
-    return `<div class="dia-linha">
-        <span class="dia-rotulo">${rotulo}</span>
-        <span class="dia-detalhe">${detalhe}</span>
-        <span class="dia-pct ${classePct(p)}">${p == null ? '—' : p + '%'}</span>
-    </div>`;
-}
 
 // Regra da fila (13/11/2026): meta diária de questões novas. Com a fila vencida acima de 30,
 // a meta cai para 10 até a fila baixar (evita bola de neve de revisão).

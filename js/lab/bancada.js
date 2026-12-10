@@ -1,6 +1,7 @@
 // Laboratório FocoPro: bancada de rede em tela cheia (fase 1, 25/11/2026). Feita para o computador.
 // Esquerda: paleta de aparelhos. Centro: área de montagem (SVG). Direita: configuração + terminal.
 // Modo simulação: depois de um comando, o pacote anda pelos cabos, evento por evento.
+import { icone } from '../icones.js';
 import { esc } from '../ui.js';
 import * as M from './motor.js';
 import { calcular, prefixoDaMascara, ipParaNumero } from './ipv4.js';
@@ -50,9 +51,9 @@ export function abrirBancada() {
             <div class="bc-titulo"><span class="bc-faixa">Laboratório</span><input class="bc-nome" aria-label="Nome do projeto" value=""></div>
             ${BOTOES_LAB('redes')}
             <div class="bc-barra">
-                <button type="button" data-acao="missoes" class="bc-destaque">🎯 Missões guiadas</button>
+                <button type="button" data-acao="missoes" class="bc-destaque">${icone('alvo')}Missões guiadas</button>
                 <span class="bc-sep"></span>
-                <details class="bc-menu"><summary>📁 Projeto</summary><div class="bc-menu-lista">
+                <details class="bc-menu"><summary>${icone('pilha')}Projeto</summary><div class="bc-menu-lista">
                     <button type="button" data-acao="novo">Novo (bancada vazia)</button>
                     <button type="button" data-acao="exemplo">Exemplo: escritório da Ana</button>
                     <button type="button" data-acao="salvar">Salvar</button>
@@ -80,7 +81,7 @@ export function abrirBancada() {
                 <div class="bc-comecar" hidden>
                     <p class="bc-comecar-tit">Bancada vazia. Como você quer começar?</p>
                     <div class="bc-comecar-opcoes">
-                        <button type="button" data-acao="missoes" class="bc-comecar-op destaque"><b>🎯 Começar uma missão guiada</b><span>Um chamado pronto: o app explica o objetivo e você investiga, conserta e prova.</span></button>
+                        <button type="button" data-acao="missoes" class="bc-comecar-op destaque"><b>${icone('alvo')}Começar uma missão guiada</b><span>Um chamado pronto: o app explica o objetivo e você investiga, conserta e prova.</span></button>
                         <button type="button" data-acao="livre" class="bc-comecar-op"><b>🛠️ Montar do zero</b><span>Bancada livre: ponha aparelhos, ligue cabos, configure e teste no terminal.</span></button>
                     </div>
                     <button type="button" data-acao="exemplo" class="bc-comecar-link">Ou abrir o exemplo pronto (escritório da Ana)</button>
@@ -434,17 +435,17 @@ export function abrirBancada() {
         const res = avaliar(d, { rede: projeto.rede, comandos: missao.comandos, acoes: missao.acoes, feitos: missao.feitos, sim: { modo, vistos: missao.vistos } });
         const proximo = res.indexOf(false);
         const tudo = res.every(Boolean);
-        if (!missao.aberta) { box.innerHTML = `<button type="button" class="bc-missao-mini" data-missao="abrir">🎯 ${res.filter(Boolean).length}/${res.length} · ${esc(d.titulo)}</button>`; return; }
+        if (!missao.aberta) { box.innerHTML = `<button type="button" class="bc-missao-mini" data-missao="abrir">${icone('alvo')}${res.filter(Boolean).length}/${res.length} · ${esc(d.titulo)}</button>`; return; }
         const pergunta = tudo ? `<div class="bc-pergunta"><p><b>${esc(d.pergunta.texto)}</b></p>
             ${ordemOpcoes(d).map(i => [d.pergunta.opcoes[i], i]).map(([o, i]) => `<button type="button" data-resp="${i}" class="${missao.resposta === null ? '' : i === d.pergunta.certa ? 'certa' : i === missao.resposta ? 'errada' : ''}" ${missao.resposta !== null ? 'disabled' : ''}>${esc(o)}</button>`).join('')}
             ${missao.resposta !== null ? `<p class="bc-nota">${missao.resposta === d.pergunta.certa ? '<b class="bc-bom">Isso.</b> ' : '<b class="bc-ruim">Não foi isso.</b> '}${esc(d.pergunta.explicacao)}</p><p class="bc-bom"><b>Missão concluída ✓</b></p><button type="button" data-acao="missoes">Próxima missão</button>` : ''}</div>` : '';
-        box.innerHTML = `<div class="bc-missao-cab"><p class="bc-rot">🎯 ${esc(d.grupo)}</p><button type="button" data-missao="recolher" aria-label="Recolher a missão">–</button></div>
+        box.innerHTML = `<div class="bc-missao-cab"><p class="bc-rot">${icone('alvo')}${esc(d.grupo)}</p><button type="button" data-missao="recolher" aria-label="Recolher a missão">–</button></div>
             <p class="bc-missao-tit">${esc(d.titulo)}</p><p class="bc-nota">${esc(d.historia)}</p>
             <ul class="bc-objetivos">${d.objetivos.map((o, i) => `<li class="${res[i] ? 'ok' : ''} ${i === proximo && o.como ? 'agora' : ''}"><span aria-hidden="true">${res[i] ? '✓' : '○'}</span> ${esc(o.texto)}<span class="sr-only">${res[i] ? ' (feito)' : ' (falta)'}</span></li>`).join('')}</ul>
             ${proximo >= 0 && d.objetivos[proximo].como ? `<p class="bc-agora"><b>Agora:</b> ${esc(d.objetivos[proximo].como)}</p>` : ''}
             ${painelDesafio(d)}
             ${d.dicas.slice(0, missao.dicas).map(t => `<p class="bc-dica-m">💡 ${esc(t)}</p>`).join('')}
-            ${!tudo && missao.dicas < d.dicas.length ? `<button type="button" data-missao="dica">💡 Dica ${missao.dicas + 1} de ${d.dicas.length}</button>` : ''}
+            ${!tudo && missao.dicas < d.dicas.length ? `<button type="button" data-missao="dica">${icone('lampada')}Dica ${missao.dicas + 1} de ${d.dicas.length}</button>` : ''}
             ${pergunta}
             <button type="button" class="bc-link" data-missao="sair">Sair da missão</button>`;
     }

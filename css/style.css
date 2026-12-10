@@ -3805,3 +3805,15 @@ body.anot-aberta { overflow: hidden; }
 .anot-mats button .ic { width: 14px; height: 14px; color: color-mix(in srgb, var(--an-cor, #94a3b8) 60%, #fff); }
 .anot-pergunta { display: flex; gap: 8px; align-items: flex-start; }
 .anot-pergunta .ic { flex: none; width: 20px; height: 20px; margin-top: 3px; color: var(--c-reteste); }
+
+/* v264: ícones de traço no lugar dos últimos emojis de navegação */
+.pers-atr-ic { display: inline-grid; place-items: center; color: var(--c-primaria-2); }
+.pers-atr-ic .ic { width: 15px; height: 15px; }
+.bc-lab-tipo button { display: inline-flex; align-items: center; gap: 6px; }
+.bc-lab-tipo button .ic { width: 15px; height: 15px; flex: none; }
+.bo-faixa { display: inline-flex; align-items: center; gap: 6px; }
+.bo-faixa .ic { width: 15px; height: 15px; }
+.bo-item-ic .ic { width: 14px; height: 14px; }
+.faixa-bloco-ic .ic { width: 13px; height: 13px; vertical-align: -2px; }
+.bc-destaque, .bc-menu summary, .bc-comecar-op b, .bc-missao-mini, .bc-missao-cab .bc-rot, [data-missao="dica"], .so-modulo button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.bc-destaque .ic, .bc-menu summary .ic, .bc-comecar-op b .ic, .bc-missao-mini .ic, .bc-missao-cab .bc-rot .ic, [data-missao="dica"] .ic, .so-modulo button .ic { width: 15px; height: 15px; flex: none; }
