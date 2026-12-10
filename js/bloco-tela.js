@@ -202,11 +202,11 @@ export function abrirBlocoDoDia(ctx) {
         const total = lista.reduce((a, x) => a + x.n, 0);
         return `
             <section class="bd-sec bd-reest" aria-labelledby="bd-h-reest">
-                <h3 id="bd-h-reest" class="bd-h">🔒 Reestudar · ${total} ${total === 1 ? 'questão travada' : 'questões travadas'}</h3>
-                <p class="bd-linha">Você errou estas questões 3 vezes. Elas saíram da revisão: repetir sem estudar não ajuda. Leia o assunto e toque em "Estudei": as questões dele voltam para a revisão hoje.</p>
+                <h3 id="bd-h-reest" class="bd-h"><span class="bd-h-ic">${icone('cadeado')}</span>Reestudar · ${total} ${total === 1 ? 'questão travada' : 'questões travadas'}</h3>
+                <p class="bd-linha">Erradas 3 vezes, saíram da revisão. Estude o assunto e toque em "Estudei": elas voltam hoje.</p>
                 <ul class="bd-reest-lista">${lista.slice(0, 6).map((x, i) => `
                     <li><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${x.n} ${x.n === 1 ? 'questão' : 'questões'}</span></div>
-                        <div class="bd-acoes"><button type="button" class="ce-btn" data-bd="reestudar-ir" data-i="${i}">Ler no Aprender</button><button type="button" class="ce-btn principal" data-bd="reestudar-ok" data-i="${i}">Estudei</button></div></li>`).join('')}
+                        <div class="bd-acoes bd-acoes-mini"><button type="button" class="bd-mini" data-bd="reestudar-ir" data-i="${i}" aria-label="Ler ${esc(x.assunto)} no Aprender">${icone('livro')}Ler</button><button type="button" class="bd-mini principal" data-bd="reestudar-ok" data-i="${i}">${icone('certo')}Estudei</button></div></li>`).join('')}
                 </ul>
                 ${lista.length > 6 ? `<p class="bd-linha">E mais ${lista.length - 6} ${lista.length - 6 === 1 ? 'assunto' : 'assuntos'}.</p>` : ''}
             </section>`;
@@ -244,11 +244,11 @@ export function abrirBlocoDoDia(ctx) {
     function htmlFocar() {
         const f = ctx.focar ? ctx.focar() : null;
         if (!f || (!f.foco.length && !f.bem.length)) return '';
-        const linha = (x, i, tipo) => `<li><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${x.pct}% de acerto em ${x.tentativas} ${x.tentativas === 1 ? 'resposta' : 'respostas'}${x.travadas ? ` · ${x.travadas} 🔒` : ''}${x.dominadas ? ` · ${x.dominadas} dominada${x.dominadas === 1 ? '' : 's'}` : ''}</span></div>${tipo === 'foco' ? `<button type="button" class="ce-btn" data-bd="focar-ir" data-i="${i}">Estudar</button>` : ''}</li>`;
+        const linha = (x, i, tipo) => `<li class="bd-focar-li"><div><b>${esc(x.assunto)}</b><span class="bd-barra-pct ${x.pct >= 80 ? 'alta' : x.pct >= 50 ? 'media' : 'baixa'}" aria-hidden="true"><i style="width:${Math.max(4, x.pct)}%"></i></span><span>${esc(x.materia)} · ${x.pct}% de acerto em ${x.tentativas} ${x.tentativas === 1 ? 'resposta' : 'respostas'}${x.travadas ? ` · ${x.travadas} ${x.travadas === 1 ? 'travada' : 'travadas'}` : ''}${x.dominadas ? ` · ${x.dominadas} dominada${x.dominadas === 1 ? '' : 's'}` : ''}</span></div>${tipo === 'foco' ? `<button type="button" class="bd-mini" data-bd="focar-ir" data-i="${i}">${icone('livro')}Estudar</button>` : ''}</li>`;
         return `
             <section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">
                 <h3 id="bd-h-focar" class="bd-h">Onde focar</h3>
-                <p class="bd-linha">Cada resposta conta. Abaixo de 70% de acerto (com 5 respostas ou mais), o assunto precisa de estudo, não de mais repetição.</p>
+                <p class="bd-linha">Abaixo de 70% de acerto (com 5 respostas ou mais), o assunto pede estudo, não mais repetição.</p>
                 ${f.foco.length ? `<p class="bd-sem-rot">Precisa de estudo</p><ul class="bd-reest-lista">${f.foco.map((x, i) => linha(x, i, 'foco')).join('')}</ul>` : '<p class="bd-linha">Nenhum assunto abaixo de 70%.</p>'}
                 ${f.bem.length ? `<p class="bd-sem-rot">Indo bem (80% ou mais)</p><ul class="bd-reest-lista">${f.bem.map((x, i) => linha(x, i, 'bem')).join('')}</ul>` : ''}
                 <p class="bd-linha">${f.dominadas} ${f.dominadas === 1 ? 'questão dominada' : 'questões dominadas'} · ${f.travadas} ${f.travadas === 1 ? 'travada' : 'travadas'}.</p>
