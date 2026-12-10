@@ -292,7 +292,7 @@ export function abrirBlocoDoDia(ctx) {
                 </div>
                 <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${sit.feitos}" aria-label="Passos feitos"><i style="width:${pct}%"></i></div>
                 <ol class="bd-passos">${itens.join('')}</ol>
-                ${sit.feitos === n ? '<p class="bd-ok">✓ Dia completo. Bom trabalho.</p>' : ''}
+                ${sit.feitos === n ? `<p class="bd-ok">${icone('certo')}Dia concluído. Bom trabalho.</p>` : ''}
             </section>`;
     }
 

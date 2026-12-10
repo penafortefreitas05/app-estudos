@@ -1,7 +1,7 @@
 {
-  "name": "FocoPro - Preparação Intensiva",
+  "name": "FocoPro",
   "short_name": "FocoPro",
-  "description": "Plataforma SPA em Dark Mode para resolução de questões e simulados de Concursos Públicos de TI",
+  "description": "Sua aprovação, um passo por vez: o treino do dia, revisão no tempo certo e laboratório, até sem internet.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#020617",
