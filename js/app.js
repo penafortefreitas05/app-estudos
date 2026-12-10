@@ -97,7 +97,7 @@ import {
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
 import { missoesPorDia } from './lab-feitas.js';
 import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, registrarResultadoDoDia, TIPOS } from './dia.js';
-import { totalParaRevisar as anotacoesVencidas } from './anotacoes.js';
+import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
 import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, ondeFocar } from './revisao.js';
@@ -3358,7 +3358,8 @@ function autoDoDia() {
         questoes: Boolean(r && (novasHoje >= 5 || r.novas === 0)),
         caderno: n.cadernoAberto === 0 || diagnosticadosHoje() >= Math.min(5, n.cadernoAberto),
         refazer: n.cadernoAberto === 0 || refeitasHoje >= 5,
-        anotacoes: anotacoesVencidas() === 0,
+        anotacoes: situacaoDoLote().faltam === 0, // v258: o lote do dia, não todas as vencidas
+        __anotacoes: situacaoDoLote(),
         retestes: totalRetestesVencidos(retestes) === 0,
         simulado: simuladoHoje,
         // v255: questões travadas viram o passo "Reestudar" (nos dias de assunto novo e de erros)

@@ -187,6 +187,33 @@ const somarDias = (n) => { const d = new Date(); d.setHours(12); d.setDate(d.get
 const dataCurta = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '';
 export function totalParaRevisar() { const h = hojeISO(); return Object.values(ler()).filter(n => n.proxima && n.proxima <= h).length; }
 
+// v258 (10/12): lote diário. No navio, 16 anotações coladas de uma vez venceram juntas e o passo
+// "revisar as anotações" (que pedia TODAS) nunca fechava. Agora o dia pede no máximo 3, as que venceram
+// há mais tempo; as outras esperam a vez, sem número de atraso. O lote é fixado na primeira consulta do dia.
+export const LOTE_ANOTACOES = 3;
+const CHAVE_LOTE = 'focopro_notas_lote';
+const vencidasOrdenadas = (todas, h) => Object.values(todas).filter(n => n.proxima && n.proxima <= h)
+    .sort((a, b) => a.proxima.localeCompare(b.proxima) || (a.criada || '').localeCompare(b.criada || ''));
+export function loteDeHoje() {
+    const h = hojeISO(), todas = ler();
+    let l = null;
+    try { l = JSON.parse(localStorage.getItem(CHAVE_LOTE) || 'null'); } catch (e) { l = null; }
+    if (!l || l.dia !== h || !Array.isArray(l.ids)) {
+        l = { dia: h, ids: vencidasOrdenadas(todas, h).slice(0, LOTE_ANOTACOES).map(n => n.id) };
+        try { localStorage.setItem(CHAVE_LOTE, JSON.stringify(l)); } catch (e) { /* vale até fechar */ }
+    }
+    return l.ids.filter(id => todas[id]);
+}
+// { lote, feitas, faltam, emEspera }: feita = revisada hoje ou que já não vence hoje.
+export function situacaoDoLote() {
+    const h = hojeISO(), todas = ler(), ids = loteDeHoje();
+    const feita = (id) => todas[id].ultimaRevisao === h || !(todas[id].proxima && todas[id].proxima <= h);
+    const feitas = ids.filter(feita).length;
+    const noLote = new Set(ids);
+    const emEspera = vencidasOrdenadas(todas, h).filter(n => !noLote.has(n.id)).length;
+    return { lote: ids.length, feitas, faltam: ids.length - feitas, emEspera };
+}
+
 export function abrirAnotacoes() {
     document.querySelector('.anot')?.remove();
     const el = document.createElement('div');
@@ -205,18 +232,28 @@ export function abrirAnotacoes() {
         const h = hojeISO();
         const vencidas = todas.filter(n => n.proxima && n.proxima <= h).sort((a, b) => a.proxima.localeCompare(b.proxima));
         const mats = [...new Set(todas.map(n => n.materia))];
-        const lista = (aba === 'revisar' ? vencidas : todas).filter(n => !materiaFiltro || n.materia === materiaFiltro);
+        // v258: "Para revisar hoje" mostra o lote do dia (até 3); as outras vencidas ficam "em espera"
+        const idsLote = new Set(loteDeHoje());
+        const sl = situacaoDoLote();
+        const doLote = vencidas.filter(n => idsLote.has(n.id));
+        const espera = vencidas.filter(n => !idsLote.has(n.id));
+        const lista = (aba === 'revisar' ? doLote : todas).filter(n => !materiaFiltro || n.materia === materiaFiltro);
+        const item = (n) => {
+            const [, curto, cor, ic] = infoMateria(n.materia);
+            const venc = n.proxima && n.proxima <= h;
+            return `<button type="button" class="anot-item" style="--an-cor:${cor}" data-an="abrir" data-id="${esc(n.id)}"><span class="anot-item-ic">${ic}</span><span class="anot-item-txt"><b>${esc(n.titulo)}</b><small>${esc(curto)} · ${dataCurta(n.criada)} · ${venc ? (idsLote.has(n.id) ? 'revisar hoje' : 'em espera') : n.proxima ? `próxima revisão ${dataCurta(n.proxima)}` : 'revisões concluídas'}</small></span></button>`;
+        };
+        const htmlEspera = aba === 'revisar' && espera.length ? `<details class="anot-espera"><summary>Em espera (${espera.length}): entram nos próximos dias, ${LOTE_ANOTACOES} por dia</summary><div class="anot-lista">${espera.map(item).join('')}</div></details>` : '';
+        const vazioRevisar = sl.lote && !sl.faltam ? `Lote de hoje feito: ${sl.feitas} de ${sl.lote}. ✓` : 'Nada para revisar hoje. ✓';
         return `${topo('Anotações das aulas')}<div class="anot-corpo">
             <button type="button" class="anot-colar" data-an="novo">＋ Colar resumo de uma aula</button>
             ${aviso ? `<p class="anot-aviso" role="status">${esc(aviso)}</p>` : ''}
-            <div class="anot-abas" role="tablist"><button type="button" role="tab" class="${aba === 'revisar' ? 'ativa' : ''}" data-an="aba" data-v="revisar">Para revisar hoje (${vencidas.length})</button><button type="button" role="tab" class="${aba === 'todas' ? 'ativa' : ''}" data-an="aba" data-v="todas">Todas (${todas.length})</button></div>
+            <div class="anot-abas" role="tablist"><button type="button" role="tab" class="${aba === 'revisar' ? 'ativa' : ''}" data-an="aba" data-v="revisar">Para revisar hoje (${sl.faltam})</button><button type="button" role="tab" class="${aba === 'todas' ? 'ativa' : ''}" data-an="aba" data-v="todas">Todas (${todas.length})</button></div>
             ${aba === 'todas' && mats.length > 1 ? `<div class="anot-mats"><button type="button" class="${!materiaFiltro ? 'ativo' : ''}" data-an="mat" data-v="">Todas</button>${mats.map(m => `<button type="button" class="${materiaFiltro === m ? 'ativo' : ''}" data-an="mat" data-v="${esc(m)}">${infoMateria(m)[3]} ${esc(infoMateria(m)[1])}</button>`).join('')}</div>` : ''}
-            ${lista.length ? `<div class="anot-lista">${lista.map(n => {
-                const [, curto, cor, ic] = infoMateria(n.materia);
-                const venc = n.proxima && n.proxima <= h;
-                return `<button type="button" class="anot-item" style="--an-cor:${cor}" data-an="abrir" data-id="${esc(n.id)}"><span class="anot-item-ic">${ic}</span><span class="anot-item-txt"><b>${esc(n.titulo)}</b><small>${esc(curto)} · ${dataCurta(n.criada)} · ${venc ? 'revisar hoje' : n.proxima ? `próxima revisão ${dataCurta(n.proxima)}` : 'revisões concluídas'}</small></span></button>`;
-            }).join('')}</div>`
-            : `<p class="anot-vazio">${aba === 'revisar' ? (todas.length ? 'Nada para revisar hoje. ✓' : 'Nenhuma anotação ainda. Toque em “Colar resumo de uma aula” e cole o texto que a Sala de Aula mandou.') : 'Nenhuma anotação ainda.'}</p>`}
+            ${aba === 'revisar' && sl.lote ? `<p class="anot-lote">Lote de hoje: <b>${sl.feitas} de ${sl.lote}</b> revisadas.</p>` : ''}
+            ${lista.length ? `<div class="anot-lista">${lista.map(item).join('')}</div>`
+            : `<p class="anot-vazio">${aba === 'revisar' ? (todas.length ? vazioRevisar : 'Nenhuma anotação ainda. Toque em “Colar resumo de uma aula” e cole o texto que a Sala de Aula mandou.') : 'Nenhuma anotação ainda.'}</p>`}
+            ${htmlEspera}
             <p class="anot-nota">Cada resumo volta para revisão depois de 1, 7, 30 e 60 dias. Fica guardado neste aparelho, funciona sem internet e entra no “Salvar meu progresso”.</p>
         </div>`;
     }

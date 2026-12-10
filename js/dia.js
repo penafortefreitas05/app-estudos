@@ -13,7 +13,7 @@ const CHAVE_FEITOS = 'focopro_lab_dia_passos'; // { dia, feitos: [ids marcados �
 
 // Limites (01/12, com os números reais: Caderno 19 em aberto, ~2,2 erros com certeza por dia).
 // Revisar em 4 semanas, com a medição do log.
-export const LIMITES = { caderno: 15, errosCerteza3d: 5, anotacoes: 3, retestes: 1, horasLeve: 0.5 };
+export const LIMITES = { caderno: 15, errosCerteza3d: 5, retestes: 1, horasLeve: 0.5 }; // v258: anotações saíram (lote de 3 por dia em anotacoes.js)
 
 export const TIPOS = {
     novo: { nome: 'Assunto novo', dia: 'dia de assunto novo', ic: '📗', resumo: 'aprender um assunto e treinar com questões novas' },
@@ -45,7 +45,7 @@ const MIOLO = {
         { id: 'refazer', titulo: 'Refazer o que errou', ajuda: 'Refaça as erradas no Foco (pelo menos 5).' }
     ],
     reteste: [
-        { id: 'anotacoes', titulo: 'Revisar as anotações das aulas', ajuda: 'Responda de cabeça antes de abrir cada resumo.' },
+        { id: 'anotacoes', titulo: 'Revisar as anotações do dia', ajuda: 'O lote de hoje (até 3). Responda de cabeça antes de abrir cada resumo.' },
         { id: 'retestes', titulo: 'Retestes marcados', ajuda: 'Os retestes vencidos do Bloco do dia (abaixo).' }
     ],
     simulado: [
@@ -58,10 +58,15 @@ const MIOLO = {
 };
 // Questões travadas (v255): errou 3 vezes, saem da revisão e o assunto entra no "Reestudar".
 // Nos dias de assunto novo e de erros, reestudar vira o passo 2.
-export function passosDoTipo(tipo, reestudar = null) {
+export function passosDoTipo(tipo, reestudar = null, anotacoes = null) {
     const miolo = [...(MIOLO[tipo] || MIOLO.novo)];
+    // v258: o lote de anotações do dia (até 3) é um passo curto de todo dia, logo depois do Revisar hoje.
+    // No dia de reteste ele já está no miolo; no dia leve fica de fora.
+    if (anotacoes && anotacoes.lote > 0 && tipo !== 'reteste' && tipo !== 'leve') {
+        miolo.unshift({ id: 'anotacoes', titulo: `Revisar ${anotacoes.lote === 1 ? 'a anotação' : `as ${anotacoes.lote} anotações`} do dia`, ajuda: 'Responda de cabeça antes de abrir cada resumo.' });
+    }
     if (reestudar && reestudar.n > 0 && (tipo === 'novo' || tipo === 'erros')) {
-        miolo.unshift({ id: 'reestudar', titulo: 'Reestudar o assunto travado', ajuda: `${reestudar.assunto}: ${reestudar.nAssunto} ${reestudar.nAssunto === 1 ? 'questão errada' : 'questões erradas'} 3 vezes. Leia os cartões e toque em "Estudei".` });
+        miolo.splice(miolo[0] && miolo[0].id === 'anotacoes' ? 1 : 0, 0, { id: 'reestudar', titulo: 'Reestudar o assunto travado', ajuda: `${reestudar.assunto}: ${reestudar.nAssunto} ${reestudar.nAssunto === 1 ? 'questão errada' : 'questões erradas'} 3 vezes. Leia os cartões e toque em "Estudei".` });
     }
     return [ESPINHA_INICIO, ...miolo, ESPINHA_FIM];
 }
@@ -102,7 +107,9 @@ export function sugerirTipo(n, { agora = new Date(), anteriores = [] } = {}) {
     if (dow === 0) return { tipo: 'leve', motivo: 'Domingo: dia leve, para descansar sem parar.' };
     if (n.horas && n.horas <= LIMITES.horasLeve) return { tipo: 'leve', motivo: `Seu perfil diz ${Math.round(n.horas * 60)} min por dia: dia leve.` };
     if (dow === 6) return { tipo: 'simulado', motivo: 'Sábado: dia de simulado, pela sua semana.' };
-    const temReteste = n.retestesVencidos >= LIMITES.retestes || n.anotacoesVencidas >= LIMITES.anotacoes;
+    // v258: só reteste do app vencido troca um dia de assunto novo por reteste. As anotações entram como
+    // passo curto de todo dia (lote de 3) e não tomam mais o dia inteiro.
+    const temReteste = n.retestesVencidos >= LIMITES.retestes;
     const temAlgumReteste = n.retestesVencidos > 0 || n.anotacoesVencidas > 0;
     const temErros = n.cadernoAberto >= LIMITES.caderno || n.errosCerteza3d >= LIMITES.errosCerteza3d;
     const partesReteste = () => [n.anotacoesVencidas && `${n.anotacoesVencidas} ${n.anotacoesVencidas === 1 ? 'anotação vencida' : 'anotações vencidas'}`, n.retestesVencidos && `${n.retestesVencidos} ${n.retestesVencidos === 1 ? 'reteste vencido' : 'retestes vencidos'}`].filter(Boolean).join(' e ');
@@ -116,7 +123,7 @@ export function sugerirTipo(n, { agora = new Date(), anteriores = [] } = {}) {
         return { tipo: 'novo', motivo: `${nome} seria dia de erros, mas o Caderno está zerado: dia de avançar.` };
     }
     // base 'novo'
-    if (temReteste && !repetido('reteste')) return { tipo: 'reteste', motivo: `${nome} seria assunto novo, mas você tem ${partesReteste()} (o limite é ${LIMITES.anotacoes} anotações ou ${LIMITES.retestes} reteste).` };
+    if (temReteste && !repetido('reteste')) return { tipo: 'reteste', motivo: `${nome} seria assunto novo, mas você tem ${partesReteste()}.` };
     if (temErros && !repetido('erros')) {
         return { tipo: 'erros', motivo: n.cadernoAberto >= LIMITES.caderno
             ? `${nome} seria assunto novo, mas o Caderno tem ${n.cadernoAberto} erros em aberto (o limite é ${LIMITES.caderno}).`
@@ -208,7 +215,7 @@ export function marcarFeito(id, agora = new Date()) {
 // dos dias (v255), para o app saber amanhã se o dia ficou pela metade.
 export function situacaoDoDia(tipo, auto = {}, agora = new Date()) {
     const mao = feitosAMao(agora);
-    const passos = passosDoTipo(tipo, auto && auto.__reestudar).map((p) => ({ ...p, feito: mao.has(p.id) || Boolean(auto[p.id]), auto: Boolean(auto[p.id]) }));
+    const passos = passosDoTipo(tipo, auto && auto.__reestudar, auto && auto.__anotacoes).map((p) => ({ ...p, feito: mao.has(p.id) || Boolean(auto[p.id]), auto: Boolean(auto[p.id]) }));
     const proximo = passos.findIndex((p) => !p.feito);
     const feitos = passos.filter((p) => p.feito).length;
     const miolo = passos.filter((p) => p.id !== 'revisar' && p.id !== 'fechamento').every((p) => p.feito);

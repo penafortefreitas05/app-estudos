@@ -3650,3 +3650,9 @@ body.anot-aberta { overflow: hidden; }
 .bc-caixa-topo { position: sticky; top: -16px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -16px -16px 8px; padding: 12px 16px 8px; background: #111c33; border-bottom: 1px solid #1e293b; }
 .bc-caixa-topo .bc-rot { margin: 0; }
 .bc-x { flex: none; }
+
+/* v258: lote diário de anotações */
+.anot-lote { margin: 0.2rem 0 0.4rem; font-size: 0.85rem; color: #cbd5e1; }
+.anot-espera { margin-top: 0.6rem; }
+.anot-espera summary { cursor: pointer; color: #94a3b8; font-size: 0.85rem; padding: 0.3rem 0; }
+.anot-espera .anot-lista { margin-top: 0.4rem; opacity: 0.85; }
