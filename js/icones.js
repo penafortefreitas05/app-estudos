@@ -44,6 +44,8 @@ const D = {
     // v260: Anotações das aulas (bloco de notas com espiral) e Missões de bolso (celular com terminal)
     anotacao: '<rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 2v4M15 2v4M9 11h6M9 15h4"/>',
     celular: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="m9.5 8.5 2 2-2 2M13 12.5h2M11 18.5h2"/>',
+    // v260: tipo do dia "leve"
+    folha: '<path d="M5 19C5 10 10 5 20 4c0 10-5 15-15 15z"/><path d="M5 19 14 10"/>',
     pilha: '<path d="M4 19V6a2 2 0 0 1 2-2h12v15"/><path d="M4 19a2 2 0 0 0 2 2h12v-4H6a2 2 0 0 0-2 2z"/>'
 };
 

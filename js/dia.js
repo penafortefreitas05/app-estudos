@@ -1,3 +1,4 @@
+import { icone } from './icones.js';
 // ============================================================
 // js/dia.js - Motor do dia: que TIPO de dia é hoje e quais passos ele tem (FocoPro, v253, 02/12/2026)
 // ============================================================
@@ -16,12 +17,14 @@ const CHAVE_FEITOS = 'focopro_lab_dia_passos'; // { dia, feitos: [ids marcados �
 export const LIMITES = { caderno: 15, errosCerteza3d: 5, retestes: 1, horasLeve: 0.5 }; // v258: anotações saíram (lote de 3 por dia em anotacoes.js)
 
 export const TIPOS = {
-    novo: { nome: 'Assunto novo', dia: 'dia de assunto novo', ic: '📗', resumo: 'aprender um assunto e treinar com questões novas' },
-    erros: { nome: 'Erros', dia: 'dia de erros', ic: '🩹', resumo: 'corrigir o que você errou, dizendo a causa' },
-    reteste: { nome: 'Reteste', dia: 'dia de reteste', ic: '🔁', resumo: 'puxar da memória o que já estudou' },
-    simulado: { nome: 'Simulado', dia: 'dia de simulado', ic: '⏱️', resumo: 'prova com tempo e análise dos erros' },
-    leve: { nome: 'Dia leve', dia: 'dia leve', ic: '🌿', resumo: 'só o essencial: revisão e 1 cartão' }
+    novo: { nome: 'Assunto novo', dia: 'dia de assunto novo', ic: '📗', svg: 'livro', resumo: 'aprender um assunto e treinar com questões novas' },
+    erros: { nome: 'Erros', dia: 'dia de erros', ic: '🩹', svg: 'caderno', resumo: 'corrigir o que você errou, dizendo a causa' },
+    reteste: { nome: 'Reteste', dia: 'dia de reteste', ic: '🔁', svg: 'repetir', resumo: 'puxar da memória o que já estudou' },
+    simulado: { nome: 'Simulado', dia: 'dia de simulado', ic: '⏱️', svg: 'relogio', resumo: 'prova com tempo e análise dos erros' },
+    leve: { nome: 'Dia leve', dia: 'dia leve', ic: '🌿', svg: 'folha', resumo: 'só o essencial: revisão e 1 cartão' }
 };
+// v260 (acabamento premium): ícone de traço com a cor do tipo, no lugar do emoji (ic fica para textos simples)
+export function icTipo(tipo) { const t = TIPOS[tipo] || TIPOS.novo; return `<span class="ic-tipo ic-tipo-${TIPOS[tipo] ? tipo : 'novo'}" aria-hidden="true">${icone(t.svg)}</span>`; }
 export const ORDEM_TIPOS = ['novo', 'erros', 'reteste', 'simulado', 'leve'];
 
 // v255 (02/12, escolha do Nathan: "modelo fixo + números"): a semana tem um modelo que dá para ver com

@@ -3656,3 +3656,50 @@ body.anot-aberta { overflow: hidden; }
 .anot-espera { margin-top: 0.6rem; }
 .anot-espera summary { cursor: pointer; color: #94a3b8; font-size: 0.85rem; padding: 0.3rem 0; }
 .anot-espera .anot-lista { margin-top: 0.4rem; opacity: 0.85; }
+
+/* ============================================================
+   v260: PADRÃO VISUAL (acabamento premium) — fonte única de cores, letras, cantos e espaços.
+   Regra: CSS novo usa só estas variáveis. As telas antigas migram uma por vez.
+   ============================================================ */
+:root {
+    /* superfícies */
+    --c-fundo: #020617; --c-superficie: #0f172a; --c-superficie-2: #111c33; --c-borda: #1e293b; --c-borda-forte: #334155;
+    /* texto */
+    --c-texto: #f1f5f9; --c-texto-2: #cbd5e1; --c-texto-3: #94a3b8; --c-texto-4: #64748b;
+    /* marca e estados */
+    --c-primaria: #6366f1; --c-primaria-2: #818cf8; --c-acao: #2563eb;
+    --c-ok: #4ade80; --c-alerta: #fbbf24; --c-erro: #f87171; --c-info: #60a5fa;
+    /* tipos do dia */
+    --c-novo: #4ade80; --c-erros: #fb923c; --c-reteste: #a78bfa; --c-simulado: #60a5fa; --c-leve: #2dd4bf;
+    /* letras: 6 tamanhos */
+    --t-xs: 0.75rem; --t-sm: 0.8125rem; --t-md: 0.9375rem; --t-lg: 1.0625rem; --t-xl: 1.375rem; --t-2xl: 1.75rem;
+    /* cantos */
+    --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 20px; --r-pill: 999px;
+    /* espaços (múltiplos de 4) */
+    --e-1: 4px; --e-2: 8px; --e-3: 12px; --e-4: 16px; --e-5: 24px; --e-6: 32px;
+    /* sombra e movimento */
+    --sombra-1: 0 1px 2px rgba(0,0,0,.35), 0 8px 24px rgba(2,6,23,.45);
+    --mov: 180ms cubic-bezier(.2,.8,.2,1);
+}
+
+/* ícone do tipo do dia */
+.ic-tipo { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; border-radius: var(--r-sm); background: color-mix(in srgb, currentColor 14%, transparent); flex: none; vertical-align: middle; }
+.ic-tipo .ic { width: 1em; height: 1em; }
+.ic-tipo-novo { color: var(--c-novo); } .ic-tipo-erros { color: var(--c-erros); } .ic-tipo-reteste { color: var(--c-reteste); }
+.ic-tipo-simulado { color: var(--c-simulado); } .ic-tipo-leve { color: var(--c-leve); }
+.bd-sem-ic .ic-tipo { font-size: 0.95rem; }
+.bd-trocar-op .ic-tipo { width: 1.4em; height: 1.4em; margin-right: 2px; }
+
+/* tela inicial: só o que importa hoje. Na Home, a barra de busca, filtros, Por matéria e números saem;
+   voltam em "Explorar questões" ou em qualquer lista. */
+.main-content:has(#container-questoes.home-piloto) .barra-fixa,
+.main-content:has(#container-questoes.home-piloto) .aneis-topo,
+.main-content:has(#container-questoes.home-piloto) .barra-numeros,
+.main-content:has(#container-questoes.home-piloto) .placar-resumos,
+.main-content:has(#container-questoes.home-piloto) .barra-titulo-bloco { display: none !important; }
+.home-piloto .cartao-hoje { border-radius: var(--r-xl); box-shadow: var(--sombra-1); animation: entra var(--mov) both; }
+.home-piloto .hoje-rotulo { text-transform: none; letter-spacing: 0; font-size: var(--t-sm); color: var(--c-texto-3); font-weight: 500; }
+.home-piloto .hoje-titulo { font-size: var(--t-xl); color: var(--c-texto); letter-spacing: -0.01em; }
+.home-piloto .home-painel { animation: entra var(--mov) 60ms both; }
+@keyframes entra { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .home-piloto .cartao-hoje, .home-piloto .home-painel { animation: none; } }

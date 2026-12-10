@@ -13,7 +13,7 @@ import {
     TETO_ERROS_BLOCO, diaDeHoje, somarDiasData, formatarDiaBR, dataValida,
     resumoDoBloco, retestesDoDia, criarReteste
 } from './bloco.js';
-import { TIPOS, ORDEM_TIPOS, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
+import { TIPOS, ORDEM_TIPOS, icTipo, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
 
 const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
@@ -184,11 +184,11 @@ export function abrirBlocoDoDia(ctx) {
         return `
             <section class="bd-sec bd-tipo" aria-labelledby="bd-h-tipo">${htmlPend}
                 <p class="bd-tipo-rot">Hoje é dia de</p>
-                <h3 id="bd-h-tipo" class="bd-tipo-nome"><span aria-hidden="true">${info.ic}</span> ${esc(info.nome)}</h3>
+                <h3 id="bd-h-tipo" class="bd-tipo-nome">${icTipo(t.tipo)} ${esc(info.nome)}</h3>
                 <p class="bd-linha">${esc(info.resumo[0].toUpperCase() + info.resumo.slice(1))}.</p>
                 <p class="bd-tipo-motivo">${t.trocado ? `Você trocou. O app tinha sugerido <b>${esc(TIPOS[t.sugerido].nome)}</b>: ${esc(t.motivo)}` : `Por quê: ${esc(t.motivo)}`}</p>
                 <details class="bd-trocar"><summary>Trocar o tipo de hoje</summary>
-                    <div class="bd-trocar-op">${ORDEM_TIPOS.map((k) => `<button type="button" class="ce-chip${k === t.tipo ? ' ativo' : ''}" data-bd="tipo" data-tipo="${k}" aria-pressed="${k === t.tipo}">${TIPOS[k].ic} ${esc(TIPOS[k].nome)}</button>`).join('')}</div>
+                    <div class="bd-trocar-op">${ORDEM_TIPOS.map((k) => `<button type="button" class="ce-chip${k === t.tipo ? ' ativo' : ''}" data-bd="tipo" data-tipo="${k}" aria-pressed="${k === t.tipo}">${icTipo(k)} ${esc(TIPOS[k].nome)}</button>`).join('')}</div>
                 </details>
             </section>`;
     }
@@ -219,7 +219,7 @@ export function abrirBlocoDoDia(ctx) {
         const info = TIPOS[d.tipo];
         const m = d.quando === 'passado' ? MARCA[d.estado] || MARCA.sem : null;
         const rot = `${NOMES_DIA[d.dow]}: ${info.dia}${m ? `, ${m[1]}` : d.quando === 'hoje' ? ', hoje' : ''}`;
-        return `<li class="bd-sem-dia ${d.quando}${d.estado ? ' ' + d.estado : ''}" aria-label="${esc(rot)}"><span class="bd-sem-nome">${d.quando === 'hoje' ? 'hoje' : CURTO_DIA[d.dow]}</span><span class="bd-sem-ic" aria-hidden="true">${info.ic}</span><span class="bd-sem-tipo">${esc(CURTO_TIPO[d.tipo] || info.nome)}</span><span class="bd-sem-marca" aria-hidden="true">${m ? m[0] : d.quando === 'hoje' ? '●' : ''}</span></li>`;
+        return `<li class="bd-sem-dia ${d.quando}${d.estado ? ' ' + d.estado : ''}" aria-label="${esc(rot)}"><span class="bd-sem-nome">${d.quando === 'hoje' ? 'hoje' : CURTO_DIA[d.dow]}</span><span class="bd-sem-ic">${icTipo(d.tipo)}</span><span class="bd-sem-tipo">${esc(CURTO_TIPO[d.tipo] || info.nome)}</span><span class="bd-sem-marca" aria-hidden="true">${m ? m[0] : d.quando === 'hoje' ? '●' : ''}</span></li>`;
     }
     function htmlSemana() {
         const dias = diasDoPlano(ctx.tipo().tipo, 4);
