@@ -967,6 +967,7 @@ async function responder(card, botao) {
 
     // 4. REVELAR O GABARITO NA TELA E ATUALIZAR PLACAR
     revelar(card, q, letraEscolhida, { confianca, temIA: () => Boolean(usuarioAtual) });
+    vibrarResposta(acertou);
     if (!acertou) oferecerQuestaoIrma(card, q);
 
     const status = classificarStatus(idChave, historico);
@@ -3417,6 +3418,14 @@ function resumoSemanaPassada() {
     return { chave, diasEstudados, trabalhadas, pct: trabalhadas ? Math.round(certas * 100 / trabalhadas) : 0, dominadas };
 }
 
+// v261 (acabamento): vibração curta ao responder, só no celular que suporta (Android). Desliga com
+// "reduzir movimento" do sistema. Acerto: um toque; erro: dois toques.
+function vibrarResposta(acertou) {
+    try {
+        if (!navigator.vibrate || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        navigator.vibrate(acertou ? 18 : [28, 60, 28]);
+    } catch (e) { /* sem vibração */ }
+}
 // v260 (acabamento): "Boa tarde · quinta, 10/12" no topo do cartão de hoje
 function saudacaoDoDia(agora = new Date()) {
     const h = agora.getHours();
