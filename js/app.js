@@ -96,7 +96,7 @@ import {
 // ---------- 1.45 Revisão espaçada ----------
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
 import { missoesPorDia } from './lab-feitas.js';
-import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, registrarResultadoDoDia, TIPOS, icTipo } from './dia.js';
+import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
@@ -139,6 +139,8 @@ let questoes = [];
 const CHAVE_HOME_NOVA = "appEstudos_HomeNova";
 let homeNovaLigada = false;
 try { homeNovaLigada = localStorage.getItem(CHAVE_HOME_NOVA) !== "0"; } catch (e) { homeNovaLigada = true; } // v193: ligada por padrão; "0" = você desligou
+// v265 (acabamento): tela de carregamento com a marca, no lugar do texto "Carregando questões..."
+const HTML_CARREGANDO = `<div class="aviso-vazio carregando-marca" role="status"><span class="carregando-logo" aria-hidden="true">${icone("alvo")}</span><span>Preparando o seu treino…</span></div>`;
 let exploracaoAberta = false;
 // v259: lista aberta por um atalho (fila do dia, revisar uma matéria). Enquanto ela está na tela, responder
 // não pode religar a Home nova (antes, a 1ª resposta escondia a lista e voltava para o início).
@@ -2812,7 +2814,7 @@ async function carregarBancoDeQuestoes(questoesChegando = null) {
         if (!pacote) { mostrarErroDeCarga(); return; }
         resultado = doPacote();
     } else {
-        container.innerHTML = '<p class="aviso-vazio">Carregando questões...</p>';
+        container.innerHTML = HTML_CARREGANDO;
         resultado = await (questoesChegando || buscarQuestoes());
         if (resultado.erro) {
             console.warn("[FocoPro] Erro ao buscar questões da nuvem:", resultado.erro);
@@ -3004,7 +3006,7 @@ async function iniciarApp() {
     const usarCedo = cedo && usuarioAtual && !abertoSemRede && usuarioAtual.id === salvo.id;
     leiturasCedo = usarCedo ? { perfil: cedo.perfil, fila: cedo.fila, dia: cedo.dia } : null;
     const questoesChegando = (usuarioAtual && !abertoSemRede) ? (usarCedo ? cedo.questoes : buscarQuestoes()) : null;
-    if (usuarioAtual) container.innerHTML = '<p class="aviso-vazio">Carregando questões...</p>';
+    if (usuarioAtual) container.innerHTML = HTML_CARREGANDO;
     if (!abertoSemRede) await enviarFilaPendente();
 
     // 3. Carrega histórico (LocalStorage + Supabase historico_respostas)
@@ -3484,6 +3486,26 @@ function colocarCartaoHoje() {
     const caixa = document.createElement("section");
     caixa.className = "cartao-hoje";
     caixa.setAttribute("aria-label", "Hoje");
+    // v265 (acabamento): todos os passos feitos (inclusive o Fechamento) → cartão de dia concluído
+    if (sitHoje.passos.length && sitHoje.feitos === sitHoje.passos.length) {
+        const ini = new Date(); ini.setHours(0, 0, 0, 0);
+        const deHoje = Object.values(historico).filter(h => h && (h.ultimaData || 0) >= ini.getTime());
+        const certas = deHoje.filter(h => h.ultimaResposta === 'certo').length;
+        const amanha = new Date(); amanha.setDate(amanha.getDate() + 1);
+        const tAmanha = MODELO_SEMANA[amanha.getDay()];
+        caixa.classList.add("hoje-concluido");
+        caixa.innerHTML = `
+        <p class="hoje-rotulo">${esc(saudacaoDoDia())}</p>
+        <div class="hoje-ok-selo" aria-hidden="true">${icone("certo")}</div>
+        <h2 class="hoje-titulo">Dia concluído</h2>
+        <p class="hoje-texto">${deHoje.length ? `${deHoje.length} ${deHoje.length === 1 ? "questão" : "questões"} hoje · ${Math.round(certas * 100 / deHoje.length)}% certas na última resposta.` : "Todos os passos de hoje feitos."} Descanse: o que você fez hoje volta no dia certo.</p>
+        <button type="button" class="hoje-tipo" aria-label="Ver os passos de hoje">${icTipo(tAmanha)}<span>Amanhã (${esc(NOMES_DIA[amanha.getDay()].toLowerCase())}): <b>${esc(TIPOS[tAmanha].dia)}</b>, pelo modelo da semana</span><span class="hoje-tipo-ver">›</span></button>
+        ${textoSemana}`;
+        if (antigo) antigo.replaceWith(caixa);
+        else container.prepend(caixa);
+        aplicarHomeNova();
+        return;
+    }
     caixa.innerHTML = `
         <p class="hoje-rotulo">${esc(saudacaoDoDia())}</p>
         <h2 class="hoje-titulo">Seu treino de hoje</h2>

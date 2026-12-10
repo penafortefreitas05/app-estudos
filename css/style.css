@@ -3817,3 +3817,20 @@ body.anot-aberta { overflow: hidden; }
 .faixa-bloco-ic .ic { width: 13px; height: 13px; vertical-align: -2px; }
 .bc-destaque, .bc-menu summary, .bc-comecar-op b, .bc-missao-mini, .bc-missao-cab .bc-rot, [data-missao="dica"], .so-modulo button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .bc-destaque .ic, .bc-menu summary .ic, .bc-comecar-op b .ic, .bc-missao-mini .ic, .bc-missao-cab .bc-rot .ic, [data-missao="dica"] .ic, .so-modulo button .ic { width: 15px; height: 15px; flex: none; }
+
+/* ============================================================
+   v265: acabamento premium 6 — toque final (dia concluído e carregamento)
+   ============================================================ */
+.carregando-marca { display: flex !important; flex-direction: column; align-items: center; justify-content: center; gap: var(--e-3); min-height: 40vh; color: var(--c-texto-3); font-size: var(--t-sm); text-align: center; border: 0 !important; background: none !important; }
+.carregando-logo { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: linear-gradient(135deg, #5b5bf6, #4338ca); color: #fff; box-shadow: 0 8px 28px rgba(79, 70, 229, 0.35); animation: pulsa 1.4s ease-in-out infinite; }
+.carregando-logo .ic { width: 28px; height: 28px; }
+@keyframes pulsa { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(0.92); opacity: 0.8; } }
+/* dia concluído */
+.cartao-hoje.hoje-concluido { text-align: center; background: radial-gradient(120% 90% at 50% 0%, rgba(74, 222, 128, 0.12), transparent 60%), var(--c-superficie); border-color: rgba(74, 222, 128, 0.35); }
+.hoje-concluido .hoje-ok-selo { display: grid; place-items: center; width: 64px; height: 64px; margin: var(--e-3) auto var(--e-2); border-radius: 50%; background: rgba(74, 222, 128, 0.14); color: var(--c-ok); box-shadow: 0 0 0 6px rgba(74, 222, 128, 0.06); animation: pop 420ms cubic-bezier(.2, 1.4, .4, 1) both; }
+.hoje-concluido .hoje-ok-selo .ic { width: 32px; height: 32px; stroke-width: 2.4; }
+.hoje-concluido .hoje-texto { margin: var(--e-2) auto var(--e-4); max-width: 28rem; }
+.hoje-concluido .hoje-tipo { text-align: left; }
+.bd-ok { display: flex; align-items: center; gap: 8px; color: var(--c-ok); font-weight: 600; }
+.bd-ok .ic { width: 18px; height: 18px; }
+@media (prefers-reduced-motion: reduce) { .carregando-logo, .hoje-concluido .hoje-ok-selo { animation: none; } }
