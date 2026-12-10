@@ -8,6 +8,7 @@
 // formato novo combinado com a Sala de Aula (AULA:/MATÉRIA:/DATA:, "## SEÇÃO", P:/R:).
 
 import { esc } from './ui.js';
+import { icone } from './icones.js';
 
 const CHAVE = 'focopro_notas_aulas';
 const INTERVALOS = [1, 7, 30, 60];
@@ -26,6 +27,9 @@ const MATERIAS = [
     ['ADS (faculdade)', 'ADS', '#64748b', '🎓'],
     ['Outra', 'Outra', '#475569', '📒']
 ];
+// v263: ícone de traço por matéria (navegação sem emoji; os emojis ficam dentro do cartão desenhado)
+const SVG_MATERIA = { 'Redes': 'rede', 'Banco de Dados': 'banco', 'Eng. de Software': 'pilha', 'Sist. Operacionais': 'calculo', 'Desenvolvimento': 'codigo', 'Arquitetura e Nuvem': 'nuvem', 'Governança': 'maleta', 'Economia': 'grafico', 'Dir. Administrativo': 'balanca', 'Português': 'lapis', 'Lógica e Matemática': 'calculo', 'ADS': 'livro', 'Outra': 'anotacao' };
+const icMateria = (m) => icone(SVG_MATERIA[infoMateria(m)[1]] || 'anotacao');
 const infoMateria = (m) => MATERIAS.find(x => x[0] === m) || MATERIAS[MATERIAS.length - 1];
 
 // Palpite da matéria pelo texto (o Nathan pode trocar)
@@ -225,7 +229,7 @@ export function abrirAnotacoes() {
     let tela = 'lista', aba = 'revisar', atual = null, rascunho = { texto: '', materia: '' }, mostrarResp = false, apagando = false, materiaFiltro = '', aviso = '';
 
     const fechar = () => { el.remove(); document.body.classList.remove('anot-aberta'); };
-    const topo = (titulo, voltar = false) => `<header class="anot-topo">${voltar ? '<button type="button" class="anot-voltar" data-an="lista" aria-label="Voltar">‹</button>' : ''}<p class="anot-titulo">📒 ${esc(titulo)}</p><button type="button" class="anot-x" data-an="fechar" aria-label="Fechar">✕</button></header>`;
+    const topo = (titulo, voltar = false) => `<header class="anot-topo">${voltar ? '<button type="button" class="anot-voltar" data-an="lista" aria-label="Voltar">‹</button>' : ''}<p class="anot-titulo">${icone('anotacao')}${esc(titulo)}</p><button type="button" class="anot-x" data-an="fechar" aria-label="Fechar">✕</button></header>`;
 
     function telaLista() {
         const todas = Object.values(ler()).sort((a, b) => (b.criada || '').localeCompare(a.criada || ''));
@@ -241,7 +245,7 @@ export function abrirAnotacoes() {
         const item = (n) => {
             const [, curto, cor, ic] = infoMateria(n.materia);
             const venc = n.proxima && n.proxima <= h;
-            return `<button type="button" class="anot-item" style="--an-cor:${cor}" data-an="abrir" data-id="${esc(n.id)}"><span class="anot-item-ic">${ic}</span><span class="anot-item-txt"><b>${esc(n.titulo)}</b><small>${esc(curto)} · ${dataCurta(n.criada)} · ${venc ? (idsLote.has(n.id) ? 'revisar hoje' : 'em espera') : n.proxima ? `próxima revisão ${dataCurta(n.proxima)}` : 'revisões concluídas'}</small></span></button>`;
+            return `<button type="button" class="anot-item" style="--an-cor:${cor}" data-an="abrir" data-id="${esc(n.id)}"><span class="anot-item-ic">${icMateria(n.materia)}</span><span class="anot-item-txt"><b>${esc(n.titulo)}</b><small>${esc(curto)} · ${dataCurta(n.criada)} · ${venc ? (idsLote.has(n.id) ? 'revisar hoje' : 'em espera') : n.proxima ? `próxima revisão ${dataCurta(n.proxima)}` : 'revisões concluídas'}</small></span></button>`;
         };
         const htmlEspera = aba === 'revisar' && espera.length ? `<details class="anot-espera"><summary>Em espera (${espera.length}): entram nos próximos dias, ${LOTE_ANOTACOES} por dia</summary><div class="anot-lista">${espera.map(item).join('')}</div></details>` : '';
         const vazioRevisar = sl.lote && !sl.faltam ? `Lote de hoje feito: ${sl.feitas} de ${sl.lote}. ✓` : 'Nada para revisar hoje. ✓';
@@ -249,7 +253,7 @@ export function abrirAnotacoes() {
             <button type="button" class="anot-colar" data-an="novo">＋ Colar resumo de uma aula</button>
             ${aviso ? `<p class="anot-aviso" role="status">${esc(aviso)}</p>` : ''}
             <div class="anot-abas" role="tablist"><button type="button" role="tab" class="${aba === 'revisar' ? 'ativa' : ''}" data-an="aba" data-v="revisar">Para revisar hoje (${sl.faltam})</button><button type="button" role="tab" class="${aba === 'todas' ? 'ativa' : ''}" data-an="aba" data-v="todas">Todas (${todas.length})</button></div>
-            ${aba === 'todas' && mats.length > 1 ? `<div class="anot-mats"><button type="button" class="${!materiaFiltro ? 'ativo' : ''}" data-an="mat" data-v="">Todas</button>${mats.map(m => `<button type="button" class="${materiaFiltro === m ? 'ativo' : ''}" data-an="mat" data-v="${esc(m)}">${infoMateria(m)[3]} ${esc(infoMateria(m)[1])}</button>`).join('')}</div>` : ''}
+            ${aba === 'todas' && mats.length > 1 ? `<div class="anot-mats"><button type="button" class="${!materiaFiltro ? 'ativo' : ''}" data-an="mat" data-v="">Todas</button>${mats.map(m => `<button type="button" class="${materiaFiltro === m ? 'ativo' : ''}" data-an="mat" data-v="${esc(m)}" style="--an-cor:${infoMateria(m)[2]}">${icMateria(m)}${esc(infoMateria(m)[1])}</button>`).join('')}</div>` : ''}
             ${aba === 'revisar' && sl.lote ? `<p class="anot-lote">Lote de hoje: <b>${sl.feitas} de ${sl.lote}</b> revisadas.</p>` : ''}
             ${lista.length ? `<div class="anot-lista">${lista.map(item).join('')}</div>`
             : `<p class="anot-vazio">${aba === 'revisar' ? (todas.length ? vazioRevisar : 'Nenhuma anotação ainda. Toque em “Colar resumo de uma aula” e cole o texto que a Sala de Aula mandou.') : 'Nenhuma anotação ainda.'}</p>`}
@@ -276,7 +280,7 @@ export function abrirAnotacoes() {
         const perguntaPrimeiro = venc && nota.pergunta && !mostrarResp;
         return `${topo('Anotação', true)}<div class="anot-corpo">
             ${venc ? `<div class="anot-revisar"><p><b>Revisão de hoje.</b> ${nota.pergunta ? 'Responda a pergunta de cabeça antes de abrir.' : 'Antes de abrir as seções, diga em voz alta a ideia central e o bizu deste assunto.'}</p>
-                ${perguntaPrimeiro ? `<p class="anot-pergunta">❓ ${esc(nota.pergunta.p)}</p><button type="button" class="anot-colar" data-an="resposta">Mostrar o resumo</button>` : ''}</div>` : ''}
+                ${perguntaPrimeiro ? `<p class="anot-pergunta">${icone('duvida')}<span>${esc(nota.pergunta.p)}</span></p><button type="button" class="anot-colar" data-an="resposta">Mostrar o resumo</button>` : ''}</div>` : ''}
             ${perguntaPrimeiro ? '' : htmlCartao(nota, n.materia)}
             ${venc && !perguntaPrimeiro ? `<div class="anot-acoes-rev"><button type="button" class="anot-salvar" data-an="revisei" data-v="bem">✓ Lembrei bem</button><button type="button" class="anot-sec" data-an="revisei" data-v="pouco">Lembrei pouco (volta amanhã)</button></div>` : ''}
             <div class="anot-acoes">
