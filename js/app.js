@@ -140,6 +140,10 @@ const CHAVE_HOME_NOVA = "appEstudos_HomeNova";
 let homeNovaLigada = false;
 try { homeNovaLigada = localStorage.getItem(CHAVE_HOME_NOVA) !== "0"; } catch (e) { homeNovaLigada = true; } // v193: ligada por padrão; "0" = você desligou
 let exploracaoAberta = false;
+// v259: lista aberta por um atalho (fila do dia, revisar uma matéria). Enquanto ela está na tela, responder
+// não pode religar a Home nova (antes, a 1ª resposta escondia a lista e voltava para o início).
+// Volta a false quando a lista normal é redesenhada (aplicarFiltros).
+let listaEspecial = false;
 let homeCache = null;           // { em, linhas } das respostas dos últimos 7 dias (nuvem)
 let homeCarregando = false;
 let homeSimulados = null;      // lista mesclada (aparelho + nuvem) dos simulados
@@ -535,6 +539,7 @@ function ordenarParaEstudo(lista) {
 }
 
 function aplicarFiltros() {
+    listaEspecial = false;
     // Trocar filtro, limpar filtros etc. redesenha a lista: o simulado em curso não sobrevive a isso.
     // Antes ele continuava "ativo" por trás (cronômetro correndo, respostas sumindo).
     if (simulado) {
@@ -728,7 +733,7 @@ function revisarHojeDaMateria(materia) {
         return;
     }
     if (foco) entrarFoco(paraHoje, { silencioso: true });
-    else renderizarQuestoes(container, paraHoje, historico, "", { restaurarRespostas: false });
+    else { listaEspecial = true; renderizarQuestoes(container, paraHoje, historico, "", { restaurarRespostas: false }); }
     const atrasadas = paraHoje.filter(q => historico[String(q.id)].revisaoEm < hoje).length;
     showToast(`${materia}: ${paraHoje.length} para revisar hoje${atrasadas ? ` (${atrasadas} atrasada${atrasadas > 1 ? 's' : ''}, primeiro)` : ''}. Responda sem olhar o gabarito.`, "info");
     const mainContent = document.querySelector(".main-content");
@@ -1533,7 +1538,7 @@ if (btnModoRevisao) {
 
         // No Modo Foco, a revisão do dia vira a fila do foco (uma por vez)
         if (foco) entrarFoco(paraHoje, { silencioso: true });
-        else renderizarQuestoes(container, paraHoje, historico, "", { restaurarRespostas: false });
+        else { listaEspecial = true; renderizarQuestoes(container, paraHoje, historico, "", { restaurarRespostas: false }); }
         const fora = Math.max(0, (fila.venciam || 0) - fila.total);
         showToast(`${paraHoje.length} para revisar hoje${fora ? ` (outras ${fora} ficam para os próximos dias)` : ''}. Responda sem olhar o gabarito.`, "info");
     });
@@ -3413,7 +3418,7 @@ function resumoSemanaPassada() {
 }
 
 function colocarCartaoHoje() {
-    if (!container) return;
+    if (!container || listaEspecial) return;
     const antigo = container.querySelector(".cartao-hoje");
     // Busca/filtro sem resultado: o cartão "Hoje" some para não contradizer o aviso de lista vazia
     if (!usuarioAtual || foco || simulado || !questoes.length || container.querySelector(".aviso-vazio")) {
