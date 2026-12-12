@@ -12,6 +12,7 @@ Esta pasta não é publicada (`.vercelignore`).
 
 ## Resultado esperado (linha de base de 11/12/2026, v265 e v266)
 - Todos terminam com `ERROS JS: []` (ou `ERROS []`).
+- Se o `ensaio.py` parar logo no começo com "Execution context was destroyed", rode de novo: é a página recarregando quando o service worker instala (acontece às vezes na primeira carga, não é defeito do app).
 - Exceção: `ensaio.py` termina com `ERROS JS: ['DIALOG beforeunload: ']`. É normal: é o aviso de sair com simulado em andamento.
 - No `ensaio.py`, confira também:
   - `1_caches` com a versão atual;

@@ -5,78 +5,23 @@
 // ==================== INÍCIO: 1. IMPORTAÇÕES DE MÓDULOS ====================
 
 // ==================== INÍCIO: SUBSTITUIR O IMPORT DE './ui.js' ====================
-import {
-    esc,                    // escapa HTML
-    obterOpcoes,
-    preencherSelect,
-    atualizarChipTag,
-    atualizarPlacar,
-    renderizarQuestoes,
-    revelar,
-    classificarStatus,
-    obterCategoriaStatus,
-    renderizarCoberturaEdital,
-    temGabarito,
-    preencherSelectAssunto,
-    textoGabaritoDe,
-    marcarMateriaAtiva,
-    alternarDetalheGeral
-} from './ui.js';
-import { abrirAprender } from './aprender-tela.js';
+import { esc, obterOpcoes, preencherSelect, atualizarChipTag, atualizarPlacar, renderizarQuestoes, revelar, classificarStatus, obterCategoriaStatus, renderizarCoberturaEdital, preencherSelectAssunto, marcarMateriaAtiva, alternarDetalheGeral } from './ui.js';
 import { montarBackupAprendidos, mesclarBackupAprendidos, assuntosComCartoes, lerAprendidos, ouvirMarcaAprendi } from './leitura.js';
 import { abrirFiltros } from './filtros-tela.js';
-import { abrirCaderno, explicacaoGuardada, registrarExplicacaoIA } from './caderno-erros.js';
+import { explicacaoGuardada, registrarExplicacaoIA } from './caderno-erros.js';
 import { icone, aplicarIcones } from './icones.js';
 aplicarIcones();
-import { prioridadesDeRecuperacao } from './prioridade.js';
 import { salvarPacote, lerPacote, infoPacote, descreverPacote } from './offline-pacote.js';
 import { lerProgressoLab, mesclarProgressoLab, contarMissoesLab } from './lab-backup.js';
 import { modeloDoConcurso, quotasDoModelo, sortearPeloModelo } from './modelo-prova.js';
-import { situacaoDaSubida } from './nivel-praticar.js';
 import { abrirSimulado, abrirResultado, lerSimuladosLocais, guardarSimuladoLocal, mesclarSimulados, novoId } from './simulado-tela.js';
 import { lerReceita, casarReceita, catalogoDe, montarPelaReceita } from './receita.js';
 import { abrirBlocoDoDia } from './bloco-tela.js';
-import { lerBloco, gravarBloco, limparBloco, suspenderBloco, retestesDoDia, resumoDoBloco, diagnosticadosHoje, totalRetestesVencidos, lerRetestesLocal, gravarRetestesLocal, mesclarRetestes, usarUsuarioRetestes, diaDeHoje, formatarDiaBR } from './bloco.js';
+import { lerBloco, gravarBloco, limparBloco, suspenderBloco, resumoDoBloco, diagnosticadosHoje, totalRetestesVencidos, lerRetestesLocal, gravarRetestesLocal, mesclarRetestes, usarUsuarioRetestes, diaDeHoje, formatarDiaBR } from './bloco.js';
 // ==================== FIM ====================
 
 // ---------- 1.2 Supabase (banco e cliente) ----------
-import {
-    supabaseClient,
-    salvarRespostaNoHistorico,
-    enviarFilaPendente,
-    enviarFilaFavoritosPendente,
-    limparFilaPendente,
-    salvarQuestoesEmMassa,
-    carregarTodasQuestoes,
-    apagarHistoricoDoUsuario,
-    salvarFavoritoNaNuvem,
-    salvarAnotacaoNaNuvem,
-    apagarFavoritosDoUsuario,
-    limparFilaFavoritosPendente,
-    corrigirResposta,
-    enviarReporteDeQuestao,
-    listarReportesAbertos,
-    fecharReporte,
-    exportarBackupDoBanco,
-    carregarRespostasRecentes,
-    respostasPendentesNaFila,
-    pedirExplicacaoIA,
-    lerFilaDoDiaNuvem,
-    gravarFilaDoDiaNuvem,
-    lerPerfilNuvem,
-    gravarPerfilNuvem,
-    salvarSimuladoNuvem,
-    listarSimuladosNuvem,
-    baixarPacoteOffline,
-    definirGabaritosOffline,
-    definirUsuarioOffline,
-    nuvemResponde,
-    listarRetestesNuvem,
-    listarAprendidosNuvem,
-    gravarAprendidosNuvem,
-    gravarRetesteNuvem,
-    apagarRetesteNuvem
-} from './supabase.js';
+import { supabaseClient, salvarRespostaNoHistorico, enviarFilaPendente, enviarFilaFavoritosPendente, limparFilaPendente, carregarTodasQuestoes, apagarHistoricoDoUsuario, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem, apagarFavoritosDoUsuario, limparFilaFavoritosPendente, corrigirResposta, exportarBackupDoBanco, carregarRespostasRecentes, respostasPendentesNaFila, pedirExplicacaoIA, lerFilaDoDiaNuvem, gravarFilaDoDiaNuvem, lerPerfilNuvem, gravarPerfilNuvem, salvarSimuladoNuvem, listarSimuladosNuvem, baixarPacoteOffline, definirGabaritosOffline, definirUsuarioOffline, nuvemResponde, listarRetestesNuvem, listarAprendidosNuvem, gravarAprendidosNuvem, gravarRetesteNuvem, apagarRetesteNuvem } from './supabase.js';
 
 // ---------- 1.3 Autenticação ----------
 import { criarConta, entrar, sair, enviarLinkRedefinicao, redefinirSenha } from './auth.js';
@@ -96,19 +41,14 @@ import {
 // ---------- 1.45 Revisão espaçada ----------
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
 import { missoesPorDia } from './lab-feitas.js';
-import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, marcarFeito, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
+import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
-import { ontemDasLinhas, ontemLocal, semanaDasLinhas, semanaLocal, focoPrioritario, totalRespondidas, htmlHomePainel, htmlMeuDia, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
+import { ontemDasLinhas, ontemLocal, focoPrioritario, totalRespondidas, htmlHomePainel, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
-import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, somarDias, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, ondeFocar } from './revisao.js';
+import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, ondeFocar } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
-import {
-    iniciarCronometro,
-    pararCronometro,
-    adicionarBotaoFinalizar,
-    finalizarSimulado
-} from './simulado.js';
+import { iniciarCronometro, pararCronometro } from './simulado.js';
 
 // ---------- 1.6 Notificações (toast e modal) ----------
 import { showToast, showConfirmModal } from './notifications.js';
@@ -125,7 +65,12 @@ import {
 } from './primeiros-passos.js';
 
 // ---------- 1.7 API de questões ----------
-import { normalizarQuestao, ORDEM_MACROS, NIVEIS, nivelInformadoEhInvalido } from './api.js';
+import { normalizarQuestao, ORDEM_MACROS, NIVEIS } from './api.js';
+import { abrirCadernoApp } from './menu.js';
+import { abrirEscolhaAprender, praticarAssunto } from './aprender-app.js';
+import { atualizarBotaoReportesAdmin } from './reportar-questao.js';
+import './importar-questoes.js'; // só liga os botões do administrador
+import { atualizarListaFoco, cardDoFoco, colocarIrmaNoFoco, entrarFoco, finalizarSimuladoAtual, irPara, ligarEventosFoco, ligarTecladoFoco, pedirFinalizarSimulado, sairFoco } from './modo-foco.js';
 
 // Filtro de nível: mostra o nome ("Iniciante") e ordena 1→4
 const OPCOES_SEM_CONTAGEM = { semContagem: true };
@@ -133,8 +78,8 @@ const OPCOES_SELECT_NIVEL = { rotulo: (v) => NIVEIS[v] || v, numerico: true, mos
 
 // ==================== FIM: 1. IMPORTAÇÕES DE MÓDULOS ====================
 // ---------- 2. ESTADO GLOBAL ----------
-let historico = {};
-let questoes = [];
+export let historico = {};
+export let questoes = [];
 // Home nova (piloto, v192): estado do painel; a lógica fica junto do cartão "Hoje"
 const CHAVE_HOME_NOVA = "appEstudos_HomeNova";
 let homeNovaLigada = false;
@@ -150,7 +95,7 @@ let homeCache = null;           // { em, linhas } das respostas dos últimos 7 d
 let homeCarregando = false;
 let homeSimulados = null;      // lista mesclada (aparelho + nuvem) dos simulados
 
-let porId = new Map();
+export let porId = new Map();
 
 // ---------- Concurso (trilha) ----------
 // Cada questão diz a quais concursos serve (coluna 'concursos', text[]). Sem a coluna
@@ -169,29 +114,31 @@ function trilhasDe(q) {
     return Array.isArray(q.concursos) && q.concursos.length ? q.concursos : ['ti'];
 }
 let tagSelecionada = "";
-let simulado = null;
-let foco = null; // Modo Foco (U1): { lista, indice, cards } — ver seção 12
+export function definirTagSelecionada(v) { tagSelecionada = v; } // idem: usado pelos módulos que saíram do app.js
+export let simulado = null;
+export let foco = null; // Modo Foco (U1): { lista, indice, cards } — ver seção 12
+export function definirFoco(v) { foco = v; } // idem: o Modo Foco (js/modo-foco.js) troca o foco por aqui
 const ADMIN_UID = '82cc7c31-2be4-4aba-8eb9-80067f545f3e'; // mesmo UUID usado nas políticas de RLS da tabela questoes
 
 export let usuarioAtual = null;
 
 // Só serve para mostrar/esconder botões. Quem bloqueia de verdade é a RLS no Supabase.
-function ehAdministrador() {
+export function ehAdministrador() {
     return Boolean(usuarioAtual && usuarioAtual.id === ADMIN_UID);
 }
 
 // ---------- 3. ELEMENTOS DO DOM ----------
 
-const container = document.getElementById("container-questoes");
-const selectBanca = document.getElementById("filtro-banca");
-const selectMateria = document.getElementById("filtro-materia");
+export const container = document.getElementById("container-questoes");
+export const selectBanca = document.getElementById("filtro-banca");
+export const selectMateria = document.getElementById("filtro-materia");
 const selectTag = document.getElementById("filtro-tag");
-const selectAno = document.getElementById("filtro-ano");
-const selectNivel = document.getElementById("filtro-nivel");
-const selectStatus = document.getElementById("filtro-status");
-const checkFavoritas = document.getElementById("filtro-favoritas");
-const inputBusca = document.getElementById("filtro-busca");
-const displayCronometro = document.getElementById("display-cronometro");
+export const selectAno = document.getElementById("filtro-ano");
+export const selectNivel = document.getElementById("filtro-nivel");
+export const selectStatus = document.getElementById("filtro-status");
+export const checkFavoritas = document.getElementById("filtro-favoritas");
+export const inputBusca = document.getElementById("filtro-busca");
+export const displayCronometro = document.getElementById("display-cronometro");
 
 
 // ---------- 4. ELEMENTOS DINÂMICOS DA SIDEBAR ----------
@@ -434,7 +381,7 @@ function mesclarQuestoes(...listas) {
 
 // ==================== INÍCIO: SUBSTITUIR filtrarQuestoes E definirTag ====================
 // ---------- 6. GERENCIAMENTO DE FILTROS ----------
-function filtrarQuestoes() {
+export function filtrarQuestoes() {
     const banca = selectBanca ? selectBanca.value : "";
     const materia = selectMateria ? selectMateria.value : "";
     const termo = inputBusca ? inputBusca.value.trim().toLowerCase() : "";
@@ -476,7 +423,7 @@ function filtrarQuestoes() {
 
 // Reconstrói o filtro de assunto para a matéria escolhida. Se o assunto marcado não
 // pertence à matéria nova, ele é desmarcado (senão a lista ficaria vazia sem explicação).
-function atualizarSelectAssunto() {
+export function atualizarSelectAssunto() {
     const materia = selectMateria ? selectMateria.value : "";
     const aindaExiste = preencherSelectAssunto(selectTag, questoes, materia, ORDEM_MACROS, tagSelecionada);
     const ehTagLivre = tagSelecionada && questoes.some(q =>
@@ -488,7 +435,7 @@ function atualizarSelectAssunto() {
     }
 }
 
-function definirTag(tag) {
+export function definirTag(tag) {
     tagSelecionada = tag;
     atualizarChipTag(chipTag, tagSelecionada);
     if (selectTag && selectTag.value !== tag) selectTag.value = tag;
@@ -514,7 +461,7 @@ function posicaoDoDia(id) {
     return hash >>> 0;
 }
 
-function ordenarParaEstudo(lista) {
+export function ordenarParaEstudo(lista) {
     const hoje = diaLocal();
     const misturar = !(selectMateria && selectMateria.value) && !tagSelecionada;
     const grupo = (q) => {
@@ -540,7 +487,7 @@ function ordenarParaEstudo(lista) {
     });
 }
 
-function aplicarFiltros() {
+export function aplicarFiltros() {
     listaEspecial = false;
     // Trocar filtro, limpar filtros etc. redesenha a lista: o simulado em curso não sobrevive a isso.
     // Antes ele continuava "ativo" por trás (cronômetro correndo, respostas sumindo).
@@ -782,7 +729,7 @@ function alternarPainel(alvo, abrir) {
     });
 }
 
-function fecharPaineis() {
+export function fecharPaineis() {
     alternarPainel(null, false);
 }
 
@@ -887,7 +834,7 @@ function atualizarBadgeFiltros() {
     badge.hidden = ativos === 0;
 }
 // ---------- 7. LÓGICA DE RESPOSTA E PONTUAÇÃO ----------
-async function responder(card, botao) {
+export async function responder(card, botao) {
     if (!card) return;
     if (simulado && simulado.finalizado) return;
     if (!simulado && card.dataset.respondida === "1") return;
@@ -1393,7 +1340,7 @@ if (btnSimulado) {
 // A prova vivia só na memória: fechar o app, recarregar ou o sistema descartar a aba perdia tudo.
 // Agora cada resposta é guardada no aparelho; ao abrir, o app oferece "Continuar simulado".
 const CHAVE_PROVA = "appEstudos_SimuladoEmAndamento";
-function guardarProva() {
+export function guardarProva() {
     try {
         if (!simulado || simulado.finalizado || !foco || !foco.simulado) return;
         localStorage.setItem(CHAVE_PROVA, JSON.stringify({
@@ -1405,7 +1352,7 @@ function guardarProva() {
     } catch (e) { /* sem espaço no aparelho: a prova segue, só não fica guardada */ }
 }
 function limparProvaGuardada() { try { localStorage.removeItem(CHAVE_PROVA); } catch (e) { /* nada */ } }
-function encerrarProva() { simulado = null; pararCronometro(displayCronometro); limparProvaGuardada(); }
+export function encerrarProva() { simulado = null; pararCronometro(displayCronometro); limparProvaGuardada(); }
 
 async function oferecerContinuarProva() {
     let g = null;
@@ -1593,426 +1540,9 @@ btnApagarTudo.addEventListener("click", async () => {
 // Backup (Exportar)
 btnExportar.addEventListener("click", exportarHistorico);
 
-// ==================== INÍCIO: 12. MODO FOCO (U1) ====================
-// Uma questão por vez, sem a barra de filtros. Usa a mesma lista que estaria na tela
-// (filtros + ordem de estudo) ou a revisão do dia. Teclado:
-//   A–E (ou 1–5) escolhe · Enter = "Tenho certeza" · Shift+Enter = "Na dúvida"
-//   Enter de novo (depois de responder) ou → = próxima · ← = anterior · Esc = sair
-// Cada card desenhado fica guardado (foco.cards): voltar para uma questão já respondida
-// mostra ela como ficou, sem responder de novo.
-const btnModoFoco = document.getElementById("btn-modo-foco");
-
-function entrarFoco(lista, opcoes = {}) {
-    if (!lista || lista.length === 0) {
-        showToast("Nenhuma questão com esses filtros para o Modo Foco.", "alerta");
-        return;
-    }
-    if (simulado && !opcoes.simulado) {
-        if (!simulado.finalizado) showToast("Simulado encerrado sem correção.", "alerta");
-        encerrarProva();
-    }
-    foco = {
-        simulado: Boolean(opcoes.simulado),
-        lista: [...lista], indice: 0, cards: new Map(),
-        titulo: opcoes.titulo || "", guiada: Boolean(opcoes.guiada),
-        exemplos: opcoes.exemplos || new Set(), // ids mostrados como exemplo resolvido (Aprender)
-        aprender: opcoes.aprender || null,      // { materia, nome } do assunto em estudo
-        praticar: opcoes.praticar || null       // { materia, assunto, nivel }: lista por nível do Praticar
-    };
-    document.body.classList.add("modo-foco");
-    document.body.classList.toggle("foco-simulado", Boolean(opcoes.simulado));
-    // Aprender é um ambiente à parte (fundo índigo); Foco comum segue o fundo de sempre
-    document.body.classList.toggle("modo-aprender", Boolean(opcoes.aprender));
-    if (btnModoFoco) btnModoFoco.setAttribute("aria-pressed", "true");
-    fecharPaineis();
-    desenharFoco();
-    if (!opcoes.silencioso) showToast("Modo Foco: uma questão por vez. Esc para sair.", "info", 2200);
-}
-
-function sairFoco(opcoes = {}) {
-    if (!foco) return;
-    const idAtual = foco.lista[foco.indice] ? String(foco.lista[foco.indice].id) : "";
-    foco = null;
-    document.body.classList.remove("modo-foco", "modo-aprender", "foco-simulado", "prova-ativa");
-    if (btnModoFoco) btnModoFoco.setAttribute("aria-pressed", "false");
-    if (opcoes.silencioso) return; // quem chamou vai desenhar outra coisa no lugar
-    aplicarFiltros();
-    // Volta a lista no ponto onde o foco parou, se a questão estiver no primeiro lote
-    const card = idAtual && container.querySelector(`.card-questao[data-id="${CSS.escape(idAtual)}"]`);
-    if (card) card.scrollIntoView({ block: "start" });
-}
-
-// Filtro mudou com o foco aberto (ex.: tocar numa matéria do painel): troca a fila e
-// continua na mesma questão se ela ainda estiver na lista nova.
-function atualizarListaFoco(lista) {
-    if (foco && foco.simulado) return; // o simulado em andamento mantém as questões sorteadas
-    // Praticar do Aprender: a lista é só do nível que o cartão ensinou. Um filtro mexido com o
-    // Foco aberto (ex.: tocar numa matéria no menu) não troca essa lista; ele vale ao sair do Foco.
-    if (foco && foco.praticar) return;
-    if (!lista.length) {
-        sairFoco({ silencioso: true });
-        renderizarQuestoes(container, [], historico, undefined, { paginar: true });
-        showToast("Nenhuma questão com esses filtros.", "alerta");
-        return;
-    }
-    const idAtual = foco.lista[foco.indice] ? String(foco.lista[foco.indice].id) : "";
-    foco.lista = [...lista];
-    const pos = foco.lista.findIndex(q => String(q.id) === idAtual);
-    foco.indice = pos >= 0 ? pos : 0;
-    desenharFoco();
-}
-
-function cardDoFoco(q) {
-    const id = String(q.id);
-    if (!foco.cards.has(id) && q.resumo) {
-        foco.cards.set(id, cardResumo(q.resumo));
-    }
-    if (!foco.cards.has(id) && foco.exemplos.has(id)) {
-        foco.cards.set(id, cardExemplo(q));
-    }
-    if (!foco.cards.has(id)) {
-        const temp = document.createElement("div");
-        // Em branco: no foco a questão é sempre para responder agora (como na revisão)
-        renderizarQuestoes(temp, [q], historico, "", { restaurarRespostas: false });
-        const card = temp.firstElementChild;
-        if (card) card.classList.add("card-foco");
-        foco.cards.set(id, card);
-    }
-    return foco.cards.get(id);
-}
-
-// "Questão 2 de 4": conta só as questões de verdade (o resumo e o exemplo resolvido não entram)
-function rotuloPosicaoFoco() {
-    const atual = foco.lista[foco.indice];
-    if (atual && foco.exemplos.has(String(atual.id))) return atual.resumo ? "Entenda em 1 minuto" : "Exemplo resolvido";
-    const reais = foco.lista.filter(q => !foco.exemplos.has(String(q.id)));
-    const numero = reais.indexOf(atual) + 1;
-    return `Questão ${numero} de ${reais.length}`;
-}
-
-function desenharFoco() {
-    if (!foco) return;
-    const total = foco.lista.length;
-    const fim = foco.indice >= total;
-
-    const barra = document.createElement("div");
-    barra.className = "foco-barra";
-    barra.innerHTML = `
-        <button type="button" class="btn-painel foco-anterior" ${foco.indice === 0 ? "disabled" : ""} aria-label="Questão anterior">←</button>
-        <span class="foco-posicao" aria-live="polite">${foco.titulo ? `<span class="foco-titulo">${esc(foco.titulo)}</span>` : ""}${fim ? "Fim da lista" : rotuloPosicaoFoco()}${foco.simulado ? ` <span class="foco-marcadas">· ${marcadasNoSimulado()} respondidas</span>` : ""}</span>
-        <button type="button" class="btn-painel foco-proxima" ${fim ? "disabled" : ""} aria-label="Próxima questão">→</button>
-        <button type="button" class="btn-painel foco-sair">${icone("fechar")}${foco.simulado ? "Sair" : "Sair do foco"}</button>`;
-
-    // Barrinha de avanço da lista: enche a cada questão e dá a vontade de chegar ao fim
-    const avanco = document.createElement("div");
-    avanco.className = "foco-avanco";
-    avanco.setAttribute("aria-hidden", "true");
-    avanco.innerHTML = `<span style="width:${total ? Math.round((fim ? total : foco.indice) * 100 / total) : 0}%"></span>`;
-
-    const partes = [barra, avanco];
-    // Modo Prova (v171): durante o simulado só a questão; faixa de números para pular entre elas
-    document.body.classList.toggle("prova-ativa", Boolean(foco.simulado && simulado && !simulado.finalizado));
-    if (foco.simulado && simulado) partes.splice(1, 1, faixaDaProva());
-    if (fim) {
-        partes.push(foco.simulado ? resumoSimulado() : resumoFoco());
-    } else if (foco.simulado) {
-        partes.push(cardDoFoco(foco.lista[foco.indice]));
-        const rodape = document.createElement("div");
-        rodape.className = "foco-rodape";
-        rodape.innerHTML = simulado && simulado.finalizado
-            ? `<button type="button" class="btn-primary btn-largo foco-proxima">Próxima questão →</button>`
-            : `<button type="button" class="btn-primary btn-largo foco-proxima">Próxima questão →</button>
-               <button type="button" class="btn-painel prova-revisar${paraRevisar(foco.lista[foco.indice]) ? " ativo" : ""}" aria-pressed="${paraRevisar(foco.lista[foco.indice])}">${icone("alerta")}${paraRevisar(foco.lista[foco.indice]) ? "Vou revisar depois ✓" : "Revisar depois"}</button>
-               <button type="button" class="btn-link foco-finalizar">${icone("feito")}Finalizar simulado</button>
-               <p class="foco-atalhos">Marque a alternativa e avance. A correção vem só no fim. Teclado: <kbd>A</kbd>–<kbd>E</kbd> escolhe · <kbd>Enter</kbd> registra sem marcação e avança · <kbd>Shift</kbd>+<kbd>Enter</kbd> na dúvida · <kbd>←</kbd> <kbd>→</kbd> navegam</p>`;
-        partes.push(rodape);
-    } else {
-        partes.push(cardDoFoco(foco.lista[foco.indice]));
-        const rodape = document.createElement("div");
-        rodape.className = "foco-rodape";
-        rodape.innerHTML = `
-            <button type="button" class="btn-primary btn-largo foco-proxima">Próxima questão →</button>
-            <p class="foco-atalhos">Teclado: <kbd>A</kbd>–<kbd>E</kbd> escolhe · <kbd>Enter</kbd> tenho certeza · <kbd>Shift</kbd>+<kbd>Enter</kbd> na dúvida · <kbd>→</kbd> próxima · <kbd>Esc</kbd> sai</p>`;
-        partes.push(rodape);
-    }
-    container.classList.remove("home-piloto"); // v196: a Home nova só vale na lista; o Foco/simulado desenha aqui dentro
-    container.replaceChildren(...partes);
-    if (foco.aprender && !fim && !foco.exemplos.has(String(foco.lista[foco.indice].id))) mostrarDica("antes-de-responder");
-    // Rola para o topo nos dois casos: no computador quem rola é a lista; no celular, a página
-    container.scrollTop = 0;
-    const mainContent = document.querySelector(".main-content");
-    if (mainContent) mainContent.scrollTop = 0;
-}
-
-// Tela final: quantas desta sessão de foco foram respondidas e quantas certas
-function resumoFoco() {
-    let respondidas = 0, acertos = 0, voltamAmanha = 0;
-    const amanha = somarDias(diaLocal(), 1);
-    foco.cards.forEach((card, id) => {
-        if (!card || card.dataset.respondida !== "1" || card.dataset.exemplo === "1") return;
-        respondidas++;
-        if (!card.querySelector(".opcao-item.incorreta")) acertos++;
-        const h = historico[id];
-        if (h && h.revisaoEm === amanha) voltamAmanha++;
-    });
-    // Diz o que acontece amanhã: era o elo que faltava entre a 1ª sessão e a revisão
-    const textoAmanha = voltamAmanha
-        ? `<p>${voltamAmanha === 1 ? "<strong>1 questão volta</strong>" : `<strong>${voltamAmanha} questões voltam</strong>`} amanhã em <strong>Revisar hoje</strong>: as que você errou ou acertou na dúvida.</p>`
-        : (respondidas ? "<p>Nenhuma volta amanhã: você acertou todas com certeza.</p>" : "");
-    const textoGuiada = foco.guiada && respondidas
-        ? "<p>Amanhã é só abrir o app: primeiro a revisão, depois as questões novas, até bater a meta do dia.</p>"
-        : "";
-    if (foco.guiada && respondidas) setTimeout(() => mostrarDica("tres-numeros"), 400);
-    const caixa = document.createElement("div");
-    caixa.className = "foco-resumo";
-    caixa.innerHTML = `
-        <p class="foco-resumo-titulo">${foco.aprender ? `${icone("livro")}Fim do assunto` : `${icone("alvo")}Fim da lista`}</p>
-        <p>${respondidas
-            ? `Você respondeu <strong>${respondidas}</strong> nesta sessão e acertou <strong>${acertos}</strong> (${Math.round(acertos * 100 / respondidas)}%).`
-            : "Nenhuma questão respondida nesta sessão."}</p>
-        ${textoAmanha}${textoGuiada}
-        <div class="foco-resumo-acoes">
-            <button type="button" class="btn-painel foco-anterior">← Voltar para a última</button>
-            <button type="button" class="btn-primary foco-sair">Sair do foco</button>
-        </div>`;
-    return caixa;
-}
-
-function paraRevisar(q) {
-    return Boolean(q && simulado && simulado.revisar && simulado.revisar.has(String(q.id)));
-}
-
-// Faixa com o número de cada questão. Durante a prova: atual, respondida, em branco e "revisar".
-// Depois de finalizar: certa, errada e em branco, para rever a correção pulando direto.
-function faixaDaProva() {
-    const faixa = document.createElement("nav");
-    faixa.className = "prova-faixa";
-    faixa.setAttribute("aria-label", "Questões do simulado");
-    const corrigido = simulado && simulado.finalizado;
-    faixa.innerHTML = foco.lista.map((q, i) => {
-        const id = String(q.id);
-        const respondida = Boolean(simulado.respostas[id]);
-        let estado = respondida ? "respondida" : "branco";
-        if (corrigido) {
-            const card = foco.cards.get(id);
-            estado = !respondida ? "branco" : (card && card.classList.contains("resp-certa") ? "certa" : "errada");
-        }
-        const revisar = !corrigido && paraRevisar(q);
-        const nomeEstado = { respondida: "respondida", branco: "em branco", certa: "certa", errada: "errada" }[estado];
-        return `<button type="button" class="prova-num ${estado}${revisar ? " revisar" : ""}${i === foco.indice ? " atual" : ""}" data-i="${i}" aria-label="Questão ${i + 1}, ${nomeEstado}${revisar ? ", para revisar depois" : ""}"${i === foco.indice ? ' aria-current="true"' : ""}>${i + 1}</button>`;
-    }).join("");
-    requestAnimationFrame(() => {
-        const atual = faixa.querySelector(".prova-num.atual");
-        if (atual && faixa.scrollTo) faixa.scrollTo({ left: atual.offsetLeft - faixa.clientWidth / 2 + atual.offsetWidth / 2 });
-    });
-    return faixa;
-}
-
-function marcadasNoSimulado() {
-    if (!foco || !simulado) return 0;
-    return foco.lista.filter(q => simulado.respostas[String(q.id)]).length;
-}
-
-// Tela final do simulado no Foco: antes de finalizar, quantas marcou; depois, como rever a correção
-function resumoSimulado() {
-    const total = foco.lista.length;
-    const marcadas = marcadasNoSimulado();
-    const caixa = document.createElement("div");
-    caixa.className = "foco-resumo";
-    caixa.innerHTML = simulado && simulado.finalizado
-        ? `<p class="foco-resumo-titulo">${icone("feito")}Simulado finalizado</p>
-           <p>Use <strong>←</strong> para rever a correção, questão a questão.</p>
-           <div class="foco-resumo-acoes">
-               <button type="button" class="btn-painel foco-anterior">← Voltar para a última</button>
-               <button type="button" class="btn-primary foco-sair">Sair do simulado</button>
-           </div>`
-        : `<p class="foco-resumo-titulo">${icone("feito")}Fim do simulado</p>
-           <p>Você respondeu <strong>${marcadas}</strong> de <strong>${total}</strong>${total - marcadas ? `; <strong>${total - marcadas}</strong> ficam em branco` : ""}.</p>
-           ${simulado && simulado.revisar && simulado.revisar.size ? `<p><strong>${simulado.revisar.size}</strong> ${simulado.revisar.size === 1 ? "ficou" : "ficaram"} para revisar depois (bolinha amarela na faixa). Toque no número para ir até ela.</p>` : ""}
-           <div class="foco-resumo-acoes">
-               <button type="button" class="btn-painel foco-anterior">← Revisar respostas</button>
-               <button type="button" class="btn-primary foco-finalizar">${icone("feito")}Finalizar simulado</button>
-           </div>`;
-    return caixa;
-}
-
-// Corrige o simulado do Foco: garante os cards de todas as questões (as não visitadas ficam em branco)
-async function finalizarSimuladoAtual(porTempo = false) {
-    if (!simulado || simulado.finalizado) return;
-    let buscarCard = null;
-    if (foco && foco.simulado) {
-        foco.lista.forEach(q => cardDoFoco(q));
-        buscarCard = (id) => foco.cards.get(String(id)) || null;
-    }
-    await finalizarSimulado(simulado, container, porId, historico, questoes, porTempo, buscarCard);
-    if (simulado && simulado.finalizado) {
-        pararCronometro(displayCronometro);
-        if (foco && foco.simulado) irPara(foco.lista.length);
-    }
-}
-
-async function pedirFinalizarSimulado() {
-    if (!simulado || simulado.finalizado) return;
-    const total = simulado.ids.length;
-    const brancas = foco && foco.simulado ? total - marcadasNoSimulado() : 0;
-    if (brancas > 0) {
-        const ok = await showConfirmModal({
-            titulo: "Finalizar o simulado?",
-            mensagem: `${brancas === 1 ? "Falta 1 questão" : `Faltam ${brancas} questões`} sem resposta. Elas contam como erro.`,
-            textoConfirmar: "Finalizar", textoCancelar: "Voltar"
-        });
-        if (!ok) return;
-    }
-    finalizarSimuladoAtual(false);
-}
-
-// Sair do Foco; no simulado ainda não corrigido, confirma antes (as respostas se perdem)
-async function pedirSaidaFoco() {
-    if (!foco) return;
-    if (foco.simulado && simulado && !simulado.finalizado) {
-        const ok = await showConfirmModal({
-            titulo: "Sair do simulado?",
-            mensagem: "Suas respostas não serão corrigidas nem contadas.",
-            textoConfirmar: "Sair", textoCancelar: "Continuar", corPerigo: true
-        });
-        if (!ok) return;
-    }
-    if (foco.simulado) encerrarProva();
-    sairFoco();
-}
-
-function irPara(indice) {
-    if (!foco) return;
-    // Simulado: a alternativa marcada na questão que está saindo fica registrada
-    if (foco.simulado && simulado && !simulado.finalizado) {
-        const atual = foco.lista[foco.indice];
-        const cardAtual = atual && foco.cards.get(String(atual.id));
-        const marcada = cardAtual && cardAtual.querySelector(".radio-opcao:checked");
-        if (marcada && simulado.respostas[String(atual.id)] !== marcada.value) responder(cardAtual, null);
-    }
-    foco.indice = Math.max(0, Math.min(indice, foco.lista.length)); // == length é a tela final
-    desenharFoco();
-    guardarProva();
-}
-
-// Questão-irmã no foco: entra logo depois da atual (sai de onde estava, se já estava na fila)
-function colocarIrmaNoFoco(irma) {
-    const id = String(irma.id);
-    const atual = foco.lista[foco.indice];
-    foco.lista = foco.lista.filter(q => String(q.id) !== id);
-    const posAtual = foco.lista.indexOf(atual);
-    foco.lista.splice(posAtual + 1, 0, irma);
-    foco.indice = posAtual;
-    foco.cards.delete(id); // sempre em branco, mesmo que já tenha aparecido antes
-    showToast("A questão do mesmo assunto é a próxima (→).", "info", 1800);
-    // Atualiza só a barra (contador), sem perder o feedback da questão atual
-    const posicao = container.querySelector(".foco-posicao");
-    if (posicao) posicao.textContent = rotuloPosicaoFoco();
-}
-
-if (btnModoFoco) {
-    btnModoFoco.addEventListener("click", () => {
-        if (foco) pedirSaidaFoco();
-        else entrarFoco(ordenarParaEstudo(filtrarQuestoes()));
-    });
-}
-
-if (container) {
-    container.addEventListener("click", (e) => {
-        if (!foco) return;
-        if (e.target.closest(".foco-proxima")) irPara(foco.indice + 1);
-        else if (e.target.closest(".foco-anterior")) irPara(foco.indice - 1);
-        else if (e.target.closest(".foco-finalizar")) pedirFinalizarSimulado();
-        else if (e.target.closest(".prova-num")) irPara(Number(e.target.closest(".prova-num").dataset.i));
-        else if (e.target.closest(".prova-revisar")) {
-            const q = foco.lista[foco.indice];
-            if (!q || !simulado || simulado.finalizado) return;
-            const id = String(q.id);
-            if (simulado.revisar.has(id)) simulado.revisar.delete(id); else simulado.revisar.add(id);
-            irPara(foco.indice); // redesenha a faixa e o botão, guardando a alternativa marcada
-        }
-        else if (e.target.closest(".foco-sair")) pedirSaidaFoco();
-    });
-}
-
-// Modo Prova: fechar a aba ou recarregar no meio do simulado pede confirmação ao navegador
-window.addEventListener("beforeunload", (e) => {
-    if (simulado && !simulado.finalizado && foco && foco.simulado) { e.preventDefault(); e.returnValue = ""; }
-});
-
-function cardAtualDoFoco() {
-    return foco ? container.querySelector(".card-questao.card-foco") : null;
-}
-
-// Marca a alternativa pela letra (A–E, ou C/E nas de Certo/Errado) ou pela posição (1–5)
-function escolherAlternativa(card, tecla) {
-    if (!card || card.dataset.respondida === "1") return false;
-    const radios = [...card.querySelectorAll(".radio-opcao:not(:disabled)")];
-    let alvo = radios.find(r => r.value === tecla.toUpperCase());
-    if (!alvo && /^[1-9]$/.test(tecla)) alvo = radios[Number(tecla) - 1];
-    if (!alvo) return false;
-    alvo.checked = true;
-    alvo.focus({ preventScroll: true });
-    return true;
-}
-
-function responderPeloTeclado(card, naDuvida) {
-    const botao = card.querySelector(`.btn-responder[data-confianca="${naDuvida ? "duvida" : "certeza"}"]`);
-    if (botao && !botao.disabled) responder(card, botao);
-}
-
-document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-    const alvo = e.target;
-    // Digitando (anotação, busca, login...) ou com um aviso aberto: o teclado é do campo
-    if (alvo.closest && alvo.closest("textarea, select, [contenteditable='true'], input:not(.radio-opcao)")) return;
-    if (document.querySelector(".modal-overlay.visible, .modal.visible, #modalImportar[style*='flex']")) return;
-
-    // Item 23 (fora do foco): Enter numa alternativa focada responde aquela questão
-    if (!foco) {
-        if (e.key === "Enter" && alvo.classList && alvo.classList.contains("radio-opcao")) {
-            const card = alvo.closest(".card-questao");
-            if (card && !simulado) {
-                e.preventDefault();
-                responderPeloTeclado(card, e.shiftKey);
-            }
-        }
-        return;
-    }
-
-    // Enter/Espaço num botão focado (ex.: "Entender meu erro com IA") fica com o botão.
-    // Só se o botão estiver ativo: depois de um clique em "Tenho certeza" ou em "Outra do mesmo
-    // assunto", o botão fica desativado e o navegador às vezes deixa o foco nele — antes, isso
-    // engolia o Enter e o Foco não avançava.
-    if (alvo.closest && alvo.closest("button:not(:disabled), a, summary") && (e.key === "Enter" || e.key === " ")) return;
-
-    const card = cardAtualDoFoco();
-    if (e.key === "Escape") {
-        e.preventDefault();
-        pedirSaidaFoco();
-    } else if (e.key === "ArrowRight") {
-        e.preventDefault();
-        irPara(foco.indice + 1);
-    } else if (e.key === "ArrowLeft") {
-        e.preventDefault();
-        irPara(foco.indice - 1);
-    } else if (e.key === "Enter" && foco.simulado) {
-        e.preventDefault();
-        if (!simulado || simulado.finalizado || !card) irPara(foco.indice + 1);
-        else if (!card.querySelector(".radio-opcao:checked")) showToast("Escolha uma alternativa (A–E) antes de avançar.", "alerta", 1800);
-        else { if (e.shiftKey) responderPeloTeclado(card, true); else responder(card, null); irPara(foco.indice + 1); }
-    } else if (e.key === "Enter") {
-        e.preventDefault();
-        const corrigida = card && (card.dataset.exemplo === "1" || card.querySelector(".btn-refazer:not([hidden])"));
-        if (card && card.dataset.respondida === "1" && !corrigida) return; // ainda corrigindo no servidor
-        if (!card || corrigida) irPara(foco.indice + 1);
-        else if (!card.querySelector(".radio-opcao:checked")) showToast("Escolha uma alternativa (A–E) antes de responder.", "alerta", 1800);
-        else responderPeloTeclado(card, e.shiftKey);
-    } else if (e.key.length === 1 && escolherAlternativa(card, e.key)) {
-        e.preventDefault();
-    }
-});
-// ==================== FIM: 12. MODO FOCO (U1) ====================
+// 12. MODO FOCO (U1): agora em js/modo-foco.js. Os escutadores são ligados aqui, no mesmo ponto de antes.
+ligarEventosFoco();
+ligarTecladoFoco();
 
 // ============================================================
 // 12. SISTEMA DE AUTENTICAÇÃO E MODAL
@@ -2364,7 +1894,9 @@ if (btnMeuDia && modalMeuDia) {
 // ============================================================
 // Bloco = um assunto. Ativar o bloco usa os mesmos filtros do Praticar (matéria + assunto), então a lista,
 // o Foco e as questões seguem sozinhos; o Caderno e o Aprender abrem no assunto. "Ver tudo" desfaz.
-let retestes = [];
+export let retestes = [];
+// Para os módulos que saíram do app.js (refatoração parte 3): eles leem retestes, mas só o app.js pode trocar a lista
+export function definirRetestes(v) { retestes = v; }
 const faixaBloco = document.getElementById('faixa-bloco');
 
 function blocoFiltrado(b) {
@@ -2575,81 +2107,7 @@ if (botoesNivelConta.length && modalNivelConta) {
     modalNivelConta.addEventListener('click', (e) => { if (e.target === modalNivelConta) modalNivelConta.classList.remove('visible'); });
 }
 
-// ==================== INÍCIO: SUBSTITUIR TODA A SEÇÃO 13 (até antes de "14. CARGA INICIAL") ====================
-// ============================================================
-// 13. IMPORTAÇÃO EM MASSA DE QUESTÕES
-// ============================================================
-const modalImportar = document.getElementById('modalImportar');
-const btnAbrirImportar = document.getElementById('btnAbrirImportar');
-const btnFecharImportar = document.getElementById('btnFecharImportar');
-const btnProcessarImportacao = document.getElementById('btnProcessarImportacao');
-const textoJsonQuestoes = document.getElementById('textoJsonQuestoes');
-
-if (btnAbrirImportar && modalImportar) {
-    btnAbrirImportar.addEventListener('click', () => { modalImportar.style.display = 'flex'; });
-}
-if (btnFecharImportar && modalImportar) {
-    btnFecharImportar.addEventListener('click', () => { modalImportar.style.display = 'none'; });
-}
-
-if (btnProcessarImportacao && textoJsonQuestoes && modalImportar) {
-    btnProcessarImportacao.addEventListener('click', async () => {
-        try {
-            const jsonBruto = textoJsonQuestoes.value.trim();
-            if (!jsonBruto) {
-                showToast('Cole o conteúdo JSON antes de prosseguir.', 'alerta');
-                return;
-            }
-
-            const novasQuestoesBrutas = JSON.parse(jsonBruto);
-            if (!Array.isArray(novasQuestoesBrutas)) {
-                showToast('O formato deve ser uma lista (array) de questões válida.', 'erro');
-                return;
-            }
-
-            // Nível inválido (ex.: 7) não vira "Avançado" calado: barra o lote inteiro e diz quais
-            const nivelRuim = novasQuestoesBrutas.filter(q => q && nivelInformadoEhInvalido(q.nivel));
-            if (nivelRuim.length > 0) {
-                const ids = nivelRuim.slice(0, 5).map(q => `${q.id ?? '(sem id)'}: "${q.nivel}"`).join(', ');
-                showToast(`${nivelRuim.length} questão(ões) com nível inválido (use 1 a 4 ou Iniciante/Intermediário/Avançado/Especialista): ${ids}. Nada foi salvo.`, 'erro', 9000);
-                return;
-            }
-
-            // Só o admin publica questões (a RLS da tabela também garante isso no servidor)
-            if (!ehAdministrador()) {
-                showToast('Só o administrador pode importar questões.', 'erro');
-                return;
-            }
-
-            const novasNormalizadas = novasQuestoesBrutas.map((q, idx) => normalizarQuestao(q, questoes.length + idx));
-
-            // Sem gabarito não entra: antes virava "A" sem aviso e a questão nascia errada
-            const semGabarito = novasNormalizadas.filter(q => !temGabarito(q));
-            if (semGabarito.length > 0) {
-                showToast(`${semGabarito.length} questão(ões) do JSON estão sem gabarito ("gabarito" ou "resposta_correta"). Corrija e importe de novo — nada foi salvo.`, 'erro', 8000);
-                console.warn('[FocoPro] Questões sem gabarito no JSON:', semGabarito.map(q => q.id));
-                return;
-            }
-
-            // Grava direto na nuvem e recarrega o banco de lá: a nuvem é a única fonte das questões
-            try {
-                await salvarQuestoesEmMassa(novasNormalizadas);
-            } catch (erroNuvem) {
-                showToast(`Falha ao salvar na nuvem: ${erroNuvem.message || 'erro desconhecido'}. Nada foi importado.`, 'erro', 6000);
-                return;
-            }
-
-            modalImportar.style.display = 'none';
-            textoJsonQuestoes.value = '';
-            await carregarBancoDeQuestoes();
-            showToast(`Sucesso! ${novasNormalizadas.length} questões salvas na nuvem.`, 'sucesso');
-        } catch (erro) {
-            showToast('Erro ao processar o JSON. Verifique o formato.', 'erro');
-            console.error('[FocoPro] Erro ao importar questões:', erro);
-        }
-    });
-}
-
+// (Importação em massa de questões (só o administrador): agora em js/importar-questoes.js)
 
 
 // ============================================================
@@ -2677,7 +2135,7 @@ function guardarAssuntosDaTrilha(trilha) {
         if (chaves.length) localStorage.setItem(CHAVE_ASSUNTOS_TRILHA, JSON.stringify({ trilha, chaves }));
     } catch (e) { /* segue sem guardar */ }
 }
-function assuntoDoConcurso() {
+export function assuntoDoConcurso() {
     try {
         const g = JSON.parse(localStorage.getItem(CHAVE_ASSUNTOS_TRILHA) || 'null');
         if (!g || g.trilha !== trilhaAtual() || !Array.isArray(g.chaves) || !g.chaves.length) return null;
@@ -2692,7 +2150,7 @@ function atualizarStatusPacote() {
     if (el) el.textContent = descreverPacote();
 }
 let baixandoPacote = false;
-async function baixarPacoteDoMenu(botao) {
+export async function baixarPacoteDoMenu(botao) {
     if (!usuarioAtual) { mostrarEntradaVisitante(); return; }
     if (abertoSemRede || !navigator.onLine) { showToast("Para baixar o pacote você precisa estar com internet.", "alerta"); return; }
     if (baixandoPacote) return;
@@ -2776,7 +2234,7 @@ async function sincronizarFilaDoDia(semNuvem = abertoSemRede) {
     } catch (e) { console.warn("[FocoPro] Fila do dia sem nuvem:", e); }
 }
 
-async function carregarBancoDeQuestoes(questoesChegando = null) {
+export async function carregarBancoDeQuestoes(questoesChegando = null) {
     // O botão de importar questões só aparece para o admin
     const botaoImportarQuestoes = document.getElementById('btnAbrirImportar');
     if (botaoImportarQuestoes) botaoImportarQuestoes.hidden = !ehAdministrador();
@@ -2867,7 +2325,7 @@ async function carregarBancoDeQuestoes(questoesChegando = null) {
 // Antes era só "Faça login..." e, no celular, nenhum botão na tela (o login ficava no menu ☰).
 // Agora diz o que é o FocoPro e tem as duas ações à vista. A barra de busca/filtros some
 // (body.visitante), porque sem login não há questões para filtrar.
-function mostrarEntradaVisitante() {
+export function mostrarEntradaVisitante() {
     document.body.classList.add("visitante");
     container.classList.remove("home-piloto");
     container.innerHTML = `
@@ -3039,192 +2497,12 @@ async function iniciarApp() {
 }
 
 iniciarApp();
-// ==================== INÍCIO: 13. REPORTAR PROBLEMA NA QUESTÃO (U5) ====================
-// Qualquer pessoa logada reporta; o admin vê a fila em "Ferramentas e Backup > Reportes".
-const NOMES_TIPO_REPORTE = {
-    gabarito: "Gabarito errado",
-    enunciado: "Enunciado",
-    alternativas: "Alternativas",
-    desatualizada: "Desatualizada",
-    outro: "Outro"
-};
-const modalReporte = document.getElementById("modal-reporte");
-const formReporte = document.getElementById("form-reporte");
-const selectTipoReporte = document.getElementById("reporte-tipo");
-const textoReporte = document.getElementById("reporte-comentario");
-let questaoEmReporte = null;
-let enviandoReporte = false;
-
-function resumoDaQuestao(q, tamanho = 110) {
-    const enunciado = String(q.enunciado || q.pergunta || "").replace(/\s+/g, " ").trim();
-    return enunciado.length > tamanho ? enunciado.slice(0, tamanho) + "…" : enunciado;
-}
-
-function abrirReporte(q) {
-    if (!usuarioAtual) {
-        showToast("Entre na sua conta para reportar um problema.", "alerta");
-        return;
-    }
-    questaoEmReporte = q;
-    document.getElementById("reporte-questao-resumo").textContent = `${q.id} · ${resumoDaQuestao(q)}`;
-    if (selectTipoReporte) selectTipoReporte.value = "gabarito";
-    if (textoReporte) textoReporte.value = "";
-    document.getElementById("reporte-contador").textContent = "0";
-    modalReporte.classList.add("visible");
-    if (selectTipoReporte) selectTipoReporte.focus();
-}
-
-function fecharReporteModal() {
-    modalReporte.classList.remove("visible");
-    questaoEmReporte = null;
-}
-
-const MENSAGEM_ERRO_REPORTE = {
-    duplicado: "Você já reportou esse problema nesta questão. Obrigado, já está na fila.",
-    "sem-tabela": "O envio de reportes ainda não foi ativado no banco. Avise o administrador.",
-    "sem-login": "Sua sessão expirou. Entre de novo e tente outra vez.",
-    rede: "Não foi possível enviar agora. Confira a internet e tente de novo."
-};
-
-if (modalReporte && formReporte) {
-    // O botão 🚩 está dentro do card; pelo foco ou pela lista, a delegação serve aos dois
-    document.addEventListener("click", (e) => {
-        const botao = e.target.closest(".btn-reportar");
-        if (!botao) return;
-        const q = porId.get(String(botao.dataset.id));
-        if (q) abrirReporte(q);
-    });
-
-    textoReporte.addEventListener("input", () => {
-        document.getElementById("reporte-contador").textContent = textoReporte.value.length;
-    });
-    document.getElementById("btn-reporte-cancelar").addEventListener("click", fecharReporteModal);
-    modalReporte.addEventListener("click", (e) => { if (e.target === modalReporte) fecharReporteModal(); });
-    document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && modalReporte.classList.contains("visible")) fecharReporteModal();
-    });
-
-    formReporte.addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (enviandoReporte || !questaoEmReporte) return;
-        enviandoReporte = true;
-        const botaoEnviar = document.getElementById("btn-reporte-enviar");
-        botaoEnviar.disabled = true;
-        botaoEnviar.textContent = "Enviando...";
-        const resultado = await enviarReporteDeQuestao({
-            questaoId: questaoEmReporte.id,
-            tipo: selectTipoReporte.value,
-            comentario: textoReporte.value
-        });
-        enviandoReporte = false;
-        botaoEnviar.disabled = false;
-        botaoEnviar.textContent = "Enviar";
-        if (resultado.ok) {
-            fecharReporteModal();
-            showToast("Reporte enviado. Obrigado por ajudar a melhorar o banco!", "sucesso");
-            atualizarBotaoReportesAdmin();
-        } else {
-            showToast(MENSAGEM_ERRO_REPORTE[resultado.motivo] || MENSAGEM_ERRO_REPORTE.rede,
-                resultado.motivo === "duplicado" ? "info" : "erro", 4000);
-            if (resultado.motivo === "duplicado") fecharReporteModal();
-        }
-    });
-}
-
-// ---- Fila do admin ----
-const btnReportesAdmin = document.getElementById("btn-reportes-admin");
-const modalReportesAdmin = document.getElementById("modal-reportes-admin");
-const listaReportesAdmin = document.getElementById("lista-reportes-admin");
-
-async function atualizarBotaoReportesAdmin() {
-    if (!btnReportesAdmin) return;
-    btnReportesAdmin.hidden = !ehAdministrador();
-    if (!ehAdministrador()) return;
-    const r = await listarReportesAbertos();
-    const contador = document.getElementById("contador-reportes");
-    if (contador) contador.textContent = r.ok ? r.reportes.length : "–";
-}
-
-async function abrirReportesAdmin() {
-    modalReportesAdmin.classList.add("visible");
-    listaReportesAdmin.innerHTML = `<p class="modal-mensagem">Carregando...</p>`;
-    const r = await listarReportesAbertos();
-    if (!r.ok) {
-        listaReportesAdmin.innerHTML = `<p class="modal-mensagem">${esc(r.motivo === "sem-tabela"
-            ? "A tabela reportes_questao ainda não existe. Rode docs/sql/u5-reportes-questao.sql no Supabase."
-            : "Não foi possível carregar agora.")}</p>`;
-        return;
-    }
-    desenharReportesAdmin(r.reportes);
-}
-
-function desenharReportesAdmin(reportes) {
-    const contador = document.getElementById("contador-reportes");
-    if (contador) contador.textContent = reportes.length;
-    if (!reportes.length) {
-        listaReportesAdmin.innerHTML = `<p class="modal-mensagem">Nenhum reporte aberto.</p>`;
-        return;
-    }
-    // Várias pessoas reportando a mesma questão ficam juntas: é o sinal mais forte de problema
-    const porQuestao = new Map();
-    reportes.forEach(r => {
-        if (!porQuestao.has(r.questao_id)) porQuestao.set(r.questao_id, []);
-        porQuestao.get(r.questao_id).push(r);
-    });
-    const grupos = [...porQuestao.entries()].sort((a, b) => b[1].length - a[1].length);
-    listaReportesAdmin.innerHTML = grupos.map(([questaoId, lista]) => {
-        const q = porId.get(String(questaoId));
-        const itens = lista.map(r => `
-            <li class="reporte-item" data-reporte="${esc(r.id)}">
-                <div>
-                    <strong>${esc(NOMES_TIPO_REPORTE[r.tipo] || r.tipo)}</strong>
-                    <small>${esc(new Date(r.criado_em).toLocaleDateString("pt-BR"))}</small>
-                    ${r.comentario ? `<p>${esc(r.comentario)}</p>` : ""}
-                </div>
-                <div class="reporte-acoes">
-                    <button type="button" class="btn-sidebar btn-reporte-fechar" data-status="resolvido" data-id="${esc(r.id)}">${icone("certo")}Resolvido</button>
-                    <button type="button" class="btn-sidebar btn-reporte-fechar" data-status="descartado" data-id="${esc(r.id)}">Descartar</button>
-                </div>
-            </li>`).join("");
-        return `
-            <section class="reporte-grupo">
-                <h4>${esc(questaoId)} <span class="badge-count">${lista.length}</span></h4>
-                <p class="reporte-enunciado">${q ? esc(`${q.materia || ""} · ${resumoDaQuestao(q, 160)}`) : "(questão não está mais no banco)"}</p>
-                <ul class="reporte-lista">${itens}</ul>
-            </section>`;
-    }).join("");
-}
-
-if (btnReportesAdmin && modalReportesAdmin) {
-    btnReportesAdmin.addEventListener("click", abrirReportesAdmin);
-    document.getElementById("btn-fechar-reportes").addEventListener("click", () => modalReportesAdmin.classList.remove("visible"));
-    modalReportesAdmin.addEventListener("click", (e) => { if (e.target === modalReportesAdmin) modalReportesAdmin.classList.remove("visible"); });
-    listaReportesAdmin.addEventListener("click", async (e) => {
-        const botao = e.target.closest(".btn-reporte-fechar");
-        if (!botao || botao.disabled) return;
-        botao.disabled = true;
-        const r = await fecharReporte(botao.dataset.id, botao.dataset.status);
-        if (!r.ok) {
-            botao.disabled = false;
-            showToast("Não foi possível atualizar o reporte.", "erro");
-            return;
-        }
-        const item = botao.closest(".reporte-item");
-        const grupo = botao.closest(".reporte-grupo");
-        if (item) item.remove();
-        if (grupo && !grupo.querySelector(".reporte-item")) grupo.remove();
-        const restantes = listaReportesAdmin.querySelectorAll(".reporte-item").length;
-        const contador = document.getElementById("contador-reportes");
-        if (contador) contador.textContent = restantes;
-        if (!restantes) listaReportesAdmin.innerHTML = `<p class="modal-mensagem">Nenhum reporte aberto.</p>`;
-    });
-}
-// ==================== FIM: 13. REPORTAR PROBLEMA NA QUESTÃO (U5) ====================
+// (Reportar problema na questão (U5) e a caixa de reportes do administrador: agora em js/reportar-questao.js)
 
 // ==================== INÍCIO: 14. PRIMEIRA SESSÃO (boas-vindas, sessão guiada, dicas, meta) ====================
 // Itens B, C, D e Q da Análise da primeira experiência. As telas ficam em js/primeiros-passos.js;
 // aqui fica o que depende das questões, do histórico e do Modo Foco.
-const MATERIAS_PARA_COMECAR = [
+export const MATERIAS_PARA_COMECAR = [
     "Banco de Dados & Dados",
     "Redes & Segurança da Informação",
     "Engenharia de Software & Agilidade"
@@ -3286,7 +2564,7 @@ function reagirAPrimeirosPassos({ acertou, confianca }) {
 
 // "Meta diária e perfil" na gaveta: as 3 perguntas de novo, com as respostas atuais marcadas
 const btnPerfilMeta = document.getElementById("btn-perfil-meta");
-function configurarPerfil({ voltarAoAprender = true } = {}) {
+export function configurarPerfil({ voltarAoAprender = true } = {}) {
     if (!usuarioAtual) {
         showToast("Entre na sua conta para definir sua meta.", "alerta");
         return;
@@ -3342,7 +2620,7 @@ function numerosDeHoje() {
     let perfil = null; try { perfil = obterPerfilAtivo(); } catch (e) { /* sem perfil */ }
     return numerosDoDia({ historico, retestesVencidos: totalRetestesVencidos(retestes), anotacoesVencidas: anotacoesVencidas(), horas: perfil && perfil.horas });
 }
-function tipoHoje() { return tipoDeHoje(numerosDeHoje()); }
+export function tipoHoje() { return tipoDeHoje(numerosDeHoje()); }
 // O que o app consegue marcar sozinho em cada passo (o resto a pessoa marca)
 function autoDoDia() {
     const inicioHoje = new Date(); inicioHoje.setHours(0, 0, 0, 0);
@@ -3641,346 +2919,6 @@ explicacoesDesempenho.forEach(el => {
 });
 // ==================== FIM: 16. HOJE ====================
 
-// ==================== INÍCIO: 17. APRENDER (tela de matérias e assuntos + modo leitura) ====================
-// A trilha antiga (exemplo resolvido + prova) foi removida em 05/11/2026. A tela fica em js/aprender-tela.js
-// e a leitura dos cartões em js/leitura.js.
+// (Aprender: tela de matérias e assuntos, modo leitura e o plano da semana: agora em js/aprender-app.js)
 
-// Molde v2 (aprovado em 28/10): resumo + nao_confundir + palavras_chave + pegadinha.
-// O campo "modelo" troca só os rótulos: "conceito" (matérias de TI) ou "regra" (Português, RLM).
-// Textos no formato antigo (ideia_central/exemplo) continuam funcionando.
-const ROTULOS_RESUMO = {
-    conceito: { comparar: `${icone("ciclo")}Não confundir`, chave: `${icone("busca")}Palavras-chave`, pegadinha: `${icone("alerta")}Pegadinha` },
-    regra: { comparar: `${icone("feito")}Certo × errado`, chave: `${icone("lampada")}Teste rápido`, pegadinha: `${icone("alerta")}Erro mais comum` }
-};
-
-function cardResumo(r) {
-    const card = document.createElement("article");
-    card.className = "card-questao card-foco card-exemplo card-resumo";
-    card.dataset.exemplo = "1";
-    card.dataset.respondida = "1";
-    const bloco = (rotulo, texto) => texto && String(texto).trim()
-        ? `<div class="resumo-bloco"><p class="resumo-rotulo">${rotulo}</p><p>${esc(texto)}</p></div>` : "";
-    const faixa = `<p class="exemplo-faixa">${icone("lampada")}Entenda em 1 minuto · leia e siga para o exemplo.</p>`;
-
-    if (typeof r.resumo !== "string") {
-        card.innerHTML = `${faixa}
-            <p class="resumo-central">${esc(r.ideia_central)}</p>
-            ${bloco("Exemplo", r.exemplo)}
-            ${bloco(`${icone("alerta")}Pegadinha`, r.pegadinha)}`;
-        return card;
-    }
-
-    const rotulos = ROTULOS_RESUMO[r.modelo] || ROTULOS_RESUMO.conceito;
-    // A frase central vem em destaque; o "Ex.:" do resumo fica logo abaixo, em texto normal
-    const corte = r.resumo.indexOf(" Ex.:");
-    const central = corte > 0 ? r.resumo.slice(0, corte) : r.resumo;
-    const exemplo = corte > 0 ? r.resumo.slice(corte + 1) : "";
-    const pares = Array.isArray(r.nao_confundir) ? r.nao_confundir.filter(p => p && p.conceito) : [];
-    const comparar = pares.length
-        ? `<div class="resumo-bloco"><p class="resumo-rotulo">${rotulos.comparar}</p>
-            <ul class="resumo-pares">${pares.map(p =>
-                `<li><strong>${esc(p.conceito)}</strong> → ${esc(p.faz)}</li>`).join("")}</ul></div>`
-        : "";
-    card.innerHTML = `${faixa}
-        <p class="resumo-central">${esc(central)}</p>
-        ${exemplo ? `<p class="resumo-exemplo">${esc(exemplo)}</p>` : ""}
-        ${comparar}
-        ${bloco(rotulos.chave, r.palavras_chave)}
-        ${bloco(rotulos.pegadinha, r.pegadinha)}`;
-    return card;
-}
-
-// Exemplo resolvido: a questão com a resposta certa marcada e o comentário, sem botões de resposta.
-// O gabarito vem do servidor só desta questão (U9: o app não recebe o banco com gabaritos).
-function cardExemplo(q) {
-    const temp = document.createElement("div");
-    renderizarQuestoes(temp, [q], historico, "", { restaurarRespostas: false });
-    const card = temp.firstElementChild;
-    if (!card) return card;
-    card.classList.add("card-foco", "card-exemplo");
-    card.dataset.exemplo = "1";
-    card.dataset.respondida = "1";
-    card.querySelectorAll(".radio-opcao").forEach(r => { r.disabled = true; });
-    const botoes = card.querySelector(".botoes-resposta");
-    if (botoes) botoes.hidden = true;
-    const tentativas = card.querySelector(".tentativas");
-    if (tentativas) tentativas.hidden = true;
-    card.insertAdjacentHTML("afterbegin",
-        `<p class="exemplo-faixa">${icone("livro")}Exemplo resolvido · leia com calma. Depois é a sua vez.</p>`);
-
-    const fb = card.querySelector(".feedback-container");
-    const gabaritoDiv = fb && fb.querySelector(".gabarito-resposta");
-    if (fb) {
-        fb.classList.remove("oculta");
-        fb.classList.add("neutro");
-        fb.style.display = "block";
-    }
-    if (gabaritoDiv) gabaritoDiv.textContent = "Carregando a resolução...";
-
-    const letraQualquer = (obterOpcoes(q)[0] || {}).letra || "A";
-    corrigirResposta(q, letraQualquer).then(({ gabarito }) => {
-        q.gabarito = gabarito;
-        revelar(card, q, gabarito);
-        const div = card.querySelector(".gabarito-resposta");
-        if (div) div.innerHTML = `<p class="cq-res-titulo">${icone("livro")}Resposta certa</p><p class="cq-res-gab"><strong>${esc(textoGabaritoDe(q))}</strong></p>`;
-        card.classList.remove("resp-certa", "resp-errada");
-        card.querySelectorAll(".opcao-marca").forEach(m => { m.textContent = m.closest(".correta") ? "Certa" : ""; });
-        const refazer = card.querySelector(".btn-refazer");
-        if (refazer) refazer.hidden = true;
-    }).catch(() => {
-        // Sem o gabarito, o comentário ainda ensina (ele explica cada alternativa)
-        const div = card.querySelector(".gabarito-resposta");
-        if (div) div.textContent = "Não foi possível carregar a resposta agora. Leia o comentário:";
-        const explicacao = card.querySelector(".explicacao-texto");
-        if (explicacao) explicacao.innerHTML = `<div class="cq-comentario"><strong>Comentário:</strong> ${esc(q.explicacao || "")}</div>`;
-    });
-    return card;
-}
-
-// Aprender 2.0: "Praticar" ao fim da leitura. Leva direto às questões do assunto no Modo Foco, com os
-// outros filtros limpos para a lista não ficar vazia sem explicação.
-// Praticar do Aprender: só o nível que o cartão ensinou. Começa no nível 1 (Iniciante); o nível 2
-// entra pela regra de 13/11 (I1, v200, js/nivel-praticar.js): 85% de acerto com certeza, 6+ questões,
-// 2 dias diferentes. Avançado e Especialista ficam de fora: cobram mais do que os cartões.
-// No nível 2, as questões do nível 1 que você nunca respondeu vêm primeiro (não somem).
-function nivelParaPraticar(doAssunto) {
-    const n1 = doAssunto.filter(q => Number(q.nivel) === 1);
-    const n2 = doAssunto.filter(q => Number(q.nivel) === 2);
-    if (!n1.length) return n2.length ? 2 : null;
-    return situacaoDaSubida(n1, historico).pronto && n2.length ? 2 : 1;
-}
-
-const NOMES_NIVEL_PRATICAR = { 1: "Iniciante", 2: "Intermediário" };
-const nivelDoPraticar = (materia, assunto) => nivelParaPraticar(questoes.filter(q => q.materia === materia && q.assunto === assunto));
-
-// Assunto sem questão para praticar: a tela final da leitura diz isso em vez de oferecer o botão.
-// Sem questões carregadas (offline sem pacote) não dá para saber: não afirma nada.
-function avisoSemQuestoes(materia, assunto) {
-    if (!questoes.length || nivelDoPraticar(materia, assunto) !== null) return "";
-    return questoes.some(q => q.materia === materia && q.assunto === assunto)
-        ? "Este assunto ainda não tem questões de nível Iniciante ou Intermediário para praticar."
-        : "Ainda não há questões deste assunto para praticar.";
-}
-
-function praticarAssunto(materia, assunto) {
-    const doAssunto = questoes.filter(q => q.materia === materia && q.assunto === assunto);
-    if (!doAssunto.length) { showToast("Ainda não há questões deste assunto.", "info"); return; }
-    const nivel = nivelParaPraticar(doAssunto);
-    if (nivel === null) { showToast("Este assunto ainda não tem questões de nível Iniciante ou Intermediário.", "info", 4000); return; }
-    encerrarProva();
-    if (foco) sairFoco({ silencioso: true });
-    if (selectBanca) selectBanca.value = "";
-    if (selectAno) selectAno.value = "";
-    if (selectNivel) selectNivel.value = "";
-    if (selectStatus) selectStatus.value = "";
-    if (checkFavoritas) checkFavoritas.checked = false;
-    if (inputBusca) inputBusca.value = "";
-    if (selectMateria) selectMateria.value = materia;
-    tagSelecionada = "";
-    atualizarSelectAssunto();
-    definirTag(assunto); // também chama aplicarFiltros (a lista fica pronta para quando sair do Foco)
-    // Regra da fila (13/11): novas → vencidas hoje → erradas e dúvidas; Dominadas e acertos com
-    // certeza dos últimos 7 dias ficam de fora (voltam pela checagem ou pelo filtro Situação).
-    const hoje = diaLocal();
-    const naoFeita = q => { const h = historico[String(q.id)]; return !h || !h.tentativas; };
-    const lista = doAssunto.filter(q => Number(q.nivel) === nivel);
-    // I1: no nível 2, as N1 nunca respondidas entram antes (eram escondidas quando o Praticar subia)
-    const n1Novas = nivel === 2 ? doAssunto.filter(q => Number(q.nivel) === 1 && naoFeita(q)) : [];
-    const vence = q => venceHoje(historico[String(q.id)], hoje);
-    const ordenada = [
-        ...n1Novas,
-        ...lista.filter(naoFeita),
-        ...lista.filter(q => !naoFeita(q) && vence(q)),
-        ...lista.filter(q => !naoFeita(q) && !vence(q) && !descansa(historico[String(q.id)], hoje))
-    ];
-    if (!ordenada.length) {
-        showToast(`Você já domina ou acertou há pouco todas as questões deste nível em ${assunto}. Elas voltam na checagem; siga para o próximo assunto.`, "info", 5000);
-        return;
-    }
-    const nome = NOMES_NIVEL_PRATICAR[nivel];
-    entrarFoco(ordenada, { silencioso: true, titulo: `Praticando: ${assunto} (${nome})`, praticar: { materia, assunto, nivel } });
-    const extra = n1Novas.length ? ` (primeiro ${n1Novas.length} do Iniciante que você ainda não viu)` : "";
-    showToast(`Praticando ${assunto}, nível ${nome}: ${ordenada.length} ${ordenada.length === 1 ? "questão" : "questões"}${extra}. Esc para sair.`, "info", 4000);
-}
-
-// "📖 Aprender": abre a tela nova (matérias → assuntos), em js/aprender-tela.js.
-// Sem os cartões (primeira vez sem internet), avisa em vez de abrir vazio.
-async function abrirEscolhaAprender(opcoes = {}) {
-    const abriu = await abrirAprender({
-        tipoDoDiaHoje: () => { const t = tipoHoje(); return { ...t, info: TIPOS[t.tipo] }; },
-        ordemMaterias: [...new Set([...MATERIAS_PARA_COMECAR, ...ORDEM_MACROS])],
-        assuntoVisivel: assuntoDoConcurso(),
-        perfil: obterPerfilAtivo(),
-        aoConfigurarPlano: configurarPerfil,
-        aoAbrirRevisao: () => { const b = document.getElementById("btn-modo-revisao"); if (b) b.click(); },
-        aoAbrirCaderno: () => { const i = document.querySelector('.menu-item[data-acao="caderno"]'); if (i) i.click(); },
-        aoAbrirSimulado: () => { const b = document.getElementById("btn-painel-simulado"); if (b) b.click(); },
-        // v247: o Bloco do dia mora no cartão "Continuar aprendendo" (saiu das Revisões)
-        aoBloco: () => document.getElementById('btn-bloco-dia')?.click(),
-        retestesVencidos: () => { if (!retestes.length) retestes = lerRetestesLocal(); return totalRetestesVencidos(retestes); },
-        prioridades: () => prioridadesDeRecuperacao(questoes, historico),
-        // Só há "Praticar" quando o assunto tem questão de nível Iniciante ou Intermediário
-        temQuestoes: (materia, assunto) => nivelDoPraticar(materia, assunto) !== null,
-        nivelPraticar: (materia, assunto) => NOMES_NIVEL_PRATICAR[nivelDoPraticar(materia, assunto)] || "",
-        avisoSemQuestoes,
-        aoPraticar: praticarAssunto,
-        materia: opcoes.materia,
-        assunto: opcoes.assunto
-    });
-    if (!abriu) showToast("Os cartões do Aprender não carregaram. Abra o app com internet uma vez para baixá-los.", "info", 5000);
-}
-// ==================== FIM: 17. APRENDER ====================
-
-// ==================== INÍCIO: 18. BARRA RECOLHÍVEL (computador) ====================
-// Um clique recolhe a barra inteira (fica só a área das questões); o botão "F" traz de volta.
-// O app lembra a escolha. No celular a barra já é uma gaveta (☰), então isto só vale no computador.
-const CHAVE_BARRA_RECOLHIDA = "appEstudos_BarraRecolhida";
-const btnRecolherBarra = document.getElementById("btn-recolher-barra");
-const btnAbrirBarra = document.getElementById("btn-abrir-barra");
-
-function aplicarBarraRecolhida(recolhida) {
-    document.body.classList.toggle("barra-recolhida", recolhida);
-    if (btnAbrirBarra) btnAbrirBarra.hidden = !recolhida;
-    try { localStorage.setItem(CHAVE_BARRA_RECOLHIDA, recolhida ? "1" : "0"); } catch (e) { /* segue */ }
-}
-try { aplicarBarraRecolhida(localStorage.getItem(CHAVE_BARRA_RECOLHIDA) === "1"); } catch (e) { /* segue aberta */ }
-if (btnRecolherBarra) btnRecolherBarra.addEventListener("click", () => aplicarBarraRecolhida(true));
-if (btnAbrirBarra) btnAbrirBarra.addEventListener("click", () => aplicarBarraRecolhida(false));
-// ==================== FIM: 18. BARRA RECOLHÍVEL ====================
-
-
-// Tela Revisões (30/11/2026): questões para revisar, erros, certeza/dúvida, justificativa e exclusão do banco de revisão
-async function abrirRevisoesApp() {
-    { const t = document.getElementById("menu-toggle"); if (t) t.checked = false; }
-    if (!usuarioAtual) { mostrarEntradaVisitante(); return; }
-    if (!questoes.length) { showToast("As revisões abrem quando as questões carregarem. Isso precisa de internet ou do pacote offline.", "info", 5000); return; }
-    usarUsuarioRetestes(usuarioAtual.id); // justificativas dos erros são guardadas por conta
-    const { abrirRevisoes } = await import('./revisoes-tela.js');
-    abrirRevisoes({
-        questoes, historico, naFila,
-        // v247: o Bloco do dia saiu das Revisões e foi para o Aprender (cartão "Continuar aprendendo")
-        aoRefazer: (lista) => {
-            encerrarProva();
-            entrarFoco(lista, { silencioso: true, titulo: "Revisões" });
-            const principal = document.querySelector(".main-content");
-            if (principal) principal.scrollTo({ top: 0, behavior: "smooth" });
-        },
-        aoMudar: () => { salvarHistorico(historico); atualizarPlacar(historico, questoes); }
-    });
-}
-
-// Caderno de erros. soAssunto: { materia, assunto } do bloco do dia (abre só com os erros dele).
-async function abrirCadernoApp(soAssunto = null) {
-    { const t = document.getElementById("menu-toggle"); if (t) t.checked = false; }
-    if (!usuarioAtual) { mostrarEntradaVisitante(); return; }
-    if (!questoes.length) { showToast("O caderno abre quando as questões carregarem. Isso precisa de internet.", "info", 5000); return; }
-    usarUsuarioRetestes(usuarioAtual.id); // diagnósticos dos erros são guardados por conta
-    let cartoesAssuntoCache = new Map();
-    try { cartoesAssuntoCache = new Map((await assuntosComCartoes()).map(a => [`${a.materia}|${a.assunto}`, a.cartoes])); } catch (e) { /* sem cartões: fica sem a linha de conceito */ }
-    abrirCaderno({
-        questoes, historico, naFila, soAssunto,
-        aoProximaEtapa: () => { const b = lerBloco(); marcarFeito(b ? 'erros-bloco' : 'caderno'); document.getElementById('btn-bloco-dia')?.click(); },
-        cartoesDoAssunto: (mat, ass) => cartoesAssuntoCache.get(`${mat}|${ass}`) || [],
-        pedirIA: pedirExplicacaoIA,
-        // Ver a resposta certa e o comentário antes de refazer; funciona sem internet se o pacote offline estiver baixado
-        pedirGabarito: async (q, letra) => {
-            try {
-                const r = await corrigirResposta(q, letra || 'A'); // só para ler o gabarito: não grava nada
-                return { ok: true, gabarito: r.gabarito };
-            } catch (e) {
-                return { ok: false, message: e && e.semGabarito ? 'Esta questão está sem gabarito cadastrado.' : 'Não consegui buscar a resposta agora. Ela precisa de internet ou do pacote offline baixado.' };
-            }
-        },
-        aoRefazer: (qOuLista) => {
-            const lista = Array.isArray(qOuLista) ? qOuLista : [qOuLista];
-            encerrarProva();
-            // Refazer abre sempre no Modo Foco: uma questão por vez, só as da lista
-            entrarFoco(lista, { silencioso: true, titulo: "Caderno de erros" });
-            const principal = document.querySelector(".main-content");
-            if (principal) principal.scrollTo({ top: 0, behavior: "smooth" });
-        }
-    });
-}
-
-// ==================== INÍCIO: 19. MENU LATERAL ====================
-// Cada item aciona o botão que já existe (Meu dia, Simulado, Aprender, Foco, Revisar). Assim a lógica
-// continua num lugar só. "Questões" volta para a lista; "Desempenho" abre a gaveta de números.
-(function iniciarMenuLateral() {
-    const menu = document.getElementById("menu-lateral");
-    if (!menu) return;
-    const fecharGaveta = () => { const t = document.getElementById("menu-toggle"); if (t) t.checked = false; };
-
-    menu.addEventListener("click", async (e) => {
-        const item = e.target.closest(".menu-item");
-        if (!item) return;
-        const alvo = item.dataset.alvo ? document.getElementById(item.dataset.alvo) : null;
-        if (alvo) {
-            alvo.click();
-            fecharGaveta();
-            return;
-        }
-        if (item.dataset.acao === "pacote-offline") {
-            baixarPacoteDoMenu(item);
-            return;
-        }
-        if (item.dataset.acao === "anotacoes") {
-            import('./anotacoes.js').then(m => m.abrirAnotacoes()).catch(() => showToast("Não deu para abrir as Anotações. Atualize o app e tente de novo."));
-            { const mt = document.getElementById('menu-toggle'); if (mt) mt.checked = false; }
-            return;
-        }
-        if (item.dataset.acao === "bolso") {
-            import('./lab/bolso.js').then(m => m.abrirBolso()).catch(() => showToast("Não deu para abrir as Missões de bolso. Atualize o app e tente de novo."));
-            { const mt = document.getElementById('menu-toggle'); if (mt) mt.checked = false; }
-            return;
-        }
-        if (item.dataset.acao === "laboratorio") {
-            import('./lab/bancada.js').then(m => m.abrirBancada()).catch(() => showToast("Não deu para abrir o Laboratório. Confira a conexão e tente de novo."));
-            return;
-        }
-        if (item.dataset.acao === "caderno") {
-            abrirCadernoApp();
-            return;
-        }
-        if (item.dataset.acao === "revisoes") {
-            abrirRevisoesApp();
-            return;
-        }
-        if (item.dataset.acao === "questoes") {
-            // Sai do Foco, se estiver nele, e volta ao topo da lista
-            const foco = document.getElementById("btn-modo-foco");
-            if (foco && foco.getAttribute("aria-pressed") === "true") foco.click();
-            const principal = document.querySelector(".main-content");
-            if (principal) principal.scrollTo({ top: 0, behavior: "smooth" });
-            fecharGaveta();
-        }
-    });
-
-    // Item ativo: Foco enquanto o modo estiver ligado; senão, Questões
-    const botaoFoco = document.getElementById("btn-modo-foco");
-    const marcar = () => {
-        const emFoco = botaoFoco && botaoFoco.getAttribute("aria-pressed") === "true";
-        menu.querySelectorAll(".menu-item").forEach(i => i.classList.remove("ativo"));
-        const ativo = menu.querySelector(emFoco ? "#menu-foco" : "[data-acao=questoes]");
-        if (ativo) ativo.classList.add("ativo");
-    };
-    if (botaoFoco) new MutationObserver(marcar).observe(botaoFoco, { attributes: true, attributeFilter: ["aria-pressed"] });
-})();
-// ==================== FIM: 19. MENU LATERAL ====================
-
-
-// ---------- 20. LOGO = recarregar (como F5) ----------
-(function ligarLogoRecarregar() {
-    const marca = document.querySelector(".marca");
-    const marcaMobile = document.querySelector(".top-bar-brand");
-    if (!marca) return;
-    marca.setAttribute("role", "link");
-    marca.setAttribute("tabindex", "0");
-    marca.setAttribute("title", "Recarregar");
-    const recarregar = () => window.location.reload();
-    marca.addEventListener("click", recarregar);
-    marca.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); recarregar(); } });
-    if (marcaMobile) {
-        marcaMobile.addEventListener("click", recarregar);
-        marcaMobile.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); recarregar(); } });
-    }
-})();
+// (Menu lateral, barra recolhível (computador), logo e as telas Revisões e Caderno: agora em js/menu.js)
