@@ -212,3 +212,56 @@ export function relatorio({ dias, retratos, simulados, p, hoje }) {
         simulados: simuladosNoPeriodo(simulados, p.de, p.ate),
     };
 }
+
+// ---------- leitura da IA (fatia 3) ----------
+export const CHAVE_LEITURAS = 'focopro_relatorio_ia';   // { 'tipo|de': { texto, criadoEm, marca } }
+
+/**
+ * O pacote que vai para a IA: só números e nomes de matéria (nunca questão nem gabarito).
+ * tipo 'dia' = leitura de HOJE: números de ontem (atual), dos 7 dias antes de hoje e o tipo de hoje.
+ */
+export function resumoParaIA(rel, { hoje = null, ultimos7 = null, de = null, ate = null } = {}) {
+    const n = (x) => (x ? { n: x.n, pct: x.pct, cOk: x.cOk, cErr: x.cErr, dOk: x.dOk, dErr: x.dErr, diasEstudados: x.diasEstudados, diasPossiveis: x.diasPossiveis } : null);
+    const at = rel.atributos;
+    const pacote = {
+        tipo: rel.p.tipo, de: de || rel.p.de, ate: ate || rel.p.ate,
+        parcial: rel.p.tipo !== 'dia' && rel.atual.diasPossiveis < listaDias(rel.p.de, rel.p.ate).length,
+        atual: n(rel.atual),
+        antes: rel.antes && rel.antes.n ? n(rel.antes) : null,
+        comp: rel.comp,
+        materias: rel.atual.materias.slice(0, 12).map((x) => ({ m: x.materia, n: x.n, pct: x.pct, d: x.delta == null ? null : x.delta })),
+        forte: rel.forte ? { m: rel.forte.materia, pct: rel.forte.pct } : null,
+        fraca: rel.fraca ? { m: rel.fraca.materia, pct: rel.fraca.pct } : null,
+        atributos: at ? { diaInicio: at.inicio.dia, inicio: at.inicio.valores, diaFim: at.fim.dia, fim: at.fim.valores } : null,
+        rotina: { completos: rel.rotina.completos, missoes: rel.rotina.lab + rel.rotina.bolso, tipos: rel.rotina.tipos, simulados: rel.simulados.map((s) => ({ dia: s.dia, total: s.total, pct: s.pct })) },
+    };
+    if (hoje) { pacote.hoje = { tipo: hoje.tipo, motivo: hoje.motivo || '' }; pacote.ultimos7 = n(ultimos7); }
+    return pacote;
+}
+
+/** Marca curta dos números (para saber se mudaram depois da leitura). */
+export function marcaDe(pacote) {
+    const s = JSON.stringify(pacote);
+    let h = 5381;
+    for (let i = 0; i < s.length; i++) h = ((h * 33) ^ s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+}
+
+export function lerLeitura(tipo, de) {
+    const t = lerLocal(CHAVE_LEITURAS, {});
+    const x = t && t[`${tipo}|${de}`];
+    return x && typeof x.texto === 'string' ? x : null;
+}
+
+export function guardarLeitura(tipo, de, { texto, criadoEm, marca }) {
+    const t = lerLocal(CHAVE_LEITURAS, {}) || {};
+    t[`${tipo}|${de}`] = { texto: String(texto).slice(0, 4000), criadoEm: criadoEm || new Date().toISOString(), marca: marca || null };
+    const chaves = Object.keys(t).sort((a, b) => String(t[a].criadoEm).localeCompare(String(t[b].criadoEm)));
+    if (chaves.length > 120) chaves.slice(0, chaves.length - 120).forEach((k) => { delete t[k]; });
+    return gravarLocal(CHAVE_LEITURAS, t);
+}
+
+/** Texto da IA para HTML: escapa tudo, depois só **negrito** e parágrafos. */
+export function textoParaHtml(texto, esc) {
+    return String(texto || '').trim().split(/\n\s*\n/).map((p) => `<p>${esc(p.trim()).replace(/\*\*([^*]{1,80})\*\*/g, '<b>$1</b>').replace(/\n/g, ' ')}</p>`).join('');
+}

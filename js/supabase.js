@@ -1171,6 +1171,30 @@ export async function lerRespostasParaRelatorio(desdeDia) {
     }
 }
 
+// Leitura da IA nos Relatórios (função analista-ia). pacote: só números (js/relatorios.js -> resumoParaIA).
+export async function pedirLeituraIA(pacote) {
+    try {
+        const { data, error } = await supabaseClient.functions.invoke('analista-ia', { body: pacote });
+        if (error) {
+            let corpo = null;
+            try { corpo = await error.context.json(); } catch (e) { /* sem corpo legível */ }
+            return { ok: false, code: (corpo && corpo.code) || 'rede', message: (corpo && corpo.message) || 'Sem conexão com a IA agora.' };
+        }
+        return data && typeof data === 'object' ? data : { ok: false, code: 'resposta', message: 'A IA não respondeu direito. Tente de novo.' };
+    } catch (e) {
+        return { ok: false, code: 'rede', message: 'Sem conexão com a IA agora.' };
+    }
+}
+
+// Última leitura guardada na nuvem para um período (outro aparelho pode ter pedido). null = nenhuma ou sem rede.
+export async function lerLeituraIANuvem(tipo, de) {
+    try {
+        const { data, error } = await supabaseClient.from('relatorios_ia').select('texto, criado_em').eq('tipo', tipo).eq('de', de).order('criado_em', { ascending: false }).limit(1);
+        if (error || !Array.isArray(data) || !data[0]) return null;
+        return { texto: data[0].texto, criadoEm: data[0].criado_em };
+    } catch (e) { return null; }
+}
+
 // ---------- Histórico de simulados (nuvem) ----------
 // reg: { id, em (ISO), total, acertos, brancos, segundos, porTempo, concurso, porMateria }
 export async function salvarSimuladoNuvem(reg) {
