@@ -52,3 +52,4 @@ Esta pasta não é publicada (`.vercelignore`).
 | `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
 | `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
 | `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |
+| `jogo4.py` | Capítulo 1 do jogo: chamado do Bruno, causa errada mostra "por que não é" + pista, conserto, questão C/E, "Depois" no fechamento e o chamado seguinte (Diego) |
