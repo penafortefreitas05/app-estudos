@@ -111,6 +111,11 @@ export async function abrirCadernoApp(soAssunto = null) {
             { const mt = document.getElementById('menu-toggle'); if (mt) mt.checked = false; }
             return;
         }
+        if (item.dataset.acao === "relatorios") {
+            import('./relatorios-tela.js').then(m => m.abrirRelatorios()).catch(() => showToast("Não deu para abrir os Relatórios. Atualize o app e tente de novo."));
+            { const mt = document.getElementById('menu-toggle'); if (mt) mt.checked = false; }
+            return;
+        }
         if (item.dataset.acao === "bolso") {
             import('./lab/bolso.js').then(m => m.abrirBolso()).catch(() => showToast("Não deu para abrir as Missões de bolso. Atualize o app e tente de novo."));
             { const mt = document.getElementById('menu-toggle'); if (mt) mt.checked = false; }
