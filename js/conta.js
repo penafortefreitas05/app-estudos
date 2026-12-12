@@ -7,6 +7,7 @@
 // já foi errada e foi superada na revisão. O nível já conquistado nunca desce.
 // Tudo é derivado do histórico: não há tabela nova.
 
+import { esc } from './util.js';
 const PONTOS_POR_NIVEL = { 1: 1, 2: 2, 3: 3, 4: 4 };
 const STATUS_QUE_PONTUAM = new Set(['acerto', 'superado', 'dominada']);
 const CHAVE_NIVEL_CONQUISTADO = 'appEstudos_NivelConta';
@@ -63,7 +64,6 @@ export function situacaoDaConta(questoes, historico) {
     return { pontos, dominadas, indice: conquistado, nome: NIVEIS_CONTA[conquistado].nome, proximo, falta: proximo ? Math.max(0, proximo.minimo - pontos) : 0, pct, emQueda, faltaParaManter: emQueda ? NIVEIS_CONTA[conquistado].minimo - pontos : 0 };
 }
 
-function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
 let ultima = null;
 

@@ -13,6 +13,7 @@ import { MISSOES_SO, MISSOES_MEM, MISSOES_DL } from './so-missoes.js';
 import * as DL from './deadlock.js';
 import { paginar, lerSequencia, ALGS_PAG } from './paginacao.js';
 import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
+import { lerLocal as ler, gravarLocal as gravar, semAcento } from '../util.js';
 
 const TODAS = [...MISSOES_SO, ...MISSOES_MEM, ...MISSOES_DL];
 const DL_LIVRE = { procs: ['P1', 'P2', 'P3'], recs: ['R1', 'R2', 'R3'] };
@@ -21,9 +22,6 @@ const CHAVE_MISSOES = 'focopro_lab_so_missoes';
 const CHAVE_ATUAL = 'focopro_lab_so_atual';
 const CORES = ['#3b82f6', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#14b8a6', '#ef4444', '#a3e635'];
 const MAX_PROCS = 6;
-const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? padrao : v; } catch (e) { return padrao; } };
-const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: segue */ } };
-const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const clonar = ps => ps.map(p => ({ ...p }));
 
 function normalizar(v, tipo) {

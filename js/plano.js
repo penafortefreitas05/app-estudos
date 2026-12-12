@@ -8,11 +8,12 @@
 // Versão 1, sem adaptação: as matérias seguem a ordem de prioridade do app e a pessoa avança
 // por elas até terminar os assuntos. Depois o plano passa a reforçar o que ela mais erra.
 
+import { diaLocal } from './util.js';
 export const MIN_POR_ASSUNTO = 25;   // ler os cartões + um exemplo
 export const MIN_POR_QUESTAO = 2.5;  // inclui conferir o gabarito
 export const NOMES_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 
-const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const iso = (d) => diaLocal(d);
 
 // Rótulos dos tipos de dia usados no plano da semana. Desde a v253 quem decide o tipo de cada dia
 // é o motor do dia (js/dia.js); o antigo ciclo por posição (último dia = simulado) saiu na limpeza de 09/12.

@@ -11,6 +11,7 @@
 
 import { diaLocal } from './storage.js';
 import { icone } from './icones.js';
+import { esc, lerLocal, gravarLocal as gravarJSON } from './util.js';
 
 const CHAVE_PERFIS = 'appEstudos_Perfis';
 const CHAVE_DICAS = 'appEstudos_DicasVistas';
@@ -32,25 +33,11 @@ export const OPCOES_EXPERIENCIA = [
 ];
 export const OPCOES_META = [5, 10, 20];
 
-// Escapa texto para HTML (cópia local do esc() de ui.js, para este módulo não depender dele:
-// ui.js importa daqui, e o contrário criaria um import circular)
-function esc(texto) {
-    return String(texto ?? '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#039;');
-}
 
+// Só aceita objeto guardado (qualquer outra coisa vira o padrão)
 function lerJSON(chave, padrao) {
-    try {
-        const v = JSON.parse(localStorage.getItem(chave) || 'null');
-        return v && typeof v === 'object' ? v : padrao;
-    } catch (e) {
-        return padrao;
-    }
-}
-
-function gravarJSON(chave, valor) {
-    try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* sem localStorage: vale só nesta aba */ }
+    const v = lerLocal(chave, null);
+    return v && typeof v === 'object' ? v : padrao;
 }
 
 // ---------- Perfil ----------

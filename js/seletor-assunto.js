@@ -7,10 +7,10 @@
 
 import { esc } from './ui.js';
 import { icone } from './icones.js';
+import { semAcento } from './util.js';
 
 export const LIMITE_ASSUNTO_PEQUENO = 3; // assuntos com até 3 questões vão para "Mostrar mais"
 
-const semAcento = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // Lê as opções do <select> como grupos: [{ rotulo, itens: [{ valor, n }] }]
 export function lerGrupos(select) {

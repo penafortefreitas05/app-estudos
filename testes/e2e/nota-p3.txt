@@ -1,0 +1,158 @@
+PROJETO 3: MATRIZ E FILIAL (ROTAS ESTÁTICAS)
+Missão 11 + Chamados 12 e 13
+Atualizado em 01/12/2026
+
+
+=== O CENÁRIO ===
+
+Matriz e Filial, cada uma com seu
+roteador. Precisam conversar.
+Os roteadores se ligam por um cabo
+com rede própria (/30).
+
+
+=== MISSÃO 11: LIGAR AS DUAS REDES ===
+
+PROBLEMA
+Dois roteadores isolados. Nenhum
+pacote passa de um lado para o outro.
+
+SOLUÇÃO (nesta ordem)
+1. Cabo entre os roteadores.
+2. IP nas duas pontas, mesma rede /30
+   (máscara 255.255.255.252).
+3. Testar pingando a OUTRA ponta.
+4. Rota estática nos DOIS roteadores.
+5. tracert do M1 ao F1: 3 linhas.
+
+ROTA ESTÁTICA
+Serve para dizer ao roteador, à mão,
+por onde ir para chegar a uma rede
+que ele não conhece.
+3 partes: rede de destino + máscara
++ próximo salto.
+Próximo salto = IP do VIZINHO no cabo.
+Nunca o IP do próprio roteador.
+
+/30
+2 bits de host: 2² − 2 = 2 usáveis.
+Passo 4. Bloco .0 = rede, .1 e .2 =
+aparelhos, .3 = broadcast.
+
+SALTO
+Cada roteador que o pacote atravessa.
+Switch não conta. O TTL cai 1 por
+roteador. No tracert, a última linha
+é o destino.
+
+
+=== CHAMADO 12: O PEDIDO CHEGA, A
+    RESPOSTA NÃO VOLTA ===
+
+PROBLEMA
+A rota da Matriz estava certa. O M1
+não alcançava o F1 e a Filial não
+alcançava a Matriz.
+
+CAUSA
+O R-Filial não tinha rota de volta.
+
+COMO DESCOBRI
+- Cabos verdes e link com ping: o
+  físico e os IPs estavam bons.
+- A mensagem dizia "R-Filial: o
+  roteador não tem rota". Ou seja,
+  a ida chegou e a volta morreu.
+- Olhei as rotas do R-Filial: vazio.
+
+SOLUÇÃO
+No R-Filial: rede da Matriz
+(192.168.10.0/24) + próximo salto =
+IP do R-Matriz no cabo (10.0.0.1).
+
+
+=== CHAMADO 13: A FILIAL SUMIU ===
+
+PROBLEMA
+Alguém mexeu nas rotas do R-Matriz.
+No dia seguinte, a Matriz não
+alcançava a Filial. O R-Filial não
+foi mexido.
+
+CAUSA
+A rede da rota do R-Matriz estava
+digitada errada: 192.168.3.0 em vez
+de 192.168.30.0. Faltava um zero.
+A máscara e o próximo salto estavam
+certos.
+
+COMO DESCOBRI
+- A mensagem dizia "R-Matriz: o
+  roteador não tem rota". Quem
+  reclamou foi a Matriz: a IDA
+  quebrou.
+- Li a tabela de rotas do R-Matriz,
+  número por número.
+
+SOLUÇÃO
+1. Apagar a rota errada.
+2. Criar a rota certa.
+3. Pingar de novo do M1 ao F1.
+
+
+=== A MENSAGEM DIZ DE QUE LADO QUEBROU ===
+
+"R-Filial sem rota" (Chamado 12):
+quebrou a VOLTA.
+"R-Matriz sem rota" (Chamado 13):
+quebrou a IDA.
+Mesmo texto, só muda o nome do
+roteador.
+
+
+=== BIZU: O QUE PROCURAR PRIMEIRO ===
+
+1. O FÍSICO: cabo verde, porta ligada.
+2. O IP e a MÁSCARA, lidos em voz
+   alta, um número de cada vez.
+3. O PING para a OUTRA ponta do cabo.
+   (Ping no próprio IP sempre
+   funciona e não prova nada.)
+4. A MENSAGEM de erro: quem reclama
+   e em que direção.
+5. A TABELA DE ROTAS, linha por linha:
+   a rede digitada, a máscara e o
+   próximo salto.
+
+REGRA DE OURO
+Se a mensagem diz "o pedido chegou",
+a ida está boa: olhe a VOLTA.
+Se diz "o roteador X não tem rota":
+olhe a rota do roteador X.
+
+
+=== CAI NA PROVA ===
+
+- Link entre roteadores: /30.
+- Próximo salto = IP do vizinho.
+- Rota de volta: roteamento é de
+  mão dupla.
+- Falta a rota de volta: o pedido
+  chega, a resposta não volta.
+- unreachable: um roteador da ida
+  avisa que não tem rota.
+  timed out: some sem aviso.
+- C = conectado. S = estática.
+- Gateway: um por rede, a porta do
+  roteador na MESMA rede da máquina.
+
+
+=== MEUS ERROS TÍPICOS ===
+
+- Entregar o pacote ao próprio IP.
+- Pingar o próprio endereço e achar
+  que provou o link.
+- Usar o gateway da rede errada.
+- Ler o IP e pular um número.
+
+RETESTE: quinta, 03/12

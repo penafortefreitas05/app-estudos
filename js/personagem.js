@@ -4,6 +4,7 @@
 // A imagem é ESTÁTICA (render 3D da Sala Design). O "inclinar" ao arrastar é só um efeito visual, não um modelo 3D.
 import { situacaoDaConta } from './conta.js';
 import { icone } from './icones.js';
+import { esc } from './util.js';
 
 const STATUS_RECUPERADO = new Set(['superado', 'dominada']);
 const MIN_BASE = 30;          // respostas mínimas para mostrar % (v245: era 10; amostra pequena dava 100% enganoso)
@@ -11,7 +12,6 @@ const MIN_SIMULADOS = 3;      // Estratégia: média dos 3 últimos simulados
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const ehRLM = m => /racioc[ií]nio|\bRLM\b/i.test(m || '');
 
-function esc(t) { return String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 const pct = (a, b) => (b > 0 ? Math.round((a * 100) / b) : 0);
 const certoComCerteza = h => h.ultimaResposta === 'certo' && h.ultimaConfianca === 'certeza';
 

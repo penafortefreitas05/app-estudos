@@ -8,6 +8,7 @@ import { calcular, prefixoDaMascara, ipParaNumero } from './ipv4.js';
 import { MISSOES, redeEscritorio, avaliar } from './missoes.js';
 import { irPara, BOTOES_LAB } from './navegar.js';
 import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
+import { lerLocal as ler, gravarLocal as gravar } from '../util.js';
 
 const CHAVE_ATUAL = 'focopro_lab_atual';
 const CHAVE_PROJETOS = 'focopro_lab_projetos';
@@ -15,8 +16,6 @@ const CHAVE_MISSOES = 'focopro_lab_missoes';
 const ICONE = { pc: '🖥️', notebook: '💻', servidor: '🗄️', impressora: '🖨️', switch: '🔀', roteador: '📡' };
 const W = 104, H = 64; // tamanho do aparelho na área de montagem
 
-const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? padrao : v; } catch (e) { return padrao; } };
-const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento: segue */ } };
 
 function lerMascara(txt) {
     const t = String(txt || '').trim();

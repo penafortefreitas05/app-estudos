@@ -4,6 +4,7 @@
 
 import { carregarHistoricoIncremental, carregarFavoritosEAnotacoes, enviarFilaFavoritosPendente, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem } from './supabase.js';
 import { aplicarResposta, novoRegistro, normalizarRegistroAntigo, aplicarExclusoes } from './revisao.js';
+import { diaLocal } from './util.js';
 
 const CHAVE_HISTORICO = 'appEstudos_Historico';
 const CHAVE_QUESTOES_IMPORTADAS = 'appEstudos_QuestoesImportadas';
@@ -38,13 +39,8 @@ export function apagarCacheNuvem() {
 // ---------- Dias de estudo (para a sequência 🔥) ----------
 // Guarda só as datas ("2026-10-25") em que pelo menos uma questão foi respondida.
 
-// Data local no formato AAAA-MM-DD (fuso do aparelho, não UTC)
-export function diaLocal(momento = Date.now()) {
-    const d = new Date(momento);
-    const mes = String(d.getMonth() + 1).padStart(2, '0');
-    const dia = String(d.getDate()).padStart(2, '0');
-    return `${d.getFullYear()}-${mes}-${dia}`;
-}
+// Data local no formato AAAA-MM-DD (fuso do aparelho, não UTC): vem de util.js
+export { diaLocal };
 
 export function carregarDiasDeEstudo() {
     try {

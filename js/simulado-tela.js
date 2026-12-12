@@ -10,6 +10,7 @@
 import { esc } from './ui.js';
 import { icone } from './icones.js';
 import { cfgVazia, cfgParaReceita, receitaParaCfg, receitaComoTexto, montarPelaReceita, contarPorAssunto, contarFeitasPorAssunto, estadoCobertura, normalizar as normalizarTexto } from './receita.js';
+import { lerLocal as ler, gravarLocal as gravar } from './util.js';
 
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const CHAVE_CONFIG = 'appEstudos_SimuladoConfig';
@@ -166,8 +167,6 @@ export const formatarDuracao = (seg) => {
 const dataCurta = (iso) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`; };
 
 // ---------- Guardado no aparelho ----------
-function ler(chave, padrao) { try { const v = JSON.parse(localStorage.getItem(chave)); return v ?? padrao; } catch (e) { return padrao; } }
-function gravar(chave, v) { try { localStorage.setItem(chave, JSON.stringify(v)); } catch (e) { /* segue sem guardar */ } }
 
 export const lerSimuladosLocais = () => ler(CHAVE_SIMULADOS, []);
 export function guardarSimuladoLocal(reg) {

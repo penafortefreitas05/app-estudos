@@ -9,6 +9,7 @@
 //   - Retestes (assunto + data) entram no "Revisar hoje": uma lista só.
 // Este arquivo não mexe na tela nem na nuvem: só regras puras e o que fica no aparelho.
 
+import { diaLocal, somarDias, lerLocal as lerJSON, gravarLocal as gravarJSON } from './util.js';
 export const CHAVE_BLOCO = 'appEstudos_BlocoAtivo';
 export const CHAVE_PASSOS = 'appEstudos_BlocoPassos';
 export const CHAVE_RETESTES = 'appEstudos_Retestes';
@@ -25,28 +26,10 @@ export const PASSOS = [
     { id: 'fechamento', titulo: 'Fechamento', ajuda: 'Anote em uma linha o que travou (5 min).' }
 ];
 
-function lerJSON(chave, padrao) {
-    try {
-        const v = JSON.parse(localStorage.getItem(chave) || 'null');
-        return v === null || v === undefined ? padrao : v;
-    } catch (e) { return padrao; }
-}
-function gravarJSON(chave, valor) {
-    try { localStorage.setItem(chave, JSON.stringify(valor)); } catch (e) { /* sem espaço: segue sem guardar */ }
-}
 
 // ---------- Datas (calendário local, formato AAAA-MM-DD) ----------
-export function diaDeHoje(agora = Date.now()) {
-    const d = new Date(agora);
-    const p = (n) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-}
-export function somarDiasData(dia, n) {
-    const [a, m, d] = dia.split('-').map(Number);
-    const x = new Date(a, m - 1, d + n);
-    const p = (k) => String(k).padStart(2, '0');
-    return `${x.getFullYear()}-${p(x.getMonth() + 1)}-${p(x.getDate())}`;
-}
+export const diaDeHoje = (agora = Date.now()) => diaLocal(agora);
+export const somarDiasData = (dia, n) => somarDias(dia, n);
 export const dataValida = (s) => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && !Number.isNaN(Date.parse(`${s}T00:00:00`));
 export function formatarDiaBR(dia) {
     if (!dataValida(dia)) return '';
