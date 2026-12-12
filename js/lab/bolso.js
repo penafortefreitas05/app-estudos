@@ -112,7 +112,7 @@ export function executar(rede, est, a, cmdTxt) {
 // Rótulo humano de cada comando: diz o que ele faz e entre quem (ex.: "Ping de PC3 para PC1").
 // O comando real continua aparecendo embaixo, pequeno, para o aluno aprender a escrever.
 // `donos` = quem tem cada IP no começo da missão (não revela defeito: só diz de quem é o endereço).
-function descreverCmd(donos, de, c) {
+export function descreverCmd(donos, de, c) {
     const [cmd, ...args] = c.trim().split(/\s+/); const k = cmd.toLowerCase(); const resto = args.join(' ').toLowerCase();
     const limpo = (args[0] || '').replace(/^https?:\/\//, '').replace(/\/.*$/, '');
     const alvo = /[a-z]/i.test(limpo) ? `o nome ${limpo}` : (donos[limpo] && donos[limpo] !== de ? donos[limpo] : limpo);
@@ -174,6 +174,7 @@ export function abrirBolso() {
         return `<header class="bo-topo"><div><p class="bo-faixa">${icone('celular')}Missões de bolso</p><p class="bo-sub">${feitas} de ${MISSOES_BOLSO.length + bd.total} feitas · funciona sem internet</p></div><button type="button" class="bo-x" data-acao="fechar" aria-label="Fechar">✕</button></header>
         <div class="bo-corpo">
             <p class="bo-intro">Chamados de rede de verdade, só com toques: investigue, diga a causa, conserte e prove com um teste.</p>
+            <button type="button" class="bo-jogo" data-acao="jogo"><span class="bo-jogo-tit">${icone('play')}Plantão de TI <small>novo</small></span><span class="bo-jogo-sub">Os mesmos chamados de Redes, agora como jogo: o pacote anda pelos cabos, você tem 3 vidas e ganha estrelas.</span></button>
             ${CAPITULOS.map(cap => {
                 const lista = MISSOES_BOLSO.filter(x => x.cap === cap.id);
                 return `<section class="bo-cap"><h3>${esc(cap.titulo)}</h3><p class="bo-cap-sub">${esc(cap.sub)}</p>
@@ -276,6 +277,7 @@ export function abrirBolso() {
         }
         const t = ev.target.closest('[data-acao],[data-missao],[data-no],[data-cmd],[data-diag],[data-fix]'); if (!t || t.disabled) return;
         if (t.dataset.acao === 'fechar') { salvarExplicacao(); fechar(); return; }
+        if (t.dataset.acao === 'jogo') { fechar(); import('../jogo/plantao.js').then(j => j.abrirPlantao()); return; }
         if (t.dataset.acao === 'mapa') { salvarExplicacao(); fase = 'mapa'; desenhar(); return; }
         if (t.dataset.missao) { salvarExplicacao(); iniciar(MISSOES_BOLSO.find(x => x.id === t.dataset.missao)); return; }
         if (t.dataset.acao === 'investigar') { fase = 'investigar'; desenhar(); return; }

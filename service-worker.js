@@ -13,7 +13,7 @@
 // POR ISSO: a cada publicação que muda qualquer arquivo do site, suba o número do CACHE_NAME.
 // Sem isso, quem já tem o app continua na versão antiga.
 
-const CACHE_NAME = 'focopro-v267';
+const CACHE_NAME = 'focopro-v269';
 
 // Vídeos "Aprenda em 1 min": cache PRÓPRIO, fora do CACHE_NAME. Quem baixa é a página (botão "Baixar para ver
 // sem internet"); aqui o service worker só (1) preserva esse cache nas atualizações e (2) serve os vídeos
@@ -39,6 +39,9 @@ const RECURSOS_ESTATICOS = [
     './js/modo-foco.js',
     './js/ui.js',
     './js/util.js',
+    './js/jogo/plantao.js',
+    './js/jogo/extras-redes.js',
+    './css/jogo.css',
     './js/simulado.js',
     './js/storage.js',
     './js/notifications.js',

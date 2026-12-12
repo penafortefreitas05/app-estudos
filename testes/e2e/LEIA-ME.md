@@ -43,3 +43,5 @@ Esta pasta não é publicada (`.vercelignore`).
 | `labx.py` | ✕ Fechar na lista de missões |
 | `menu.py` | Ícones do menu |
 | `util.mjs` | `js/util.js` |
+| `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
+| `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |

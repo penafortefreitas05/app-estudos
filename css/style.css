@@ -3834,3 +3834,11 @@ body.anot-aberta { overflow: hidden; }
 .bd-ok { display: flex; align-items: center; gap: 8px; color: var(--c-ok); font-weight: 600; }
 .bd-ok .ic { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .carregando-logo, .hoje-concluido .hoje-ok-selo { animation: none; } }
+
+/* ===== Plantão de TI: entrada na lista das Missões de bolso (12/2026) ===== */
+.bolso .bo-jogo { display: flex; flex-direction: column; gap: var(--e-1); width: 100%; padding: var(--e-3) var(--e-4); border-radius: var(--r-lg); background: rgba(99,102,241,.1); border: 1px solid rgba(129,140,248,.45); color: var(--c-texto); font: inherit; text-align: left; cursor: pointer; }
+.bolso .bo-jogo:hover { border-color: var(--c-primaria-2); }
+.bolso .bo-jogo-tit { display: inline-flex; align-items: center; gap: var(--e-2); font-weight: 700; font-size: var(--t-md); }
+.bolso .bo-jogo-tit .ic { width: 16px; height: 16px; stroke: var(--c-primaria-2); fill: none; stroke-width: 2; }
+.bolso .bo-jogo-tit small { font-size: var(--t-xs); font-weight: 700; color: #052e16; background: var(--c-ok); border-radius: var(--r-pill); padding: 1px 8px; }
+.bolso .bo-jogo-sub { font-size: var(--t-sm); color: var(--c-texto-2); line-height: 1.4; }
