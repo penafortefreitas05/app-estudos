@@ -10,6 +10,8 @@ import { showToast } from './notifications.js';
 import { icone } from './icones.js';
 import { registrarMarca } from './simulado-tela.js';
 import { registrarRespostaNoRetrato } from './retrato.js';
+import { mostrarChamado } from './chamado-erro.js';
+import { aplicarCausas } from './causas-erro.js';
 
 // ---------- 1. CONTROLE DO TEMPO E CRONÔMETRO ----------
 let timerInterval = null;
@@ -188,6 +190,13 @@ export async function finalizarSimulado(simulado, container, porId, historico, q
             });
 
             revelar(card, q, letraDada, { confianca });
+            if (!acertou) {
+                // Protocolo FocoPro, Regra 1: também no simulado, cada erro vira um chamado
+                mostrarChamado(card, idStr, confianca, () => {
+                    aplicarCausas({ [idStr]: historico[idStr] });
+                    salvarHistorico(historico);
+                });
+            }
 
             const status = classificarStatus(idStr, historico);
             const badge = card.querySelector(".badge");

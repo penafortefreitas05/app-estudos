@@ -21,6 +21,7 @@
 
 import { diaLocal } from './storage.js';
 import { somarDias } from './util.js';
+import { aplicarCausas } from './causas-erro.js';
 
 // Dias até a próxima revisão, por nível
 export const INTERVALOS = [1, 7, 14, 30]; // 30/11/2026: acerto com certeza volta em 7 dias ou mais, crescendo (era 1, 3, 7, 21)
@@ -264,6 +265,7 @@ export function aplicarExclusoes(historico) {
     });
     aplicarAdiadas(historico);
     aplicarTravadas(historico); // v255
+    aplicarCausas(historico);   // Protocolo FocoPro (12/12): a causa do erro decide quando a questão volta
     return historico;
 }
 

@@ -12,6 +12,7 @@ import { usuarioAtual, questoes } from './app.js';
 import { lerRespostasParaRelatorio, pedirLeituraIA, lerLeituraIANuvem } from './supabase.js';
 import * as R from './relatorios.js';
 import { TIPOS } from './dia.js';
+import { CAUSAS, ORDEM_CAUSAS, contarCausas, leituraDasCausas } from './causas-erro.js';
 
 const ATRIBUTOS = [['logica', 'Lógica'], ['precisao', 'Precisão'], ['estrategia', 'Estratégia'], ['analise', 'Análise'], ['consistencia', 'Consistência']];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -84,6 +85,19 @@ function blocoPorDia(a, p) {
     return `<section class="rel-sec"><h3>Respostas por dia</h3>
         <div class="rel-graf${mes ? ' mes' : ''}"><span class="rel-max">${max}</span><div class="rel-cols">${cols}</div></div>
         <p class="rel-leitura" aria-live="polite">Toque numa barra para ver o dia.</p></section>`;
+}
+
+function blocoCausas(rel) {
+    const a = rel.atual, erros = a.n - a.ok;
+    if (!erros) return '';
+    const cont = contarCausas(rel.p.de, rel.p.ate);
+    const marcados = ORDEM_CAUSAS.reduce((s, k) => s + cont[k], 0);
+    const leitura = leituraDasCausas(cont);
+    const itens = ORDEM_CAUSAS.map((k) => `<li class="${leitura && leitura.causa === k ? 'top' : ''}"><b>${cont[k]}</b><span>${esc(CAUSAS[k].rotulo)}</span></li>`).join('');
+    return `<section class="rel-sec"><h3>Por que você errou</h3>
+        ${marcados ? `<ul class="rel-causas">${itens}</ul>` : ''}
+        ${leitura ? `<p class="rel-nota">${icone('lampada')}<span>${esc(leitura.texto)}</span></p>` : ''}
+        <p class="rel-rodape-sec">${marcados ? `${marcados} de ${plural(erros, 'erro', 'erros')} com causa marcada neste aparelho.` : 'Nenhum erro com causa marcada neste período.'} Marque a causa logo depois de errar: é ela que decide o conserto.</p></section>`;
 }
 
 function blocoMaterias(rel) {
@@ -239,7 +253,7 @@ export function abrirRelatorios() {
         ctxIA = montarCtxIA(dias, rel);
         const leitura = blocoLeitura(ctxIA, estadoIA[ctxIA.chave] || {});
         const corpo = rel.atual.n
-            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
+            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
             : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
         el.innerHTML = `<header class="rel-topo"><p class="rel-titulo">${icone('calendario')}Relatórios</p><button type="button" class="rel-x" data-rel="fechar" aria-label="Fechar">${icone('fechar')}</button></header>
             <div class="rel-corpo">
