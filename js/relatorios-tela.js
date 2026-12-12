@@ -9,7 +9,7 @@ import { esc, lerLocal, diaLocal, plural } from './util.js';
 import { icone } from './icones.js';
 import { lerRetratos } from './retrato.js';
 import { usuarioAtual, questoes } from './app.js';
-import { lerRespostasParaRelatorio } from './supabase.js';
+import { lerRespostasParaRelatorio, pedirLeituraIA, lerLeituraIANuvem } from './supabase.js';
 import * as R from './relatorios.js';
 import { TIPOS } from './dia.js';
 
@@ -128,6 +128,35 @@ function blocoRotina(rel) {
         <p class="rel-rodape-sec">Tipo do dia, missões e simulados vêm deste aparelho.</p></section>`;
 }
 
+// ---------- leitura da IA ----------
+const quando = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? `${ddmm(diaLocal(d))} às ${hora(d.getTime())}` : ''; };
+
+/** estadoIA: { carregando, erro } da chave atual. ctx: { pacote, chave, motivoSemPacote, online, logado } */
+function blocoLeitura(ctx, estadoIA) {
+    const titulo = ctx.tipo === 'dia' ? 'Leitura de hoje' : ctx.tipo === 'semana' ? 'Leitura da semana' : 'Leitura do mês';
+    const cab = `<h3 class="rel-ia-tit">${icone('ia')}${titulo}</h3>`;
+    if (!ctx.pacote) return `<section class="rel-sec rel-leit">${cab}<p class="rel-vazio-sec">${esc(ctx.motivoSemPacote)}</p></section>`;
+    const salva = R.lerLeitura(ctx.tipo, ctx.de);
+    const marca = R.marcaDe(ctx.pacote);
+    const podePedir = ctx.online && ctx.logado && !estadoIA.carregando;
+    const botao = (rotulo) => `<button type="button" class="rel-pedir" data-rel="ia" ${podePedir ? '' : 'disabled'}>${icone('ia')}${rotulo}</button>`;
+    let corpo = '';
+    if (estadoIA.carregando) corpo = `<p class="rel-ia-carregando" role="status"><span class="rel-ponto-pulsa" aria-hidden="true"></span>A IA está lendo os seus números…</p>`;
+    else if (salva) corpo = `<div class="rel-ia-texto">${R.textoParaHtml(salva.texto, esc)}</div>`;
+    const meta = salva && !estadoIA.carregando
+        ? `<p class="rel-ia-meta">Escrita em ${quando(salva.criadoEm)}.${salva.marca && salva.marca !== marca ? ' Os números mudaram depois disso.' : ''}</p>` : '';
+    const erro = estadoIA.erro ? `<p class="rel-ia-erro" role="alert">${icone('alerta')}<span>${esc(estadoIA.erro)}</span></p>` : '';
+    let acao = '';
+    if (!estadoIA.carregando) {
+        if (!ctx.logado) acao = '<p class="rel-ia-meta">Entre na conta para pedir a leitura da IA.</p>';
+        else if (!ctx.online) acao = `<p class="rel-ia-meta">Sem internet: ${salva ? 'esta é a última leitura guardada.' : 'a leitura chega quando houver sinal. Os números acima já valem.'}</p>`;
+        else if (!salva) acao = botao('Pedir a leitura da IA');
+        else if (salva.marca && salva.marca !== marca) acao = botao('Atualizar a leitura');
+    }
+    return `<section class="rel-sec rel-leit">${cab}${corpo}${meta}${erro}${acao}
+        <p class="rel-rodape-sec">A IA recebe só estes números (nunca as questões) e não decide o seu dia: quem decide é o app. Até 6 leituras novas por dia.</p></section>`;
+}
+
 // ---------- tela ----------
 export function abrirRelatorios() {
     document.querySelector('.rel')?.remove();
@@ -142,6 +171,51 @@ export function abrirRelatorios() {
     let tipo = 'semana', p = R.periodo(tipo, hoje);
     let cache = R.lerCache(usuarioAtual ? usuarioAtual.id : null);
     let estado = navigator.onLine === false ? 'offline' : (usuarioAtual ? 'buscando' : 'sem-login');
+
+    const estadoIA = {};   // chave -> { carregando, erro }
+    let ctxIA = null;
+    const buscadasNuvem = new Set();
+
+    function montarCtxIA(dias, rel) {
+        const logado = Boolean(usuarioAtual), online = navigator.onLine !== false;
+        if (p.tipo === 'dia') {
+            const base = { tipo: 'dia', de: hoje, chave: `dia|${hoje}`, logado, online };
+            if (p.de !== hoje) return { ...base, de: p.de, chave: `dia|${p.de}`, pacote: null, motivoSemPacote: 'A leitura da IA do Dia é a de hoje: volte para "Hoje".' };
+            const salvo = lerLocal('focopro_lab_dia_tipo', null);
+            if (!salvo || salvo.dia !== hoje || !TIPOS[salvo.escolhido || salvo.sugerido]) return { ...base, pacote: null, motivoSemPacote: 'Abra a tela inicial uma vez hoje para o app escolher o tipo do dia; depois a IA explica o porquê.' };
+            const ontem = R.andar(R.periodo('dia', hoje), -1);
+            const relOntem = R.relatorio({ dias, retratos: lerRetratos(), simulados: lerLocal('appEstudos_Simulados', []), p: ontem, hoje });
+            const ult7 = R.resumir(dias, R.anterior(R.periodo('dia', hoje)).de, ontem.de, hoje);
+            if (!relOntem.atual.n && !ult7.n) return { ...base, pacote: null, motivoSemPacote: 'Sem respostas nos últimos 7 dias: ainda não há o que ler.' };
+            const pacote = R.resumoParaIA(relOntem, { hoje: { tipo: salvo.escolhido || salvo.sugerido, motivo: salvo.motivo }, ultimos7: ult7, de: hoje, ate: hoje });
+            return { ...base, pacote };
+        }
+        const base = { tipo: p.tipo, de: p.de, chave: `${p.tipo}|${p.de}`, logado, online };
+        if (!rel.atual.n) return { ...base, pacote: null, motivoSemPacote: 'Sem respostas neste período.' };
+        return { ...base, pacote: R.resumoParaIA(rel) };
+    }
+
+    async function pedirLeitura() {
+        const ctx = ctxIA; if (!ctx || !ctx.pacote) return;
+        const k = ctx.chave;
+        estadoIA[k] = { carregando: true };
+        desenhar();
+        const r = await pedirLeituraIA(ctx.pacote);
+        if (r && r.ok && r.texto) { R.guardarLeitura(ctx.tipo, ctx.de, { texto: r.texto, criadoEm: r.criadoEm, marca: R.marcaDe(ctx.pacote) }); estadoIA[k] = {}; }
+        else estadoIA[k] = { erro: (r && r.message) || 'A IA não respondeu. Tente de novo mais tarde.' };
+        if (el.isConnected) desenhar();
+    }
+
+    // sem leitura neste aparelho: procura uma pedida em outro aparelho (uma vez por período)
+    function procurarNaNuvem(ctx) {
+        if (!ctx || !ctx.logado || !ctx.online || buscadasNuvem.has(ctx.chave) || R.lerLeitura(ctx.tipo, ctx.de)) return;
+        buscadasNuvem.add(ctx.chave);
+        lerLeituraIANuvem(ctx.tipo, ctx.de).then((x) => {
+            if (!x || R.lerLeitura(ctx.tipo, ctx.de)) return;
+            R.guardarLeitura(ctx.tipo, ctx.de, { texto: x.texto, criadoEm: x.criadoEm, marca: null });
+            if (el.isConnected) desenhar();
+        });
+    }
 
     const fechar = () => { el.remove(); document.body.classList.remove('rel-aberta'); document.removeEventListener('keydown', tecla); };
     const tecla = (e) => { if (e.key === 'Escape') fechar(); };
@@ -162,23 +236,27 @@ export function abrirRelatorios() {
         const rel = R.relatorio({ dias, retratos: lerRetratos(), simulados: lerLocal('appEstudos_Simulados', []), p, hoje });
         const proximoFuturo = R.andar(p, 1).de > hoje;
         const temAlgo = Object.keys(dias).length > 0;
+        ctxIA = montarCtxIA(dias, rel);
+        const leitura = blocoLeitura(ctxIA, estadoIA[ctxIA.chave] || {});
         const corpo = rel.atual.n
-            ? `${blocoTopoNumeros(rel)}${blocoCerteza(rel.atual)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
-            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
+            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
+            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
         el.innerHTML = `<header class="rel-topo"><p class="rel-titulo">${icone('calendario')}Relatórios</p><button type="button" class="rel-x" data-rel="fechar" aria-label="Fechar">${icone('fechar')}</button></header>
             <div class="rel-corpo">
                 <div class="rel-abas" role="tablist">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([v, n]) => `<button type="button" role="tab" aria-selected="${tipo === v}" class="${tipo === v ? 'ativa' : ''}" data-rel="aba" data-v="${v}">${n}</button>`).join('')}</div>
                 <div class="rel-nav"><button type="button" class="rel-seta-nav" data-rel="ant" aria-label="Período anterior">‹</button><p class="rel-periodo">${esc(rotulo(p, hoje))}</p><button type="button" class="rel-seta-nav" data-rel="prox" aria-label="Próximo período" ${proximoFuturo ? 'disabled' : ''}>›</button></div>
                 <p class="rel-estado" role="status">${linhaEstado(rel)}</p>
                 ${corpo}
-                <p class="rel-ia">${icone('ia')}<span>A leitura da IA sobre estes números entra numa próxima versão. Tudo o que está aqui é calculado no aparelho e funciona sem internet.</span></p>
+                <p class="rel-ia">${icone('certo')}<span>Os números são calculados no aparelho e funcionam sem internet. A leitura da IA é guardada aqui depois de pedida.</span></p>
             </div>`;
+        procurarNaNuvem(ctxIA);
     }
 
     el.addEventListener('click', (e) => {
         const b = e.target.closest('[data-rel]'); if (!b) return;
         const a = b.dataset.rel;
         if (a === 'fechar') return fechar();
+        if (a === 'ia') { pedirLeitura(); return; }
         if (a === 'aba') { const ancora = p.ate > hoje ? hoje : p.ate; tipo = b.dataset.v; p = R.periodo(tipo, ancora); desenhar(); return; }
         if (a === 'ant') { p = R.andar(p, -1); desenhar(); return; }
         if (a === 'prox') { const n = R.andar(p, 1); if (n.de <= hoje) { p = n; desenhar(); } return; }

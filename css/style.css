@@ -3921,3 +3921,22 @@ body.rel-aberta .dica-card { display: none; }
     .rel-leg { grid-template-columns: 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .rel-abas button, .rel-col-area i { transition: none; } }
+
+/* v270: leitura da IA nos Relatórios */
+.rel-leit { border-color: color-mix(in srgb, var(--c-reteste) 35%, var(--c-borda)); background: color-mix(in srgb, var(--c-reteste) 6%, var(--c-superficie)); }
+.rel-ia-tit { display: flex; align-items: center; gap: var(--e-2); }
+.rel-ia-tit .ic { color: var(--c-reteste); }
+.rel-ia-texto { display: flex; flex-direction: column; gap: var(--e-2); color: var(--c-texto); font-size: var(--t-md); line-height: 1.6; }
+.rel-ia-texto p { margin: 0; }
+.rel-ia-texto b { color: #fff; }
+.rel-ia-meta { margin: 0; font-size: var(--t-xs); color: var(--c-texto-3); }
+.rel-ia-erro { margin: 0; display: flex; gap: var(--e-2); align-items: flex-start; font-size: var(--t-sm); color: var(--c-texto-2); padding: var(--e-2) var(--e-3); border-radius: var(--r-md); background: var(--c-superficie-2); }
+.rel-ia-erro .ic { color: var(--c-alerta); width: 16px; height: 16px; margin-top: 2px; }
+.rel-pedir { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: var(--e-2); min-height: 2.8rem; padding: var(--e-2) var(--e-4); border-radius: var(--r-md); background: var(--c-primaria); color: #fff; font-weight: 700; font-size: var(--t-sm); transition: background var(--mov); }
+.rel-pedir:hover { background: var(--c-primaria-2); }
+.rel-pedir:disabled { opacity: .45; cursor: default; }
+.rel-pedir:focus-visible { outline: 2px solid var(--c-info); outline-offset: 2px; }
+.rel-ia-carregando { margin: 0; display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-sm); color: var(--c-texto-2); }
+.rel-ponto-pulsa { width: 10px; height: 10px; border-radius: 50%; background: var(--c-reteste); animation: rel-pulsa 1s ease-in-out infinite alternate; }
+@keyframes rel-pulsa { from { opacity: .3; transform: scale(.8); } to { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .rel-ponto-pulsa { animation: none; } .rel-pedir { transition: none; } }

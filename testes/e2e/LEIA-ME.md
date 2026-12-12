@@ -48,4 +48,5 @@ Esta pasta não é publicada (`.vercelignore`).
 | `retrato.mjs` | `js/retrato.js` (18 checagens: contagem, virada da meia-noite, foto do dia, envio, limite de 400 dias) |
 | `relatorios.mjs` | `js/relatorios.js` (38 checagens: semana seg–dom, mês, anterior, cache sem contar duas vezes, aparelho offline, comparação só com base, forte/fraca, atributos, rotina) |
 | `rel1.py` | Tela Relatórios: abre pelo menu, lê a nuvem simulada (~1.000 respostas), Semana/Mês/Dia, toque na barra, offline com respostas do aparelho, 2ª abertura só busca do último dia, computador |
+| `rel2.py` | Leitura da IA (função `analista-ia` simulada): pedir, guardar, reabrir sem pedir de novo, leitura de hoje (pacote com ontem + 7 dias + tipo de hoje), limite do dia, offline; confere que o pacote não leva questão nem gabarito |
 | `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
