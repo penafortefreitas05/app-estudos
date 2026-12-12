@@ -14,6 +14,8 @@ aplicarIcones();
 import { salvarPacote, lerPacote, infoPacote, descreverPacote } from './offline-pacote.js';
 import { lerProgressoLab, mesclarProgressoLab, contarMissoesLab } from './lab-backup.js';
 import { modeloDoConcurso, quotasDoModelo, sortearPeloModelo } from './modelo-prova.js';
+import { mostrarChamado } from './chamado-erro.js';
+import { aplicarCausas } from './causas-erro.js';
 import { abrirSimulado, abrirResultado, lerSimuladosLocais, guardarSimuladoLocal, mesclarSimulados, novoId } from './simulado-tela.js';
 import { lerReceita, casarReceita, catalogoDe, montarPelaReceita } from './receita.js';
 import { abrirBlocoDoDia } from './bloco-tela.js';
@@ -921,7 +923,17 @@ export async function responder(card, botao) {
     // 4. REVELAR O GABARITO NA TELA E ATUALIZAR PLACAR
     revelar(card, q, letraEscolhida, { confianca, temIA: () => Boolean(usuarioAtual) });
     vibrarResposta(acertou);
-    if (!acertou) oferecerQuestaoIrma(card, q);
+    if (!acertou) {
+        // Protocolo FocoPro, Regra 1: o erro vira um chamado; a causa refaz a agenda da questão
+        mostrarChamado(card, idChave, confianca, () => {
+            aplicarCausas({ [idChave]: historico[idChave] });
+            salvarHistorico(historico);
+            const st = classificarStatus(idChave, historico);
+            const bd = card.querySelector(".badge");
+            if (bd && st) { bd.className = `badge ${st.classe}`; bd.innerText = st.texto; }
+        });
+        oferecerQuestaoIrma(card, q);
+    }
 
     const status = classificarStatus(idChave, historico);
     const badge = card.querySelector(".badge");

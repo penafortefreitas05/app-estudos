@@ -125,8 +125,8 @@ export const DICAS = {
         texto: 'Escolha a alternativa e diga se tem certeza. Se chutou, use “Na dúvida”: a questão volta amanhã para você confirmar. Errar aqui faz parte do método: é lendo a explicação depois do erro que se aprende.'
     },
     'primeiro-erro': {
-        titulo: 'Errou? Ela volta amanhã',
-        texto: 'As questões que você erra aparecem amanhã em “Revisar hoje”, e depois em 3, 7 e 21 dias. Leia a explicação no bloco vermelho abaixo da questão. Se ainda ficar dúvida, toque em “Entender meu erro com IA”, ali mesmo ou no Caderno de erros.'
+        titulo: 'Errou? Abra o chamado',
+        texto: 'Leia a explicação no bloco vermelho abaixo da questão e marque por que errou: não sabia, esqueci, li errado ou chute. A causa decide quando ela volta em “Revisar hoje” (de 1 a 3 dias) e qual é o conserto. Se ainda ficar dúvida, toque em “Entender meu erro com IA”.'
     },
     'primeira-duvida': {
         titulo: 'Acertou na dúvida',

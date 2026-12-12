@@ -933,11 +933,11 @@ export function revelar(card, q, letraEscolhida, info = {}) {
 
         // Metacognição: o que a confiança diz sobre essa resposta
         if (letraEscolhida && info.confianca === 'certeza' && !acertou) {
-            gabaritoDiv.innerHTML += `<p class="aviso-confianca forte">${icone('lampada')}<span><strong>Você tinha certeza.</strong> Esses são os erros que mais se corrigem depois de ler a explicação com calma. Ela volta amanhã na revisão.</span></p>`;
+            gabaritoDiv.innerHTML += `<p class="aviso-confianca forte">${icone('lampada')}<span><strong>Você tinha certeza.</strong> Esses são os erros que mais se corrigem depois de ler a explicação com calma. Marque abaixo por que errou.</span></p>`;
         } else if (letraEscolhida && info.confianca === 'duvida' && acertou) {
             gabaritoDiv.innerHTML += `<p class="aviso-confianca">${icone('duvida')}<span><strong>Acertou na dúvida.</strong> Ainda não conta como sabida: ela volta amanhã para confirmar.</span></p>`;
         } else if (letraEscolhida && !acertou && info.confianca === 'duvida') {
-            gabaritoDiv.innerHTML += `<p class="aviso-confianca">${icone('repetir')}<span>Ela volta amanhã na revisão.</span></p>`;
+            gabaritoDiv.innerHTML += `<p class="aviso-confianca">${icone('repetir')}<span>Ela volta na revisão; quando, depende da causa que você marcar abaixo.</span></p>`;
         }
     }
 

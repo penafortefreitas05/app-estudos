@@ -3969,3 +3969,26 @@ body.rel-aberta .dica-card { display: none; }
 .sm-mat-legenda { margin: var(--e-1) 0 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-1) var(--e-2); font-size: var(--t-xs); color: var(--c-texto-3); }
 .sm-leg-estudou, .sm-leg-parada { width: 10px; height: 10px; border-radius: 3px; background: var(--c-ok); }
 .sm-leg-parada { background: var(--c-alerta); margin-left: var(--e-2); }
+
+/* v274: Protocolo FocoPro, Regra 1 — o erro vira um chamado */
+.ch-chamado { margin-top: var(--e-3); padding: var(--e-3); border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--c-erros) 40%, var(--c-borda)); background: color-mix(in srgb, var(--c-erros) 6%, var(--c-superficie)); display: flex; flex-direction: column; gap: var(--e-2); }
+.ch-topo { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2); }
+.ch-tag { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c-erros); }
+.ch-tag.alta { color: var(--c-erro); }
+.ch-tag .ic { width: 14px; height: 14px; }
+.ch-perg { margin: 0; font-weight: 700; font-size: var(--t-md); color: var(--c-texto); }
+.ch-sub { margin: 0; font-size: var(--t-xs); color: var(--c-texto-3); }
+.ch-causas { display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.ch-causa { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; padding: var(--e-2) var(--e-2); min-height: 2.6rem; display: flex; align-items: center; justify-content: center; border-radius: var(--r-md); border: 1px solid var(--c-borda-forte); background: var(--c-superficie); color: var(--c-texto); font-size: var(--t-sm); font-weight: 600; transition: background var(--mov), border-color var(--mov); }
+.ch-causa:hover { border-color: var(--c-primaria-2); }
+.ch-causa.ativa { background: var(--c-primaria); border-color: var(--c-primaria); color: #fff; }
+.ch-causa:focus-visible { outline: 2px solid var(--c-info); outline-offset: 2px; }
+.ch-conserto { margin: 0; display: flex; gap: var(--e-2); align-items: flex-start; font-size: var(--t-sm); color: var(--c-texto-2); line-height: 1.5; }
+.ch-conserto .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--c-ok); }
+@media (prefers-reduced-motion: reduce) { .ch-causa { transition: none; } }
+/* Relatórios: causas dos erros */
+.rel-causas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: var(--e-2); }
+.rel-causas li { display: flex; flex-direction: column; gap: 2px; padding: var(--e-2) var(--e-3); border-radius: var(--r-md); background: var(--c-superficie-2); }
+.rel-causas li b { font-size: var(--t-xl); font-variant-numeric: tabular-nums; color: var(--c-texto); }
+.rel-causas li span { font-size: var(--t-xs); color: var(--c-texto-3); }
+.rel-causas li.top { outline: 1px solid var(--c-erros); }
