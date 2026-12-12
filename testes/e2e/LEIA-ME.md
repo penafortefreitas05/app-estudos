@@ -1,0 +1,44 @@
+# Testes do FocoPro (Playwright + Node)
+
+Rede de segurança da refatoração. Rodar **antes e depois** de cada mudança e comparar.
+Esta pasta não é publicada (`.vercelignore`).
+
+## Como rodar
+1. O app precisa estar em `/home/claude/app-estudos` (os scripts usam esse caminho).
+2. Se faltar: `pip install playwright --break-system-packages && python3 -m playwright install chromium`.
+3. `mkdir -p /tmp/teste && cp testes/e2e/* /tmp/teste/ && cd /tmp/teste` (os scripts gravam prints em `/tmp/teste/`).
+4. `./roda2.sh depois regra255.mjs ensaio.py dbg3.py ...`: cada teste leva de 10 s a 1 min. Os 18 juntos passam de 10 min; rode em duas metades.
+5. `node util.mjs`: 32 checagens de `js/util.js` contra as versões antigas.
+
+## Resultado esperado (linha de base de 11/12/2026, v265 e v266)
+- Todos terminam com `ERROS JS: []` (ou `ERROS []`).
+- Exceção: `ensaio.py` termina com `ERROS JS: ['DIALOG beforeunload: ']`. É normal: é o aviso de sair com simulado em andamento.
+- No `ensaio.py`, confira também:
+  - `1_caches` com a versão atual;
+  - `7_bolso_bd_sql ... True`;
+  - `10a_retomar_simulado: True`;
+  - `11_fila_depois_da_volta: 0`.
+
+## Dados
+- As questões são falsas: "Questão N de matéria", com gabarito "B" em todas.
+- A sessão é falsa e o Supabase fica bloqueado. Nenhum gabarito real.
+- `nota-p3.txt` é uma anotação de exemplo (Projeto 3 da Sala de Aula).
+- `n8.py`, `bug.py`, `q0.py`, `q1.py`, `r0.py`, `r1acoes.py` e `t1.py` leem as anotações do backup do Nathan ("Salvar meu progresso" de 10/12), em `/mnt/user-data/uploads/f1429004-focopro-aprender-2026-12-10.json`. Esse arquivo **não** vai para o repositório. Num ambiente novo, peça um "Salvar meu progresso" novo e troque o caminho nesses 7 scripts.
+
+## O que cada um cobre
+| Teste | O que cobre |
+|---|---|
+| `regra255.mjs` | 37 casos da regra do motor do dia (Node) |
+| `ensaio.py` | Ensaio offline completo com service worker: pacote, fila, Meu dia, Revisões, Aprender, bolso BD e Redes, Bloco, Simulado, Laboratório e volta da rede |
+| `dbg3.py` | Anotações (lote do dia) |
+| `e6.py`, `e7.py` | Bloco, semana e pendência de ontem |
+| `n8.py` | Lote de anotações no Bloco |
+| `bug.py` | Fila aberta pelo Bloco não volta para o início (v259) |
+| `q0.py`, `q1.py` | Cartão de questão |
+| `b0.py` | Bloco e Meu dia |
+| `r0.py`, `r1acoes.py` | Revisões, Caderno e Anotações; ações das Revisões |
+| `emo.py`, `emo2.py` | Laboratório e bolso (sem `${icone` literal) |
+| `t1.py`, `load.py` | Dia concluído; carregamento antes do JS |
+| `labx.py` | ✕ Fechar na lista de missões |
+| `menu.py` | Ícones do menu |
+| `util.mjs` | `js/util.js` |
