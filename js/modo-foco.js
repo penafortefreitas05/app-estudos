@@ -10,7 +10,7 @@ import { mostrarDica } from './primeiros-passos.js';
 import { somarDias } from './revisao.js';
 import { diaLocal } from './storage.js';
 import { finalizarSimulado, pararCronometro } from './simulado.js';
-import { aplicarFiltros, container, definirFoco, displayCronometro, encerrarProva, fecharPaineis, filtrarQuestoes, foco, guardarProva, historico, ordenarParaEstudo, porId, questoes, responder, simulado } from './app.js';
+import { agendarRetrato, aplicarFiltros, container, definirFoco, displayCronometro, encerrarProva, fecharPaineis, filtrarQuestoes, foco, guardarProva, historico, ordenarParaEstudo, porId, questoes, responder, simulado } from './app.js';
 
 // ==================== INÍCIO: 12. MODO FOCO (U1) ====================
 // Uma questão por vez, sem a barra de filtros. Usa a mesma lista que estaria na tela
@@ -264,6 +264,7 @@ export async function finalizarSimuladoAtual(porTempo = false) {
         buscarCard = (id) => foco.cards.get(String(id)) || null;
     }
     await finalizarSimulado(simulado, container, porId, historico, questoes, porTempo, buscarCard);
+    agendarRetrato(1000); // retrato diário: atributos depois do simulado
     if (simulado && simulado.finalizado) {
         pararCronometro(displayCronometro);
         if (foco && foco.simulado) irPara(foco.lista.length);

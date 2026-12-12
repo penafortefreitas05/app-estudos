@@ -39,6 +39,7 @@ const RECURSOS_ESTATICOS = [
     './js/modo-foco.js',
     './js/ui.js',
     './js/util.js',
+    './js/retrato.js',
     './js/jogo/plantao.js',
     './js/jogo/extras-redes.js',
     './css/jogo.css',

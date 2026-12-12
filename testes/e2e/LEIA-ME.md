@@ -8,7 +8,7 @@ Esta pasta não é publicada (`.vercelignore`).
 2. Se faltar: `pip install playwright --break-system-packages && python3 -m playwright install chromium`.
 3. `mkdir -p /tmp/teste && cp testes/e2e/* /tmp/teste/ && cd /tmp/teste` (os scripts gravam prints em `/tmp/teste/`).
 4. `./roda2.sh depois regra255.mjs ensaio.py dbg3.py ...`: cada teste leva de 10 s a 1 min. Os 18 juntos passam de 10 min; rode em duas metades.
-5. `node util.mjs`: 32 checagens de `js/util.js` contra as versões antigas.
+5. `node util.mjs`: 32 checagens de `js/util.js` contra as versões antigas. `node testes/e2e/retrato.mjs` (na pasta do app): 18 checagens do retrato diário.
 
 ## Resultado esperado (linha de base de 11/12/2026, v265 e v266)
 - Todos terminam com `ERROS JS: []` (ou `ERROS []`).
@@ -19,6 +19,8 @@ Esta pasta não é publicada (`.vercelignore`).
   - `7_bolso_bd_sql ... True`;
   - `10a_retomar_simulado: True`;
   - `11_fila_depois_da_volta: 0`.
+
+**Atenção ao dia da semana:** `dbg3`, `e6`, `e7`, `n8`, `t1` e o `ensaio.py` dependem do dia (tipo do dia, pendência de ontem). Compare sempre com a versão da main rodada **no mesmo dia** (ex.: no sábado o `e6` falha no passo `C_manter` também na main).
 
 ## Dados
 - As questões são falsas: "Questão N de matéria", com gabarito "B" em todas.
@@ -43,5 +45,7 @@ Esta pasta não é publicada (`.vercelignore`).
 | `labx.py` | ✕ Fechar na lista de missões |
 | `menu.py` | Ícones do menu |
 | `util.mjs` | `js/util.js` |
+| `retrato.mjs` | `js/retrato.js` (18 checagens: contagem, virada da meia-noite, foto do dia, envio, limite de 400 dias) |
+| `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
 | `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
 | `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |

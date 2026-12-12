@@ -1126,6 +1126,26 @@ export async function gravarPerfilNuvem(perfil, atualizadoEm) {
     } catch (e) { return false; }
 }
 
+// ---------- Retrato diário (IA analista, 12/2026): uma linha por dia e por aparelho ----------
+// lista: [{ dia, dados }] de js/retrato.js. Falha de rede = false (o retrato fica pendente no aparelho).
+export async function gravarRetratosNuvem(aparelho, lista) {
+    if (!Array.isArray(lista) || !lista.length) return true;
+    try {
+        const linhas = lista.map(({ dia, dados }) => ({ dia, aparelho, dados, atualizado_em: new Date(dados.atualizadoEm || Date.now()).toISOString() }));
+        const { error } = await supabaseClient.from('retratos_diarios').upsert(linhas, { onConflict: 'user_id,dia,aparelho' });
+        return !error;
+    } catch (e) { return false; }
+}
+
+// Retratos de todos os aparelhos desde um dia (para os relatórios). Falha de rede = null.
+export async function lerRetratosNuvem(desdeDia) {
+    try {
+        const { data, error } = await supabaseClient.from('retratos_diarios').select('dia, aparelho, dados').gte('dia', desdeDia).order('dia');
+        if (error || !Array.isArray(data)) return null;
+        return data;
+    } catch (e) { return null; }
+}
+
 // ---------- Histórico de simulados (nuvem) ----------
 // reg: { id, em (ISO), total, acertos, brancos, segundos, porTempo, concurso, porMateria }
 export async function salvarSimuladoNuvem(reg) {
