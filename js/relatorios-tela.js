@@ -265,16 +265,28 @@ export function abrirRelatorios() {
 
     desenhar();
     if (estado !== 'buscando') return;
-    const materiaDe = (() => { let mapa = null; return (id) => { if (!mapa) mapa = new Map((questoes || []).map((q) => [String(q.id), q.materia])); return mapa.get(String(id)); }; })();
-    // cache de outra conta não serve de base: busca tudo desde o começo
-    const base = cache && cache.userId === usuarioAtual.id ? cache : null;
-    const desde = R.desdeQuando(base);
-    lerRespostasParaRelatorio(desde).then((res) => {
+    atualizarDiasDaNuvem().then((c) => {
         if (!el.isConnected) return;
-        if (!res || res.userId !== usuarioAtual?.id) { estado = navigator.onLine === false ? 'offline' : 'falhou'; desenhar(); return; }
-        cache = R.juntarLinhas(base, res.linhas, desde, materiaDe, res.userId);
-        R.gravarCache(cache);
+        if (!c) { estado = navigator.onLine === false ? 'offline' : 'falhou'; desenhar(); return; }
+        cache = c;
         estado = 'ok';
         desenhar();
     });
+}
+
+/**
+ * Busca na nuvem as respostas novas (todos os aparelhos) e atualiza o resumo por dia guardado no aparelho.
+ * Devolve o cache novo, ou null (sem login, sem rede ou erro). Usado pelos Relatórios e pela sugestão do Simulado.
+ */
+export async function atualizarDiasDaNuvem() {
+    if (!usuarioAtual || navigator.onLine === false) return null;
+    const uid = usuarioAtual.id;
+    const atual = R.lerCache(uid);
+    const desde = R.desdeQuando(atual);
+    const materiaDe = (() => { let mapa = null; return (id) => { if (!mapa) mapa = new Map((questoes || []).map((q) => [String(q.id), q.materia])); return mapa.get(String(id)); }; })();
+    const res = await lerRespostasParaRelatorio(desde);
+    if (!res || res.userId !== uid) return null;
+    const novo = R.juntarLinhas(atual, res.linhas, desde, materiaDe, res.userId);
+    R.gravarCache(novo);
+    return novo;
 }

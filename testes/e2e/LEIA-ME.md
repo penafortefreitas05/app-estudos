@@ -49,6 +49,8 @@ Esta pasta não é publicada (`.vercelignore`).
 | `relatorios.mjs` | `js/relatorios.js` (38 checagens: semana seg–dom, mês, anterior, cache sem contar duas vezes, aparelho offline, comparação só com base, forte/fraca, atributos, rotina) |
 | `rel1.py` | Tela Relatórios: abre pelo menu, lê a nuvem simulada (~1.000 respostas), Semana/Mês/Dia, toque na barra, offline com respostas do aparelho, 2ª abertura só busca do último dia, computador |
 | `rel2.py` | Leitura da IA (função `analista-ia` simulada): pedir, guardar, reabrir sem pedir de novo, leitura de hoje (pacote com ontem + 7 dias + tipo de hoje), limite do dia, offline; confere que o pacote não leva questão nem gabarito |
+| `sugestao.mjs` | `js/sugestao-simulado.js` (16 checagens: janela desde o último simulado de prova, mínimo 3 e máximo 14 dias, 8+ respostas, até 5 matérias, mais fraca, paradas há 14+ dias, 40 ou 20 questões) |
+| `sug1.py` | Simulado → Rápido: cartão "Sugestão do app", cores na lista de matérias, "Usar sugestão", volta ao mudar, offline |
 | `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
 | `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
 | `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |
