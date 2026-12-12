@@ -10,7 +10,10 @@
 import { esc } from './ui.js';
 import { icone } from './icones.js';
 import { cfgVazia, cfgParaReceita, receitaParaCfg, receitaComoTexto, montarPelaReceita, contarPorAssunto, contarFeitasPorAssunto, estadoCobertura, normalizar as normalizarTexto } from './receita.js';
-import { lerLocal as ler, gravarLocal as gravar } from './util.js';
+import { lerLocal as ler, gravarLocal as gravar, diaLocal, plural } from './util.js';
+import { lerCache as lerDiasGuardados, montarDias } from './relatorios.js';
+import { lerRetratos } from './retrato.js';
+import { sugerirSimulado, DIAS_PARADA } from './sugestao-simulado.js';
 
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const CHAVE_CONFIG = 'appEstudos_SimuladoConfig';
@@ -381,6 +384,33 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
             ${total < sr.pedidas ? `<p class="sm-ajuste" role="status">${icone('alerta')}Você pediu ${sr.pedidas}, mas só há ${total} com essas matérias.</p>` : ''}
             <p class="mt-legenda">Origem: 70% questões novas e 30% do seu Caderno de erros, em cada matéria. Se faltar erro, entram novas; se faltar nova, entram já vistas.</p>`;
     }
+    // ---------- 12/12: Sugestão do app (o que estudou desde o último simulado) ----------
+    let sug = null;
+    function calcularSugestao() {
+        const hoje = diaLocal();
+        const tipoHoje = ler('focopro_lab_dia_tipo', null);
+        const diaDeSimulado = Boolean(tipoHoje && tipoHoje.dia === hoje && (tipoHoje.escolhido || tipoHoje.sugerido) === 'simulado');
+        sug = sugerirSimulado({ dias: montarDias(lerDiasGuardados(null), lerRetratos()), simulados: historico, hoje, disponiveis: materiasDisponiveis().map(([m]) => m), diaDeSimulado });
+        return sug;
+    }
+    const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    const mesmaLista = (a, b) => a.length === b.length && a.every((x) => b.includes(x));
+    function htmlSugestao() {
+        const sg = sug || calcularSugestao();
+        if (sg.semBase) return `<div class="sm-sug sm-sug-vazia"><p class="sm-sug-tit">${icone('alvo')}Sugestão do app</p><p class="sm-sug-txt">Ainda sem base para sugerir: estude alguns dias ou abra os Relatórios uma vez com internet.</p></div>`;
+        const aplicada = mesmaLista(rp.materias, sg.materias) && rp.qtd === sg.qtd;
+        const desde = sg.ultimoSimulado ? `Desde o último simulado (${ddmm(sg.ultimoSimulado)})` : `Nos últimos dias (desde ${ddmm(sg.desde)})`;
+        const lista = sg.materias.map((m) => `<b>${esc(curto(m))}</b> (${sg.detalhe[m].n})`).join(', ');
+        const paradas = Object.entries(sg.paradas);
+        return `<div class="sm-sug">
+            <p class="sm-sug-tit">${icone('alvo')}Sugestão do app</p>
+            <p class="sm-sug-txt">${desde} você estudou ${lista}. Hora de testar ${sg.materias.length === 1 ? 'essa matéria' : 'essas matérias'} sem consulta.</p>
+            ${sg.maisFraca ? `<p class="sm-sug-txt">Atenção em <b>${esc(curto(sg.maisFraca.materia))}</b>: ${sg.maisFraca.pct}% de acerto nesses dias, o menor da lista.</p>` : ''}
+            ${paradas.length ? `<p class="sm-sug-txt sm-sug-parada">${paradas.map(([m, d]) => `${esc(curto(m))} está parada há ${d} dias`).join('; ')}. Não entra na sugestão; vale estudar antes de testar.</p>` : ''}
+            <button type="button" class="sm-sug-usar${aplicada ? ' aplicada' : ''}" data-sm="rp-sugestao" ${aplicada ? 'aria-pressed="true"' : ''}>${aplicada ? `${icone('certo')}Sugestão aplicada` : `Usar sugestão: ${sg.qtd} questões, ${plural(sg.materias.length, 'matéria', 'matérias')}`}</button>
+        </div>`;
+    }
+
     function htmlAbas() {
         const abas = [['rapido', 'Rápido'], ...(modelo ? [['prova', 'Prova completa']] : []), ['meu', 'Do meu jeito']];
         return `<div class="sm-abas" role="tablist" aria-label="Tipo de simulado">${abas.map(([k, t]) => `<button type="button" role="tab" class="sm-aba${aba === k ? ' ativa' : ''}" data-sm="aba" data-v="${k}" aria-selected="${aba === k}">${t}</button>`).join('')}</div>`;
@@ -396,11 +426,18 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         const guardadas = lerReceitas();
         return `<section class="sm-sec">
             <p class="sm-intro">Poucas escolhas e um botão. O resto o app decide e mostra no resumo.</p>
+            ${htmlSugestao()}
             <h3 class="sm-sec-titulo">Quantas questões</h3>
             <div class="sm-chips sm-g4">${OPCOES_QTD.map(n => chip('rp-qtd', n, String(n), rp.qtd === n)).join('')}</div>
             <h3 class="sm-sec-titulo">Matérias</h3>
             <div class="sm-chips sm-g2">${chip('rp-todas', '1', modelo ? 'Todas (como na prova)' : 'Todas', todas)}${chip('rp-escolher', '1', todas ? 'Escolher matérias' : `Escolhidas: ${rp.materias.length}`, !todas)}</div>
-            ${rp.abrirMaterias || !todas ? `<div class="sm-mat-lista">${mats.map(([m, n]) => { const on = rp.materias.includes(m); return `<button type="button" class="sm-mat${on ? ' ativo' : ''}" data-sm="rp-mat" data-v="${esc(m)}" aria-pressed="${on}"><span>${esc(curtoM(m))}</span><span class="mt-disp">${n}</span></button>`; }).join('')}</div>` : ''}
+            ${rp.abrirMaterias || !todas ? `<div class="sm-mat-lista">${mats.map(([m, n]) => {
+                const on = rp.materias.includes(m);
+                const est = sug && sug.detalhe[m], par = sug && sug.paradas[m];
+                const marca = est ? ` sm-mat-estudou` : par ? ' sm-mat-parada' : '';
+                const tag = est ? `<small class="sm-mat-tag">estudou ${est.n}</small>` : par ? `<small class="sm-mat-tag">parada há ${par} dias</small>` : '';
+                return `<button type="button" class="sm-mat${on ? ' ativo' : ''}${marca}" data-sm="rp-mat" data-v="${esc(m)}" aria-pressed="${on}"><span class="sm-mat-nome">${esc(curtoM(m))}${tag}</span><span class="mt-disp">${n}</span></button>`; }).join('')}</div>
+            ${sug && !sug.semBase ? `<p class="sm-mat-legenda"><span class="sm-leg-estudou" aria-hidden="true"></span>estudou desde o último simulado${Object.keys(sug.paradas).length ? `<span class="sm-leg-parada" aria-hidden="true"></span>parada há ${DIAS_PARADA}+ dias` : ''}</p>` : ''}` : ''}
             <h3 class="sm-sec-titulo">Tempo</h3>
             <div class="sm-chips sm-g2">${chip('rp-tempo', 'sugerido', `Com tempo (${tempoSugerido(total || rp.qtd)} min)`, rp.tempo === 'sugerido')}${chip('rp-tempo', 'sem', 'Livre', rp.tempo === 'sem')}</div>
             ${htmlResumo(sr, textoMaterias)}
@@ -660,6 +697,7 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         if (a === 'item') { aberto = aberto === v ? null : v; return desenhar(); }
         // v245: abas, Rápido e Prova completa
         if (a === 'aba') { aba = v; gravar(CHAVE_ABA, aba); desenhar(); corpo.scrollTop = 0; return; }
+        if (a === 'rp-sugestao') { if (!sug || sug.semBase) return; rp.materias = [...sug.materias]; rp.qtd = sug.qtd; rp.abrirMaterias = true; guardarRapido(); return desenhar(); }
         if (a === 'rp-qtd') { rp.qtd = Number(v); guardarRapido(); return desenhar(); }
         if (a === 'rp-todas') { rp.materias = []; rp.abrirMaterias = false; guardarRapido(); return desenhar(); }
         if (a === 'rp-escolher') { rp.abrirMaterias = true; return desenhar(); }
@@ -756,8 +794,17 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
     const sair = el.querySelector('.sm-sair');
     if (sair) sair.focus();
     // Histórico completo (aparelho + nuvem) chega depois, sem travar a tela
+    // os dias guardados pelos Relatórios ficam velhos? com internet, atualiza e refaz a sugestão (sem travar a tela)
+    {
+        const c = lerDiasGuardados(null);
+        if (navigator.onLine !== false && (!c || Date.now() - (c.atualizadoEm || 0) > 2 * 3600 * 1000)) {
+            import('./relatorios-tela.js').then((m) => m.atualizarDiasDaNuvem()).then((novo) => {
+                if (novo && document.body.contains(el)) { calcularSugestao(); if (!mt.folha && aba === 'rapido') desenhar(); }
+            }).catch(() => {});
+        }
+    }
     if (typeof carregarHistorico === 'function') {
-        carregarHistorico().then((l) => { if (Array.isArray(l) && document.body.contains(el)) { historico = l; if (!mt.folha) desenhar(); } }).catch(() => {});
+        carregarHistorico().then((l) => { if (Array.isArray(l) && document.body.contains(el)) { historico = l; calcularSugestao(); if (!mt.folha) desenhar(); } }).catch(() => {});
     }
 }
 
