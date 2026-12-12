@@ -9,6 +9,7 @@ import { aplicarResposta, novoRegistro } from './revisao.js';
 import { showToast } from './notifications.js';
 import { icone } from './icones.js';
 import { registrarMarca } from './simulado-tela.js';
+import { registrarRespostaNoRetrato } from './retrato.js';
 
 // ---------- 1. CONTROLE DO TEMPO E CRONÔMETRO ----------
 let timerInterval = null;
@@ -174,6 +175,7 @@ export async function finalizarSimulado(simulado, container, porId, historico, q
             aplicarResposta(h, { acertou, confianca, momento: Date.now(), letra: letraDada });
             h.gabaritoRevelado = resultado.gabarito; // sobrevive ao F5 e viaja pra nuvem (U9)
             registrarDiaDeEstudo();
+            registrarRespostaNoRetrato({ materia: q.materia || 'Geral', acertou, confianca, origem: 'simulado' }); // retrato diário
             respostasParaNuvem.push({
                 questaoId: idStr,
                 materia: q.materia || 'Geral',

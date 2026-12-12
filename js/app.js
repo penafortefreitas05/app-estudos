@@ -21,7 +21,7 @@ import { lerBloco, gravarBloco, limparBloco, suspenderBloco, resumoDoBloco, diag
 // ==================== FIM ====================
 
 // ---------- 1.2 Supabase (banco e cliente) ----------
-import { supabaseClient, salvarRespostaNoHistorico, enviarFilaPendente, enviarFilaFavoritosPendente, limparFilaPendente, carregarTodasQuestoes, apagarHistoricoDoUsuario, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem, apagarFavoritosDoUsuario, limparFilaFavoritosPendente, corrigirResposta, exportarBackupDoBanco, carregarRespostasRecentes, respostasPendentesNaFila, pedirExplicacaoIA, lerFilaDoDiaNuvem, gravarFilaDoDiaNuvem, lerPerfilNuvem, gravarPerfilNuvem, salvarSimuladoNuvem, listarSimuladosNuvem, baixarPacoteOffline, definirGabaritosOffline, definirUsuarioOffline, nuvemResponde, listarRetestesNuvem, listarAprendidosNuvem, gravarAprendidosNuvem, gravarRetesteNuvem, apagarRetesteNuvem } from './supabase.js';
+import { supabaseClient, salvarRespostaNoHistorico, enviarFilaPendente, enviarFilaFavoritosPendente, limparFilaPendente, carregarTodasQuestoes, apagarHistoricoDoUsuario, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem, apagarFavoritosDoUsuario, limparFilaFavoritosPendente, corrigirResposta, exportarBackupDoBanco, carregarRespostasRecentes, respostasPendentesNaFila, pedirExplicacaoIA, lerFilaDoDiaNuvem, gravarFilaDoDiaNuvem, lerPerfilNuvem, gravarPerfilNuvem, salvarSimuladoNuvem, listarSimuladosNuvem, baixarPacoteOffline, definirGabaritosOffline, definirUsuarioOffline, nuvemResponde, listarRetestesNuvem, listarAprendidosNuvem, gravarAprendidosNuvem, gravarRetesteNuvem, apagarRetesteNuvem, gravarRetratosNuvem } from './supabase.js';
 
 // ---------- 1.3 Autenticação ----------
 import { criarConta, entrar, sair, enviarLinkRedefinicao, redefinirSenha } from './auth.js';
@@ -41,6 +41,8 @@ import {
 // ---------- 1.45 Revisão espaçada ----------
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
 import { missoesPorDia } from './lab-feitas.js';
+import { registrarRespostaNoRetrato, fotografarDia, retratosPendentes, marcarEnviados, idDoAparelho } from './retrato.js';
+import { calcularAtributos } from './personagem.js';
 import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, focoPrioritario, totalRespondidas, htmlHomePainel, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
@@ -913,6 +915,8 @@ export async function responder(card, botao) {
 
     salvarHistorico(historico);
     registrarDiaDeEstudo();
+    registrarRespostaNoRetrato({ materia: h.materia, acertou, confianca }); // retrato diário (IA analista)
+    agendarRetrato();
 
     // 4. REVELAR O GABARITO NA TELA E ATUALIZAR PLACAR
     revelar(card, q, letraEscolhida, { confianca, temIA: () => Boolean(usuarioAtual) });
@@ -2319,6 +2323,7 @@ export async function carregarBancoDeQuestoes(questoesChegando = null) {
     atualizarPlacar(historico, questoes);
     aplicarFiltros();
     iniciarPrimeirosPassos();
+    agendarRetrato(3000); // foto do dia ao abrir (o motor do dia já registrou o tipo)
 }
 
 // ---------- Tela de entrada do visitante ----------
@@ -2662,6 +2667,31 @@ function resultadoDoDia() {
     });
     return { respondidas, errosCerteza, missoes: (missoesPorDia(1)[0] || {}).lab + (missoesPorDia(1)[0] || {}).bolso || 0 };
 }
+// ---------- Retrato diário (IA analista, 12/2026) ----------
+// A contagem de cada resposta é gravada na hora (responder e simulado). Aqui: a foto do dia, alguns
+// segundos depois de responder e ao abrir o app (atributos, tipo do dia, missões), e o envio para a
+// nuvem dos dias pendentes deste aparelho. Sem rede ou sem login: fica no aparelho para a próxima vez.
+let timerRetrato = null;
+let enviandoRetratos = false;
+export function agendarRetrato(espera = 4000) {
+    clearTimeout(timerRetrato);
+    timerRetrato = setTimeout(() => {
+        try {
+            if (questoes.length) fotografarDia({ atributos: calcularAtributos(questoes, historico), missoes: missoesPorDia(1)[0] || null });
+        } catch (e) { /* o retrato é medição: nunca atrapalha o estudo */ }
+        enviarRetratos();
+    }, espera);
+}
+async function enviarRetratos() {
+    if (enviandoRetratos || !usuarioAtual || navigator.onLine === false) return;
+    const pendentes = retratosPendentes();
+    if (!pendentes.length) return;
+    enviandoRetratos = true;
+    try { if (await gravarRetratosNuvem(idDoAparelho(), pendentes)) marcarEnviados(pendentes); }
+    finally { enviandoRetratos = false; }
+}
+window.addEventListener('online', () => { enviarRetratos(); });
+
 function abrirAnotacoesApp() { import('./anotacoes.js').then(m => m.abrirAnotacoes()).catch(() => showToast("Não deu para abrir as Anotações. Atualize o app e tente de novo.")); }
 
 function questoesParaRevisarHoje() {
