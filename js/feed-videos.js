@@ -13,13 +13,12 @@
 import { esc } from './ui.js';
 import { icone } from './icones.js';
 import { formatarDuracao, formatarTamanho, videoVisto, marcarVideoVisto, videoBaixado, baixarVideo, removerVideo } from './video-aprenda.js';
+import { lerLocal as ler, gravarLocal as gravar } from './util.js';
 
 const CHAVE_POSICAO = 'appEstudos_FeedVideosPosicao';
 const CHAVE_DICA = 'appEstudos_FeedDicaVista';
 
 const urlAbsoluta = (arquivo) => new URL(arquivo, document.baseURI).href;
-function ler(chave, padrao) { try { const v = JSON.parse(localStorage.getItem(chave)); return v ?? padrao; } catch (e) { return padrao; } }
-function gravar(chave, v) { try { localStorage.setItem(chave, JSON.stringify(v)); } catch (e) { /* segue sem guardar */ } }
 
 // ---------- Regras puras ----------
 // grupos: [{ materia, assuntos: [{ assunto }] }] na ordem do Aprender

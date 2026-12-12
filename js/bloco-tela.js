@@ -14,8 +14,8 @@ import {
     resumoDoBloco, retestesDoDia, criarReteste
 } from './bloco.js';
 import { TIPOS, ORDEM_TIPOS, icTipo, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
+import { semAcento } from './util.js';
 
-const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 // ctx: {
 //   assuntos: () => [{ materia, assunto, nQuestoes, nCartoes }],

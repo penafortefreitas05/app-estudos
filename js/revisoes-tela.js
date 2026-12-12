@@ -11,6 +11,7 @@ import { icone } from './icones.js';
 import { venceHoje, formatarDiaCurto, excluirDaRevisao, devolverARevisao, TETO_DIARIO, compararPrioridade, planejarDistribuicao, aplicarDistribuicao, totalAdiadas, desfazerDistribuicao, somarDias } from './revisao.js';
 import { diaLocal } from './storage.js';
 import { TIPOS_ERRO, lerDiagnosticos, gravarDiagnostico } from './bloco.js';
+import { plural } from './util.js';
 
 const PAGINA = 10;
 export const ABAS = [['hoje', 'Para revisar'], ['agendadas', 'Em espera'], ['fora', 'Fora da revisão']];
@@ -61,7 +62,6 @@ export function perguntaJustificar(h) {
 }
 
 const nomeTipo = (id) => (TIPOS_ERRO.find((t) => t.id === id) || {}).nome || '';
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 /**
  * opcoes.questoes, opcoes.historico: dados atuais (o histórico é o mesmo objeto do app)

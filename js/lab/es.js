@@ -9,10 +9,11 @@ import { esc } from '../ui.js';
 import { MISSOES_ES, RESUMOS } from './es-missoes.js';
 import { irPara, BOTOES_LAB } from './navegar.js';
 import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
+import { lerLocal, gravarLocal } from '../util.js';
 
 const CHAVE = 'focopro_lab_es_missoes';
-const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
-const gravar = v => { try { localStorage.setItem(CHAVE, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
+const ler = () => lerLocal(CHAVE, {}) || {};
+const gravar = v => gravarLocal(CHAVE, v);
 
 export function abrirLabES() {
     if (document.querySelector('.bancada')) return;

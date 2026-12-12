@@ -11,6 +11,7 @@ import { diaLocal } from './storage.js';
 import { esc } from './ui.js';
 import { prioridadesDeRecuperacao } from './prioridade.js';
 import { resumirPorDia, renderizarMeuDia } from './meu-dia.js';
+import { plural } from './util.js';
 
 const NOMES_DIA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 const UM_DIA = 24 * 60 * 60 * 1000;
@@ -79,7 +80,6 @@ export function totalRespondidas(historico) {
 }
 
 const curto = (m) => String(m || '').replace(/\s*[&,(].*$/, '');
-const plural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
 
 function htmlOntem(o, totalFeitas) {
     if (!totalFeitas) return '<p class="home-vazio">Seu painel começa a preencher assim que você responder as primeiras questões.</p>';

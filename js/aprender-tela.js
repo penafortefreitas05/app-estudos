@@ -17,6 +17,7 @@ import { ordenarAssuntos } from './ordem-assuntos.js';
 import { carregarVideos, videosDoAssunto, abrirVideo, videoVisto } from './video-aprenda.js';
 import { montarTrilha, resumoTrilha, indiceParaRetomar, abrirFeed } from './feed-videos.js';
 import { assuntosComCartoes, abrirLeitura, lerAprendidos, assuntoAprendido, migrarEntendidos } from './leitura.js';
+import { semAcento } from './util.js';
 
 const CHAVE_ULTIMO = 'appEstudos_AprenderUltimo';
 
@@ -71,7 +72,6 @@ export function escolherContinuar(grupos, ultimo, aprendidos = {}) {
     return null;
 }
 
-const semAcento = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 
 // Filtra os assuntos de uma matéria por situação e por texto
 export function filtrarAssuntos(assuntos, filtro, busca, aprendidos = {}) {

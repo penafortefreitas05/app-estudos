@@ -14,19 +14,13 @@ import { MISSOES } from './missoes.js';
 import { MISSOES_BOLSO, CAPITULOS } from './bolso-missoes.js';
 import { criarBD } from './bolso-bd.js';
 import { registrarMissaoFeita } from '../lab-feitas.js';
+import { lerLocal, gravarLocal, ordemFixa } from '../util.js';
 
 const CHAVE = 'focopro_lab_bolso_missoes';
-const ler = () => { try { return JSON.parse(localStorage.getItem(CHAVE) || '{}') || {}; } catch (e) { return {}; } };
-const gravar = v => { try { localStorage.setItem(CHAVE, JSON.stringify(v)); } catch (e) { /* sem espaço */ } };
+const ler = () => lerLocal(CHAVE, {}) || {};
+const gravar = v => gravarLocal(CHAVE, v);
 const ICONE = { pc: '💻', notebook: '💻', servidor: '🗄️', impressora: '🖨️', switch: '🔀', roteador: '📡' };
 
-// Embaralha sempre do mesmo jeito para a mesma missão (a certa não fica sempre na mesma posição)
-function ordemFixa(n, semente) {
-    let h = 0; for (const c of semente) h = (h * 31 + c.charCodeAt(0)) >>> 0;
-    const idx = Array.from({ length: n }, (_, i) => i);
-    for (let i = n - 1; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; const j = h % (i + 1); [idx[i], idx[j]] = [idx[j], idx[i]]; }
-    return idx;
-}
 
 // ---------- terminal: os mesmos comandos da bancada, chamando o motor ----------
 export function executar(rede, est, a, cmdTxt) {

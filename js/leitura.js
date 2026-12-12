@@ -14,6 +14,7 @@
 import { abrirVideo, formatarDuracao } from './video-aprenda.js';
 import { esc } from './ui.js';
 import { icone } from './icones.js';
+import { diaLocal } from './util.js';
 
 const ARQUIVO_CARTOES = './data/aprender-cartoes.json';
 const CHAVE_APRENDIDOS = 'appEstudos_AprenderAprendidos';
@@ -51,7 +52,7 @@ export async function assuntosComCartoes() {
 
 // ---------- "Aprendi" por assunto, guardado no aparelho ----------
 const chaveAssunto = (materia, assunto) => `${materia}|${assunto}`;
-const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const hojeLocal = () => diaLocal();
 
 // { "materia|assunto": { data: "AAAA-MM-DD", nivel: 0 } }
 export function lerAprendidos() {

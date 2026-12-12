@@ -9,6 +9,7 @@ import { venceHoje, somarDias, atualizarFilaDoDia, naFila, filaDeHoje, TETO_DIAR
 import { NIVEIS, ORDEM_MACROS } from './api.js';
 import { atualizarMetaNaTela } from './primeiros-passos.js';
 import { icone, iconeDaMateria } from './icones.js';
+import { esc } from './util.js';
 
 // Matéria "a reforçar": abaixo deste % de acerto, com pelo menos esta quantidade de respostas
 // (sem o mínimo, 1 erro em 1 questão já marcaria a matéria como crítica)
@@ -16,15 +17,8 @@ const LIMITE_CRITICO = 60;
 const MIN_RESPOSTAS_CRITICO = 5;
 
 // ---------- 1. UTILITÁRIOS DE TEXTO E SEGURANÇA ----------
-export function esc(texto) {
-    if (texto === null || texto === undefined) return "";
-    return String(texto)
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#039;");
-}
+// esc() mora em util.js; continua saindo daqui porque muitos arquivos importam de ui.js
+export { esc };
 
 export function formatarTempo(segundos) {
     if (isNaN(segundos) || segundos < 0) return "00:00";

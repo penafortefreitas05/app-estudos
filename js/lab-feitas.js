@@ -5,6 +5,7 @@
 // entrar no backup "Salvar meu progresso"). Para os dias antes deste registro existir, usa a data "em" que cada
 // laboratório já guardava no seu progresso. A mesma missão conta uma vez por dia. Tudo local: funciona sem internet.
 
+import { diaLocal, lerLocal as ler } from './util.js';
 const LOG = 'focopro_lab_feitas_log';
 const MAX_LOG = 800;
 // [chave do progresso, tipo]
@@ -12,13 +13,9 @@ const FONTES = [
     ['focopro_lab_missoes', 'lab'], ['focopro_lab_so_missoes', 'lab'], ['focopro_lab_bd_missoes', 'lab'], ['focopro_lab_es_missoes', 'lab'],
     ['focopro_lab_bolso_missoes', 'bolso'], ['focopro_lab_bolso_bd_missoes', 'bolso']
 ];
-const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? padrao : v; } catch (e) { return padrao; } };
 
-// Data local AAAA-MM-DD (o toISOString daria o dia de Greenwich: depois das 21h no Brasil já seria amanhã)
-export function diaLocal(d = new Date()) {
-    const x = d instanceof Date ? d : new Date(d);
-    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-}
+// Data local AAAA-MM-DD: vem de util.js (os laboratórios importam daqui)
+export { diaLocal };
 
 export function registrarMissaoFeita(fonte, id) {
     try {

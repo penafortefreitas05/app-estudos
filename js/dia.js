@@ -1,4 +1,5 @@
 import { icone } from './icones.js';
+import { diaLocal, lerLocal as ler, gravarLocal as gravar } from './util.js';
 // ============================================================
 // js/dia.js - Motor do dia: que TIPO de dia é hoje e quais passos ele tem (FocoPro, v253, 02/12/2026)
 // ============================================================
@@ -75,13 +76,8 @@ export function passosDoTipo(tipo, reestudar = null, anotacoes = null) {
 }
 
 // ---------- datas ----------
-export function diaLocal(d = new Date()) {
-    const x = d instanceof Date ? d : new Date(d);
-    return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`;
-}
+export { diaLocal };
 function diaAnterior(dia, n) { const d = new Date(`${dia}T12:00:00`); d.setDate(d.getDate() - n); return diaLocal(d); }
-const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? padrao : v; } catch (e) { return padrao; } };
-const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem espaço: segue */ } };
 
 // ---------- números que a regra usa (tudo do aparelho: funciona sem internet) ----------
 // historico: { id: { erros, ultimaResposta, ultimaConfianca, ultimaData, excluidaRevisao } }

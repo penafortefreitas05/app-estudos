@@ -10,6 +10,7 @@ import { esc } from './ui.js';
 import { icone } from './icones.js';
 import { formatarDiaCurto } from './revisao.js';
 import { TETO_ERROS_BLOCO, TIPOS_ERRO, TEMPO_ORIENTATIVO_MIN, lerDiagnosticos, gravarDiagnostico, apagarDiagnostico, diagnosticadosHoje } from './bloco.js';
+import { lerLocal as ler, gravarLocal as gravar, diaLocal } from './util.js';
 
 const CHAVE_EXPLICACOES = 'appEstudos_ExplicacoesIA';
 const CHAVE_USO_IA = 'appEstudos_UsoIA';
@@ -76,9 +77,7 @@ export function materiasDe(itens) {
     return Object.entries(m).sort((a, b) => b[1] - a[1]);
 }
 
-const hojeLocal = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-function ler(chave, padrao) { try { const v = JSON.parse(localStorage.getItem(chave)); return v ?? padrao; } catch (e) { return padrao; } }
-function gravar(chave, v) { try { localStorage.setItem(chave, JSON.stringify(v)); } catch (e) { /* segue sem guardar */ } }
+const hojeLocal = () => diaLocal();
 
 const chaveExplicacao = (q, letra) => `${q.id}|${letra}`;
 export const explicacaoGuardada = (q, letra) => ler(CHAVE_EXPLICACOES, {})[chaveExplicacao(q, letra)] || '';

@@ -20,6 +20,7 @@
 //     · Acerto na dúvida volta em 2 dias (antes, 1).
 
 import { diaLocal } from './storage.js';
+import { somarDias } from './util.js';
 
 // Dias até a próxima revisão, por nível
 export const INTERVALOS = [1, 7, 14, 30]; // 30/11/2026: acerto com certeza volta em 7 dias ou mais, crescendo (era 1, 3, 7, 21)
@@ -36,11 +37,8 @@ function dominar(h, hoje) {
     h.revisaoEm = somarDias(hoje, CHECAGENS[0]);
 }
 
-// Soma dias a uma data "AAAA-MM-DD" no calendário local
-export function somarDias(dia, n) {
-    const [a, m, d] = dia.split('-').map(Number);
-    return diaLocal(new Date(a, m - 1, d + n));
-}
+// Soma dias a uma data "AAAA-MM-DD" no calendário local: vem de util.js
+export { somarDias };
 
 export function novoRegistro() {
     return {

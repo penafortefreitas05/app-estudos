@@ -17,11 +17,10 @@ const TODAS = [...MISSOES_BD, ...MISSOES_TX, ...MISSOES_NF];
 const TX_LIVRE = { T1: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 10 }, { tipo: 'commit' }], T2: [{ tipo: 'ler' }, { tipo: 'escrever', delta: 20 }, { tipo: 'commit' }] };
 import { irPara, BOTOES_LAB } from './navegar.js';
 import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
+import { lerLocal as ler, gravarLocal as gravar } from '../util.js';
 
 const CHAVE_MISSOES = 'focopro_lab_bd_missoes';
 const LIMITE = 60;
-const ler = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? padrao : v; } catch (e) { return padrao; } };
-const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sem armazenamento */ } };
 const MUDA = /^\s*(insert|update|delete|create|drop|alter|begin|commit|end|rollback|replace|savepoint|release)\b/i;
 
 // Separa comandos por ';' fora de aspas

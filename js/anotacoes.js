@@ -9,6 +9,7 @@
 
 import { esc } from './ui.js';
 import { icone } from './icones.js';
+import { lerLocal, gravarLocal, diaLocal, somarDias, semAcento } from './util.js';
 
 const CHAVE = 'focopro_notas_aulas';
 const INTERVALOS = [1, 7, 30, 60];
@@ -49,7 +50,6 @@ export function palpiteMateria(texto) {
 }
 
 // ---------- Leitura do texto ----------
-const semAcento = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 function ehTitulo(linha) {
     const t = linha.trim();
     if (!t || t.length > 48) return false;
@@ -184,10 +184,10 @@ export function htmlCartao(nota, materia, { abrirTudo = false } = {}) {
 }
 
 // ---------- Guardar e revisar ----------
-const ler = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE)); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } };
-const gravar = (v) => { try { localStorage.setItem(CHAVE, JSON.stringify(v)); return true; } catch (e) { return false; } };
-const hojeISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const somarDias = (n) => { const d = new Date(); d.setHours(12); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const ler = () => { const v = lerLocal(CHAVE, null); return v && typeof v === 'object' && !Array.isArray(v) ? v : {}; };
+const gravar = (v) => gravarLocal(CHAVE, v);
+const hojeISO = () => diaLocal();
+const daquiA = (n) => somarDias(diaLocal(), n);
 const dataCurta = (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : '';
 export function totalParaRevisar() { const h = hojeISO(); return Object.values(ler()).filter(n => n.proxima && n.proxima <= h).length; }
 
@@ -323,7 +323,7 @@ export function abrirAnotacoes() {
             const todas = ler();
             const id = atual || `a${Date.now().toString(36)}`;
             const antes = todas[id] || {};
-            todas[id] = { ...antes, id, texto, materia, titulo: nota.titulo, criada: antes.criada || hojeISO(), proxima: antes.proxima !== undefined ? antes.proxima : somarDias(INTERVALOS[0]), etapa: antes.etapa || 0, revisoes: antes.revisoes || 0 };
+            todas[id] = { ...antes, id, texto, materia, titulo: nota.titulo, criada: antes.criada || hojeISO(), proxima: antes.proxima !== undefined ? antes.proxima : daquiA(INTERVALOS[0]), etapa: antes.etapa || 0, revisoes: antes.revisoes || 0 };
             if (!gravar(todas)) { aviso = 'Não deu para salvar (memória do aparelho cheia?).'; return desenhar(); }
             aviso = atual ? 'Anotação atualizada.' : `Salva. Primeira revisão em ${dataCurta(todas[id].proxima)}.`;
             tela = 'lista'; aba = 'todas'; atual = null; return desenhar();
@@ -338,8 +338,8 @@ export function abrirAnotacoes() {
         }
         if (a === 'revisei') {
             const todas = ler(); const n = todas[atual]; if (!n) return;
-            if (t.dataset.v === 'bem') { n.etapa = (n.etapa || 0) + 1; n.proxima = n.etapa < INTERVALOS.length ? somarDias(INTERVALOS[n.etapa]) : null; }
-            else { n.etapa = 0; n.proxima = somarDias(1); }
+            if (t.dataset.v === 'bem') { n.etapa = (n.etapa || 0) + 1; n.proxima = n.etapa < INTERVALOS.length ? daquiA(INTERVALOS[n.etapa]) : null; }
+            else { n.etapa = 0; n.proxima = daquiA(1); }
             n.revisoes = (n.revisoes || 0) + 1; n.ultimaRevisao = hojeISO();
             gravar(todas);
             aviso = n.proxima ? `Revisada. Próxima em ${dataCurta(n.proxima)}.` : 'Revisada. Ciclo de revisões concluído.';
