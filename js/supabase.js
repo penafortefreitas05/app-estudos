@@ -1146,6 +1146,31 @@ export async function lerRetratosNuvem(desdeDia) {
     } catch (e) { return null; }
 }
 
+// ---------- Relatórios (IA analista, fatia 2) ----------
+// Respostas desde o começo de um dia (ou todas), só com o que o relatório conta. null = sem rede ou sem login.
+// Junta as respostas deste aparelho que ainda estão na fila (gravadas offline, não chegaram à nuvem).
+export async function lerRespostasParaRelatorio(desdeDia) {
+    let user = null;
+    try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        user = session?.user || null;
+    } catch (e) { /* sem sessão */ }
+    if (!user) return null;
+    const inicio = desdeDia ? (() => { const [a, m, d] = desdeDia.split('-').map(Number); return new Date(a, m - 1, d, 0, 0, 0, 0).toISOString(); })() : null;
+    try {
+        const linhas = await buscarTodasAsPaginas(() => {
+            let c = supabaseClient.from('historico_respostas').select('questao_id, materia, acertou, confianca, created_at').eq('user_id', user.id);
+            if (inicio) c = c.gte('created_at', inicio);
+            return c.order('created_at', { ascending: true }).order('id', { ascending: true });
+        });
+        const fila = lerFila().filter(l => l && l.questao_id && l.created_at && (!l.user_id || l.user_id === user.id) && (!inicio || l.created_at >= inicio));
+        return { userId: user.id, linhas: [...linhas, ...fila] };
+    } catch (erro) {
+        console.warn('[FocoPro] Relatórios: não deu para ler as respostas:', erro.message);
+        return null;
+    }
+}
+
 // ---------- Histórico de simulados (nuvem) ----------
 // reg: { id, em (ISO), total, acertos, brancos, segundos, porTempo, concurso, porMateria }
 export async function salvarSimuladoNuvem(reg) {
