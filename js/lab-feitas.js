@@ -11,7 +11,7 @@ const MAX_LOG = 800;
 // [chave do progresso, tipo]
 const FONTES = [
     ['focopro_lab_missoes', 'lab'], ['focopro_lab_so_missoes', 'lab'], ['focopro_lab_bd_missoes', 'lab'], ['focopro_lab_es_missoes', 'lab'],
-    ['focopro_lab_bolso_missoes', 'bolso'], ['focopro_lab_bolso_bd_missoes', 'bolso']
+    ['focopro_lab_bolso_missoes', 'bolso'], ['focopro_lab_bolso_bd_missoes', 'bolso'], ['focopro_lab_jogo_missoes', 'bolso']
 ];
 
 // Data local AAAA-MM-DD: vem de util.js (os laboratórios importam daqui)

@@ -50,3 +50,5 @@ Esta pasta não é publicada (`.vercelignore`).
 | `rel1.py` | Tela Relatórios: abre pelo menu, lê a nuvem simulada (~1.000 respostas), Semana/Mês/Dia, toque na barra, offline com respostas do aparelho, 2ª abertura só busca do último dia, computador |
 | `rel2.py` | Leitura da IA (função `analista-ia` simulada): pedir, guardar, reabrir sem pedir de novo, leitura de hoje (pacote com ontem + 7 dias + tipo de hoje), limite do dia, offline; confere que o pacote não leva questão nem gabarito |
 | `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
+| `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
+| `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |
