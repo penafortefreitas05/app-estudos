@@ -182,3 +182,8 @@ body:has(.pj) .dica-card { display: none; }
   .pj-mapa-caixa.resolvido .pj-no rect { animation: none; stroke: var(--c-ok); }
 }
 @media (max-width: 380px) { .pj-regras { grid-template-columns: 1fr; } }
+
+/* capítulos 1–2: o que aconteceu depois (liga um chamado ao próximo) */
+.pj-depois { margin: var(--e-2) 0 0; display: flex; gap: var(--e-2); align-items: flex-start; font-size: var(--t-sm); color: var(--c-texto-2); line-height: 1.5; padding: var(--e-2) var(--e-3); border-radius: var(--r-md); background: var(--c-superficie-2); }
+.pj-depois .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--c-info); }
+.pj-depois b { color: var(--c-texto); }

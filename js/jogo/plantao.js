@@ -275,6 +275,7 @@ export function abrirPlantao(idInicial = null) {
                 <div class="pj-res-topo"><p class="pj-res-tit">${f.escalado ? 'Chamado escalado' : `Chamado #${String(numeroDoChamado(m)).padStart(3, '0')} resolvido`}</p><div class="pj-estrelas">${est3}</div></div>
                 <div class="pj-res-nums"><div><b>${investigacoes * MIN_POR_INVESTIGACAO} min</b><small>de plantão</small></div><div><b>${investigacoes}</b><small>investigações</small></div><div><b class="${errosDiag + errosFix ? 'ruim' : ''}">${errosDiag + errosFix}</b><small>erros</small></div></div>
                 <p class="pj-licao"><b>Para levar:</b> ${esc(m.licao)}</p>
+                ${ex.depois ? `<p class="pj-depois">${icone('relogio')}<span><b>Depois:</b> ${esc(ex.depois)}</span></p>` : ''}
                 ${f.estrelas < 3 ? `<p class="pj-rev-aviso">${icone('repetir')}Revanche em ${DIAS_REVANCHE} dias: este chamado volta para valer as 3 estrelas.</p>` : ''}
             </section>` : ''}
         </div>
