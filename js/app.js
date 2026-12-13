@@ -44,6 +44,7 @@ import {
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
 import { missoesPorDia } from './lab-feitas.js';
 import { registrarRespostaNoRetrato, fotografarDia, retratosPendentes, marcarEnviados, idDoAparelho } from './retrato.js';
+import { tipoPeloHistorico } from './medidas.js';
 import { calcularAtributos } from './personagem.js';
 import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
@@ -911,13 +912,15 @@ export async function responder(card, botao) {
     // A regra de revisão espaçada (agenda, status) fica toda em js/revisao.js
     if (!historico[idChave]) historico[idChave] = novoRegistro();
     const h = historico[idChave];
-    aplicarResposta(h, { acertou, confianca, momento: Date.now(), letra: letraEscolhida });
+    const agoraResp = Date.now();
+    const tipoResp = tipoPeloHistorico(h, agoraResp); // medidas do Protocolo: inédita / retenção (antes de aplicar)
+    aplicarResposta(h, { acertou, confianca, momento: agoraResp, letra: letraEscolhida });
     h.materia = q.materia || 'Geral';
     h.gabaritoRevelado = gabaritoOficial; // sobrevive ao F5 e viaja pra nuvem (U9)
 
     salvarHistorico(historico);
     registrarDiaDeEstudo();
-    registrarRespostaNoRetrato({ materia: h.materia, acertou, confianca }); // retrato diário (IA analista)
+    registrarRespostaNoRetrato({ materia: h.materia, acertou, confianca, tipo: tipoResp }, agoraResp); // retrato diário (IA analista)
     agendarRetrato();
 
     // 4. REVELAR O GABARITO NA TELA E ATUALIZAR PLACAR

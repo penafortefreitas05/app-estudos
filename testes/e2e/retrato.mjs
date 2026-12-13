@@ -8,10 +8,10 @@ R.registrarRespostaNoRetrato({ materia: 'Redes', acertou: false, confianca: 'cer
 R.registrarRespostaNoRetrato({ materia: 'Banco de Dados', acertou: true, confianca: 'duvida', origem: 'simulado' }, noite);
 R.registrarRespostaNoRetrato({ materia: 'Redes', acertou: true }, madrugada); // sem marcação = dúvida, já é o dia 13
 const r12 = R.retratoDe('2026-12-12'), r13 = R.retratoDe('2026-12-13');
-t('total 12', r12.resp, { n: 3, ok: 2, certezaOk: 1, certezaErro: 1, duvidaOk: 1, duvidaErro: 0 });
+t('total 12', r12.resp, { n: 3, ok: 2, certezaOk: 1, certezaErro: 1, duvidaOk: 1, duvidaErro: 0, iN: 0, iOk: 0, rN: 0, rOk: 0 });
 t('materias 12', r12.porMateria, { Redes: { n: 2, ok: 1 }, 'Banco de Dados': { n: 1, ok: 1 } });
 t('origem 12', r12.origem, { questoes: 2, simulado: 1 });
-t('virada do dia', r13.resp, { n: 1, ok: 1, certezaOk: 0, certezaErro: 0, duvidaOk: 1, duvidaErro: 0 });
+t('virada do dia', r13.resp, { n: 1, ok: 1, certezaOk: 0, certezaErro: 0, duvidaOk: 1, duvidaErro: 0, iN: 0, iOk: 0, rN: 0, rOk: 0 });
 // foto do dia com log do motor do dia
 mem.focopro_lab_dia_log = JSON.stringify([{ dia: '2026-12-12', sugerido: 'novo', escolhido: 'erros', resultado: { respondidas: 3, errosCerteza: 1, missoes: 1 } }]);
 R.fotografarDia({ atributos: [{ id: 'logica', valor: null }, { id: 'precisao', valor: 61 }], missoes: { lab: 1, bolso: 0 } }, noite);

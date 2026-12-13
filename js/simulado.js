@@ -10,6 +10,7 @@ import { showToast } from './notifications.js';
 import { icone } from './icones.js';
 import { registrarMarca } from './simulado-tela.js';
 import { registrarRespostaNoRetrato } from './retrato.js';
+import { tipoPeloHistorico } from './medidas.js';
 import { mostrarChamado } from './chamado-erro.js';
 import { aplicarCausas } from './causas-erro.js';
 
@@ -174,10 +175,12 @@ export async function finalizarSimulado(simulado, container, porId, historico, q
 
             if (!historico[idStr]) historico[idStr] = novoRegistro();
             const h = historico[idStr];
-            aplicarResposta(h, { acertou, confianca, momento: Date.now(), letra: letraDada });
+            const agoraResp = Date.now();
+            const tipoResp = tipoPeloHistorico(h, agoraResp); // medidas do Protocolo (antes de aplicar)
+            aplicarResposta(h, { acertou, confianca, momento: agoraResp, letra: letraDada });
             h.gabaritoRevelado = resultado.gabarito; // sobrevive ao F5 e viaja pra nuvem (U9)
             registrarDiaDeEstudo();
-            registrarRespostaNoRetrato({ materia: q.materia || 'Geral', acertou, confianca, origem: 'simulado' }); // retrato diário
+            registrarRespostaNoRetrato({ materia: q.materia || 'Geral', acertou, confianca, origem: 'simulado', tipo: tipoResp }, agoraResp); // retrato diário
             respostasParaNuvem.push({
                 questaoId: idStr,
                 materia: q.materia || 'Geral',

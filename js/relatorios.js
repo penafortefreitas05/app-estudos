@@ -10,34 +10,58 @@
 //   - retrato diário (js/retrato.js): atributos do candidato, tipo do dia, missões; e as respostas
 //     deste aparelho nos dias que a nuvem ainda não trouxe (offline no navio).
 import { lerLocal, gravarLocal, diaLocal, somarDias } from './util.js';
+import { tipoDaResposta } from './medidas.js';
 
 export const CHAVE_DIAS = 'focopro_relatorio_dias';
-const VERSAO = 1;
+// v2 (v277): conta inéditas e retenção (as medidas do Protocolo); o cache antigo é refeito da nuvem
+const VERSAO = 2;
 export const MIN_COMPARAR = 20;          // respostas no período para comparar com o anterior
 export const MIN_MATERIA = 8;            // respostas numa matéria para entrar em forte/fraca e comparar
 const pct = (a, b) => (b > 0 ? Math.round((a * 100) / b) : null);
 
-export function diaVazio() { return { n: 0, ok: 0, cOk: 0, cErr: 0, dOk: 0, dErr: 0, m: {} }; }
+export function diaVazio() { return { n: 0, ok: 0, cOk: 0, cErr: 0, dOk: 0, dErr: 0, iN: 0, iOk: 0, rN: 0, rOk: 0, m: {}, im: {} }; }
+const CAMPOS = ['n', 'ok', 'cOk', 'cErr', 'dOk', 'dErr', 'iN', 'iOk', 'rN', 'rOk'];
+
+// Meia-noite local de um dia "AAAA-MM-DD", em ms
+function inicioDoDia(dia) { const [a, m, d] = dia.split('-').map(Number); return new Date(a, m - 1, d, 0, 0, 0, 0).getTime(); }
 
 // ---------- cache da nuvem ----------
 export function lerCache(userId) {
     const c = lerLocal(CHAVE_DIAS, null);
-    if (!c || c.v !== VERSAO || (userId && c.userId !== userId) || typeof c.dias !== 'object') return null;
+    // v1 (até a v276) ainda serve para os totais por dia (equilíbrio, sugestão do Simulado) enquanto não
+    // há internet; a próxima leitura da nuvem refaz tudo (precisaRefazer) e aí entram as medidas.
+    if (!c || (c.v !== VERSAO && c.v !== 1) || (userId && c.userId !== userId) || typeof c.dias !== 'object') return null;
     return c;
 }
 
+/** Cache de versão antiga: a próxima busca na nuvem lê tudo de novo, do zero. */
+export function precisaRefazer(c) { return !c || c.v !== VERSAO; }
+
 /**
- * Junta linhas da nuvem ({questao_id, acertou, confianca, created_at}) ao cache.
+ * Junta linhas da nuvem ({questao_id, materia, acertou, confianca, created_at}) ao cache.
  * As linhas vêm de "desdeDia" em diante: esses dias são refeitos do zero (sem contar duas vezes).
+ * v2: o cache guarda, por questão, quando ela foi respondida (q: id -> [ms...], só o necessário),
+ * para saber se cada resposta é inédita (primeira vez) ou de retenção (voltou depois de 7+ dias).
  */
 export function juntarLinhas(cache, linhas, desdeDia, materiaDe, userId, agora = Date.now()) {
     const dias = { ...((cache && cache.dias) || {}) };
+    const q = {};
+    const corte = desdeDia ? inicioDoDia(desdeDia) : Infinity;
+    Object.entries((cache && cache.q) || {}).forEach(([id, ts]) => {
+        // o que é de "desdeDia" em diante vai ser contado de novo agora
+        const antes = (Array.isArray(ts) ? ts : []).filter((t) => t < corte);
+        if (antes.length) q[id] = antes;
+    });
     if (desdeDia) Object.keys(dias).forEach((d) => { if (d >= desdeDia) delete dias[d]; });
     let cursor = cache && cache.cursor ? cache.cursor : null;
-    (linhas || []).forEach((l) => {
-        if (!l || !l.created_at) return;
-        const d = diaLocal(l.created_at);
+    const ordem = (linhas || []).filter((l) => l && l.created_at)
+        .map((l) => ({ l, t: new Date(l.created_at).getTime() }))
+        .filter((x) => Number.isFinite(x.t))
+        .sort((a, b) => a.t - b.t);
+    ordem.forEach(({ l, t }) => {
+        const d = diaLocal(t);
         const x = dias[d] || (dias[d] = diaVazio());
+        if (!x.im) x.im = {};
         const ok = Boolean(l.acertou), certeza = l.confianca === 'certeza';
         x.n++; if (ok) x.ok++;
         x[certeza ? (ok ? 'cOk' : 'cErr') : (ok ? 'dOk' : 'dErr')]++;
@@ -45,22 +69,51 @@ export function juntarLinhas(cache, linhas, desdeDia, materiaDe, userId, agora =
         const m = String((l.materia && l.materia !== 'Geral' ? l.materia : '') || (materiaDe && materiaDe(l.questao_id)) || 'Sem matéria');
         const pm = x.m[m] || (x.m[m] = [0, 0]);
         pm[0]++; if (ok) pm[1]++;
+        const id = String(l.questao_id || '');
+        if (id) {
+            const ts = q[id] || (q[id] = []);
+            const tipo = tipoDaResposta(ts.length ? ts[ts.length - 1] : null, t);
+            if (tipo === 'inedita') {
+                x.iN = (x.iN || 0) + 1; if (ok) x.iOk = (x.iOk || 0) + 1;
+                const pi = x.im[m] || (x.im[m] = [0, 0]);
+                pi[0]++; if (ok) pi[1]++;
+            } else if (tipo === 'retencao') {
+                x.rN = (x.rN || 0) + 1; if (ok) x.rOk = (x.rOk || 0) + 1;
+            }
+            ts.push(t);
+        }
         if (!cursor || l.created_at > cursor) cursor = l.created_at;
     });
-    return { v: VERSAO, userId: userId || (cache && cache.userId) || null, cursor, atualizadoEm: agora, dias };
+    // Poda: a próxima busca refaz a partir do dia do cursor. Basta guardar, por questão, as respostas
+    // desse dia em diante e a última antes dele.
+    const corteNovo = cursor ? inicioDoDia(diaLocal(cursor)) : Infinity;
+    Object.keys(q).forEach((id) => {
+        const ts = q[id];
+        let k = ts.findIndex((t) => t >= corteNovo);
+        if (k < 0) k = ts.length;
+        q[id] = ts.slice(Math.max(0, k - 1));
+    });
+    return { v: VERSAO, userId: userId || (cache && cache.userId) || null, cursor, atualizadoEm: agora, dias, q };
 }
 
 export function gravarCache(c) { return gravarLocal(CHAVE_DIAS, c); }
 
 /** De que dia em diante pedir à nuvem: o dia do último registro (refeito inteiro) ou tudo. */
-export function desdeQuando(cache) { return cache && cache.cursor ? diaLocal(cache.cursor) : null; }
+export function desdeQuando(cache) { return cache && cache.v === VERSAO && cache.cursor ? diaLocal(cache.cursor) : null; }
 
 // ---------- dias, juntando nuvem e aparelho ----------
 function doRetrato(r) {
     const s = r.resp || {};
-    const m = {};
-    Object.entries(r.porMateria || {}).forEach(([k, v]) => { m[k] = [Number(v.n) || 0, Number(v.ok) || 0]; });
-    return { n: s.n || 0, ok: s.ok || 0, cOk: s.certezaOk || 0, cErr: s.certezaErro || 0, dOk: s.duvidaOk || 0, dErr: s.duvidaErro || 0, m };
+    const m = {}, im = {};
+    Object.entries(r.porMateria || {}).forEach(([k, v]) => {
+        m[k] = [Number(v.n) || 0, Number(v.ok) || 0];
+        if (v.iN > 0) im[k] = [Number(v.iN) || 0, Number(v.iOk) || 0];
+    });
+    return {
+        n: s.n || 0, ok: s.ok || 0, cOk: s.certezaOk || 0, cErr: s.certezaErro || 0, dOk: s.duvidaOk || 0, dErr: s.duvidaErro || 0,
+        iN: s.iN || 0, iOk: s.iOk || 0, rN: s.rN || 0, rOk: s.rOk || 0, m, im,
+        semMedidas: s.iN == null,   // retrato de antes da v277: não sabe inéditas nem retenção
+    };
 }
 
 /**
@@ -75,7 +128,12 @@ export function montarDias(cache, retratos) {
         if (!r || !r.dia || !r.resp || !(r.resp.n > 0)) return;
         if (limite && r.dia < limite) return;
         const atual = dias[r.dia];
-        if (!atual || r.resp.n > atual.n) dias[r.dia] = { ...doRetrato(r), fonte: 'aparelho' };
+        if (atual && !(r.resp.n > atual.n)) return;
+        const x = doRetrato(r);
+        // retrato antigo (sem medidas): fica com as medidas que a nuvem já tinha desse dia
+        if (x.semMedidas && atual) ['iN', 'iOk', 'rN', 'rOk', 'im'].forEach((k) => { x[k] = atual[k]; });
+        delete x.semMedidas;
+        dias[r.dia] = { ...x, fonte: 'aparelho' };
     });
     return dias;
 }
@@ -120,7 +178,7 @@ export function listaDias(de, ate) {
 
 /** Números de um período. hoje limita os "dias possíveis" (não conta dia que ainda não chegou). */
 export function resumir(dias, de, ate, hoje) {
-    const t = { de, ate, n: 0, ok: 0, cOk: 0, cErr: 0, dOk: 0, dErr: 0, diasEstudados: 0, diasPossiveis: 0, soAparelho: false, porDia: [], m: {} };
+    const t = { de, ate, n: 0, ok: 0, cOk: 0, cErr: 0, dOk: 0, dErr: 0, iN: 0, iOk: 0, rN: 0, rOk: 0, diasEstudados: 0, diasPossiveis: 0, soAparelho: false, porDia: [], m: {}, im: {} };
     listaDias(de, ate).forEach((d) => {
         if (!hoje || d <= hoje) t.diasPossiveis++;
         const x = dias[d];
@@ -128,11 +186,11 @@ export function resumir(dias, de, ate, hoje) {
         if (!x || !x.n) return;
         t.diasEstudados++;
         if (x.fonte === 'aparelho') t.soAparelho = true;
-        ['n', 'ok', 'cOk', 'cErr', 'dOk', 'dErr'].forEach((k) => { t[k] += x[k] || 0; });
-        Object.entries(x.m || {}).forEach(([mat, [n, ok]]) => {
-            const pm = t.m[mat] || (t.m[mat] = [0, 0]);
+        CAMPOS.forEach((k) => { t[k] += x[k] || 0; });
+        ['m', 'im'].forEach((qual) => Object.entries(x[qual] || {}).forEach(([mat, [n, ok]]) => {
+            const pm = t[qual][mat] || (t[qual][mat] = [0, 0]);
             pm[0] += n; pm[1] += ok;
-        });
+        }));
     });
     t.pct = pct(t.ok, t.n);
     t.materias = Object.entries(t.m)

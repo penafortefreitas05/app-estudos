@@ -57,6 +57,8 @@ Esta pasta não é publicada (`.vercelignore`).
 | `eq1.py` | Regra 2: bloco "Equilíbrio pela prova" nos Relatórios, matéria atrasada puxada na Sugestão do Simulado, prioridade e atrasadas primeiro no Bloco do dia (dia de assunto novo) |
 | `itensprova.mjs` | `js/lab/itens-prova.js` (21 checagens: 28 missões com 2 itens, um C e um E; responder, em branco, causa reagenda, volta por área, sai da fila ao acertar, resumo por matéria) |
 | `lp1.py` | Itens no fim da missão (componente isolado e missão bd-0 real no computador): resposta, em branco, chamado com causa, o laboratório não recebe o clique, volta na missão seguinte, bloco "Laboratório na prova" nos Relatórios |
+| `medidas.mjs` | `js/medidas.js` e o cache v2 dos Relatórios (39 checagens: inédita, retenção de 7+ dias de calendário, dia refeito sem contar duas vezes, poda das questões, fila fora de ordem, cache v1 descartado, medidas e metas, retrato offline e retrato antigo, prova do mês com validação, nota líquida, comparação e apagar) |
+| `med1.py` | Medidas nos Relatórios: cache da v276 refeito da nuvem (confere com a conta em Python), cartões, prova do mês (erro mantém os valores, salvar, comparar com a anterior, apagar em dois toques, entra no backup), inéditas por matéria no Mês, respostas offline contando no Dia, computador |
 | `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
 | `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
 | `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |
