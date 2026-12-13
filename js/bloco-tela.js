@@ -15,7 +15,9 @@ import {
 } from './bloco.js';
 import { TIPOS, ORDEM_TIPOS, icTipo, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
 import { semAcento } from './util.js';
-import { lerCache, montarDias } from './relatorios.js';
+import { lerCache, montarDias, precisaRefazer } from './relatorios.js';
+import { regra3, estadosPorChave, ESTADOS } from './progressao.js';
+import { lerCausas } from './causas-erro.js';
 import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
@@ -34,6 +36,15 @@ function atrasadasPelaProva() {
         const dias = montarDias(lerCache(null), lerRetratos());
         return listarAtrasadas(calcularEquilibrio({ dias, pesos: MODELOS.ti.pesos, hoje: diaDeHoje() }));
     } catch (e) { return []; }
+}
+
+// Protocolo FocoPro, Regra 3 (v279): avançar ou repetir, por assunto
+function dadosRegra3(ctx) {
+    try {
+        const cache = lerCache(null);
+        const dias = montarDias(cache, lerRetratos());
+        return { r: regra3({ dias, questoes: ctx.questoes(), historico: ctx.historico(), causas: lerCausas() }), velho: precisaRefazer(cache) };
+    } catch (e) { return { r: { lista: [], contagem: {} }, velho: true }; }
 }
 
 export function abrirBlocoDoDia(ctx) {
@@ -86,6 +97,8 @@ export function abrirBlocoDoDia(ctx) {
         const caixa = ov.querySelector('.sa-lista');
         const atr = atrasadasPelaProva();
         const posAtr = new Map(atr.map((m, i) => [m.materia, i]));
+        const est3 = estadosPorChave(dadosRegra3(ctx).r);
+        const tag3 = (a) => { const e = est3[`${a.materia}|${a.assunto}`]; return e ? `<span class="sa-r3 sa-r3-${e}">${esc(ESTADOS[e].curto)}</span>` : ''; };
         function desenhar() {
             const termo = semAcento(busca).trim();
             const casam = lista.filter((a) => !termo || semAcento(a.assunto).includes(termo) || semAcento(a.materia).includes(termo));
@@ -95,7 +108,7 @@ export function abrirBlocoDoDia(ctx) {
             const ordem = [...grupos.entries()].sort(([a], [b]) => (posAtr.has(a) ? posAtr.get(a) : 99) - (posAtr.has(b) ? posAtr.get(b) : 99));
             caixa.innerHTML = ordem.map(([mat, itens]) =>
                 `<p class="sa-grupo${posAtr.has(mat) ? ' sa-grupo-atrasada' : ''}">${esc(mat)}${posAtr.has(mat) ? `<span class="sa-atrasada"> · atrasada na prova (${razaoTexto(atr[posAtr.get(mat)].razao)})</span>` : ''}</p>` + itens.map((a) =>
-                    `<button type="button" class="sa-item" data-materia="${esc(a.materia)}" data-assunto="${esc(a.assunto)}">${esc(a.assunto)}<span class="bd-n"> · ${a.nQuestoes} ${a.nQuestoes === 1 ? 'questão' : 'questões'}${a.nCartoes ? `, ${a.nCartoes} ${a.nCartoes === 1 ? 'cartão' : 'cartões'}` : ''}</span></button>`).join('')
+                    `<button type="button" class="sa-item" data-materia="${esc(a.materia)}" data-assunto="${esc(a.assunto)}">${esc(a.assunto)}${tag3(a)}<span class="bd-n"> · ${a.nQuestoes} ${a.nQuestoes === 1 ? 'questão' : 'questões'}${a.nCartoes ? `, ${a.nCartoes} ${a.nCartoes === 1 ? 'cartão' : 'cartões'}` : ''}</span></button>`).join('')
             ).join('') || '<p class="sa-vazio">Nenhum assunto com esse texto.</p>';
         }
         function sair() { ov.remove(); }
@@ -257,18 +270,48 @@ export function abrirBlocoDoDia(ctx) {
             </section>`;
     }
 
-    // v255: onde focar (acerto por assunto com tudo o que já respondeu)
-    function htmlFocar() {
-        const f = ctx.focar ? ctx.focar() : null;
-        if (!f || (!f.foco.length && !f.bem.length)) return '';
-        const linha = (x, i, tipo) => `<li class="bd-focar-li"><div><b>${esc(x.assunto)}</b><span class="bd-barra-pct ${x.pct >= 80 ? 'alta' : x.pct >= 50 ? 'media' : 'baixa'}" aria-hidden="true"><i style="width:${Math.max(4, x.pct)}%"></i></span><span>${esc(x.materia)} · ${x.pct}% de acerto em ${x.tentativas} ${x.tentativas === 1 ? 'resposta' : 'respostas'}${x.travadas ? ` · ${x.travadas} ${x.travadas === 1 ? 'travada' : 'travadas'}` : ''}${x.dominadas ? ` · ${x.dominadas} dominada${x.dominadas === 1 ? '' : 's'}` : ''}</span></div>${tipo === 'foco' ? `<button type="button" class="bd-mini" data-bd="focar-ir" data-i="${i}">${icone('livro')}Estudar</button>` : ''}</li>`;
+    // v279: Regra 3 do Protocolo (substitui o "Onde focar" da v255): os dados decidem avançar ou repetir
+    let lista3 = [];
+    function htmlRegra3() {
+        const { r, velho } = dadosRegra3(ctx);
+        const cab = '<h3 id="bd-h-focar" class="bd-h">Avançar ou repetir</h3>';
+        if (velho && !r.lista.length) {
+            return `<section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">${cab}
+                <p class="bd-linha">Para decidir por assunto, o app precisa ler o seu histórico na nuvem uma vez. Com internet, isso acontece sozinho ao abrir esta tela ou os Relatórios.</p></section>`;
+        }
+        if (!r.lista.length) {
+            return `<section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">${cab}
+                <p class="bd-linha">Ainda nenhum assunto com sessão: uma sessão é um dia com 3 ou mais questões novas (ou que voltaram depois de 7 dias) no mesmo assunto.</p></section>`;
+        }
+        const posAtr = new Map(atrasadasPelaProva().map((m, i) => [m.materia, i]));
+        const pa = (x) => (posAtr.has(x.materia) ? posAtr.get(x.materia) : 99);
+        const acao = r.lista.filter((x) => ['teoria', 'debate', 'repete'].includes(x.estado))
+            .sort((a, b) => ESTADOS[a.estado].ordem - ESTADOS[b.estado].ordem || pa(a) - pa(b));
+        const confirma = r.lista.filter((x) => x.estado === 'confirma');
+        const avanca = r.lista.filter((x) => x.estado === 'avanca');
+        lista3 = [...acao.slice(0, 6), ...confirma.slice(0, 4)];
+        const botao = (x, i) => {
+            if (x.estado === 'teoria' || x.estado === 'debate') return `<button type="button" class="bd-mini" data-bd="r3-ir" data-i="${i}">${icone('livro')}Teoria</button>`;
+            return x.novas ? `<button type="button" class="bd-mini principal" data-bd="r3-praticar" data-i="${i}">${icone('repetir')}Praticar</button>` : '';
+        };
+        const extra = (x) => {
+            if (x.estado === 'debate') return ' Leve este assunto para a Sala de Aula: explique sem olhar e deixe a Sala cobrar.';
+            if ((x.estado === 'repete' || x.estado === 'confirma') && !x.novas) return ' Sem questões novas no banco: a próxima sessão vem das que voltarem depois de 7 dias.';
+            if (x.estado === 'teoria') return ' Releia a teoria antes de fazer mais questões.';
+            return '';
+        };
+        const linha = (x, i) => `<li class="bd-focar-li bd-r3-${x.estado}"><div><b>${esc(x.assunto)}</b><em class="bd-r3-tag">${esc(ESTADOS[x.estado].rotulo)}</em>
+            <span>${esc(x.materia)}${posAtr.has(x.materia) ? ' · matéria atrasada na prova' : ''} · ${esc(x.motivo)}.${esc(extra(x))}${x.novas ? ` ${x.novas} ${x.novas === 1 ? 'questão nova' : 'questões novas'} no banco.` : ''}</span></div>${botao(x, i)}</li>`;
+        const c = r.contagem;
+        const resumo = [['teoria', 'voltar à teoria'], ['debate', 'para a Sala de Aula'], ['repete', 'repetir'], ['confirma', 'confirmar'], ['avanca', 'avançar']]
+            .filter(([k]) => c[k]).map(([k, t]) => `<span class="bd-r3-n bd-r3-${k}"><b>${c[k]}</b> ${t}</span>`).join('');
         return `
-            <section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">
-                <h3 id="bd-h-focar" class="bd-h">Onde focar</h3>
-                <p class="bd-linha">Abaixo de 70% de acerto (com 5 respostas ou mais), o assunto pede estudo, não mais repetição.</p>
-                ${f.foco.length ? `<p class="bd-sem-rot">Precisa de estudo</p><ul class="bd-reest-lista">${f.foco.map((x, i) => linha(x, i, 'foco')).join('')}</ul>` : '<p class="bd-linha">Nenhum assunto abaixo de 70%.</p>'}
-                ${f.bem.length ? `<p class="bd-sem-rot">Indo bem (80% ou mais)</p><ul class="bd-reest-lista">${f.bem.map((x, i) => linha(x, i, 'bem')).join('')}</ul>` : ''}
-                <p class="bd-linha">${f.dominadas} ${f.dominadas === 1 ? 'questão dominada' : 'questões dominadas'} · ${f.travadas} ${f.travadas === 1 ? 'travada' : 'travadas'}.</p>
+            <section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">${cab}
+                <p class="bd-r3-resumo">${resumo}</p>
+                ${acao.length ? `<p class="bd-sem-rot">Antes de assunto novo</p><ul class="bd-reest-lista">${acao.slice(0, 6).map((x, i) => linha(x, i)).join('')}</ul>${acao.length > 6 ? `<p class="bd-linha">E mais ${acao.length - 6}.</p>` : ''}` : '<p class="bd-linha">Nenhum assunto precisa voltar: pode seguir com assunto novo.</p>'}
+                ${confirma.length ? `<p class="bd-sem-rot">Falta 1 sessão para avançar</p><ul class="bd-reest-lista">${confirma.slice(0, 4).map((x, i) => linha(x, acao.slice(0, 6).length + i)).join('')}</ul>` : ''}
+                ${avanca.length ? `<details class="bd-r3-ok"><summary>${avanca.length} ${avanca.length === 1 ? 'assunto pode' : 'assuntos podem'} avançar</summary><ul class="bd-reest-lista">${avanca.map((x) => `<li class="bd-focar-li"><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${esc(x.motivo)}.</span></div></li>`).join('')}</ul></details>` : ''}
+                <p class="bd-linha">Regra 3: nas duas últimas sessões do assunto, 75% ou mais e nenhum erro com certeza → avança; 60 a 74% ou erro com certeza → repete com questões novas; abaixo de 60% → volta à teoria. Sessão = dia com 3 ou mais questões novas ou que voltaram depois de 7 dias.</p>
             </section>`;
     }
     const ACAO_PASSO = {
@@ -317,7 +360,7 @@ export function abrirBlocoDoDia(ctx) {
         const t = ctx.tipo();
         const b = ctx.bloco();
         // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
-        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlReestudar() + htmlSemana() + htmlFocar() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
     }
 
     // ----- Eventos -----
@@ -348,7 +391,11 @@ export function abrirBlocoDoDia(ctx) {
             if (acao === 'reestudar-ir') { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
             ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
         }
-        if (acao === 'focar-ir') { const x = ((ctx.focar() || {}).foco || [])[Number(alvo.dataset.i) || 0]; if (x) { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); } return; }
+        if (acao === 'r3-ir' || acao === 'r3-praticar') {
+            const x = lista3[Number(alvo.dataset.i) || 0]; if (!x) return;
+            fechar();
+            return acao === 'r3-ir' ? ctx.aoRever({ materia: x.materia, assunto: x.assunto }) : ctx.aoPraticar({ materia: x.materia, assunto: x.assunto });
+        }
         if (acao === 'continuar-bloco') { ctx.aoEscolher(b.materia, b.assunto); return desenhar(); }
         if (acao === 'caderno-geral') { fechar(); return ctx.aoCaderno(null); }
         if (acao === 'anotacoes') { fechar(); return ctx.aoAnotacoes(); }
@@ -378,5 +425,11 @@ export function abrirBlocoDoDia(ctx) {
 
     desenhar();
     el.querySelector('.ce-sair').focus({ preventScroll: true });
+    // v279: com internet, atualiza o resumo da nuvem (todos os aparelhos) se for de versão antiga ou de mais de 3 h,
+    // e redesenha a Regra 3 e o equilíbrio. Sem internet, fica o que está guardado.
+    const cache = lerCache(null);
+    if (navigator.onLine !== false && (precisaRefazer(cache) || Date.now() - ((cache && cache.atualizadoEm) || 0) > 3 * 3600 * 1000)) {
+        import('./relatorios-tela.js').then((m) => m.atualizarDiasDaNuvem()).then((c) => { if (c && el.isConnected && !document.querySelector('.sa-overlay')) desenhar(); }).catch(() => {});
+    }
     return { fechar, redesenhar: desenhar };
 }

@@ -4074,3 +4074,21 @@ body.rel-aberta .dica-card { display: none; }
 .rel-provas li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--e-3); font-size: var(--t-sm); padding: var(--e-2) 0; border-top: 1px solid var(--c-borda); }
 .rel-prova-n { grid-column: 1; color: var(--c-texto-3); font-size: var(--t-xs); }
 .rel-provas li .rel-link { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+
+/* v279: Regra 3 do Protocolo no Bloco do dia (avançar ou repetir) */
+.bd-r3-resumo { margin: 0; display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.bd-r3-n { font-size: var(--t-xs); padding: 2px var(--e-2); border-radius: var(--r-pill); background: var(--c-superficie-2); border: 1px solid var(--c-borda); color: var(--c-texto-2); }
+.bd-r3-n b { font-variant-numeric: tabular-nums; }
+.bd-r3-tag { display: inline-block; margin: 1px 0 2px; font-style: normal; font-size: var(--t-xs); font-weight: 700; color: var(--c-texto-3); }
+.bd-r3-teoria .bd-r3-tag, .bd-r3-n.bd-r3-teoria b { color: var(--c-erro); }
+.bd-r3-debate .bd-r3-tag, .bd-r3-n.bd-r3-debate b { color: var(--c-erro); }
+.bd-r3-repete .bd-r3-tag, .bd-r3-n.bd-r3-repete b { color: var(--c-erros); }
+.bd-r3-confirma .bd-r3-tag, .bd-r3-n.bd-r3-confirma b { color: var(--c-alerta); }
+.bd-r3-n.bd-r3-avanca b { color: var(--c-ok); }
+.bd-r3-ok summary { cursor: pointer; font-size: var(--t-sm); font-weight: 700; color: var(--c-ok); }
+.bd-r3-ok .bd-reest-lista { margin-top: var(--e-2); }
+.sa-r3 { margin-left: var(--e-2); font-size: var(--t-xs); font-weight: 700; padding: 0 var(--e-2); border-radius: var(--r-pill); border: 1px solid currentColor; }
+.sa-r3-teoria, .sa-r3-debate { color: var(--c-erro); }
+.sa-r3-repete { color: var(--c-erros); }
+.sa-r3-confirma { color: var(--c-alerta); }
+.sa-r3-avanca { color: var(--c-ok); }

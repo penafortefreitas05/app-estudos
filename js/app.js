@@ -50,7 +50,7 @@ import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultado
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, focoPrioritario, totalRespondidas, htmlHomePainel, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
-import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, ondeFocar } from './revisao.js';
+import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
 import { iniciarCronometro, pararCronometro } from './simulado.js';
@@ -920,7 +920,7 @@ export async function responder(card, botao) {
 
     salvarHistorico(historico);
     registrarDiaDeEstudo();
-    registrarRespostaNoRetrato({ materia: h.materia, acertou, confianca, tipo: tipoResp }, agoraResp); // retrato diário (IA analista)
+    registrarRespostaNoRetrato({ materia: h.materia, assunto: q.assunto || null, acertou, confianca, tipo: tipoResp }, agoraResp); // retrato diário (IA analista)
     agendarRetrato();
 
     // 4. REVELAR O GABARITO NA TELA E ATUALIZAR PLACAR
@@ -2099,10 +2099,9 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         aoSimulado: () => document.getElementById('btn-painel-simulado')?.click(),
         aoAprender: () => abrirEscolhaAprender(),
         aoFechamento: () => registrarResultadoDoDia(resultadoDoDia()),
-        // v255: semana, travadas e onde focar
+        // v255: semana e travadas (o "Onde focar" virou a Regra 3 na v279, js/progressao.js)
         aoMudarTipo: () => colocarCartaoHoje(),
         reestudar: () => assuntosParaReestudar(questoes, historico),
-        focar: () => ondeFocar(questoes, historico),
         aoLiberar: (ids) => {
             const n = liberarTravadas(historico, ids);
             salvarHistorico(historico);
