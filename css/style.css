@@ -4127,3 +4127,6 @@ body.rel-aberta .dica-card { display: none; }
 .at-hoje-ok { margin: 0 0 var(--e-3); display: flex; gap: var(--e-2); align-items: center; font-size: var(--t-sm); color: var(--c-texto-3); }
 .at-hoje-ok .ic { width: 16px; height: 16px; color: var(--c-ok); }
 @media (max-width: 420px) { .leitura-btn.lv-resp { font-size: var(--t-sm); padding: 0 var(--e-1); } .lv-frente .leitura-conceito { font-size: var(--t-xl); } }
+
+/* v281: Misturadas do dia no Bloco do dia */
+.bd-mist.feita { border-color: color-mix(in srgb, var(--c-ok) 45%, var(--c-borda)); }
