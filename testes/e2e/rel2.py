@@ -96,6 +96,7 @@ try:
     res['3_pacote_tipo'] = [c0['tipo'], c0['de'], c0['parcial'], c0['atual']['n']]
     res['3_sem_questao_ou_gabarito'] = not any(x in ' '.join(ks).lower() for x in ('questao', 'gabarito', 'enunciado', 'alternativ', 'resposta_usuario'))
     res['3_tamanho_bytes'] = len(json.dumps(c0))
+    res['3_medidas_no_pacote'] = sorted((c0.get('medidas') or {}).keys())  # v278
     todo(pg, 'ia-semana')
     pg.click('[data-rel="fechar"]'); abrir(pg)
     res['4_reabre_sem_pedir'] = [len(corpos_ia), pg.locator('.rel-ia-texto').count(), pg.locator('.rel-leit .rel-pedir').count()]

@@ -10,7 +10,7 @@
 //   - retrato diário (js/retrato.js): atributos do candidato, tipo do dia, missões; e as respostas
 //     deste aparelho nos dias que a nuvem ainda não trouxe (offline no navio).
 import { lerLocal, gravarLocal, diaLocal, somarDias } from './util.js';
-import { tipoDaResposta } from './medidas.js';
+import { tipoDaResposta, medidasDoPeriodo, ineditasPorMateria, provaDoPeriodo, provasOrdenadas } from './medidas.js';
 
 export const CHAVE_DIAS = 'focopro_relatorio_dias';
 // v2 (v277): conta inéditas e retenção (as medidas do Protocolo); o cache antigo é refeito da nuvem
@@ -278,7 +278,7 @@ export const CHAVE_LEITURAS = 'focopro_relatorio_ia';   // { 'tipo|de': { texto,
  * O pacote que vai para a IA: só números e nomes de matéria (nunca questão nem gabarito).
  * tipo 'dia' = leitura de HOJE: números de ontem (atual), dos 7 dias antes de hoje e o tipo de hoje.
  */
-export function resumoParaIA(rel, { hoje = null, ultimos7 = null, de = null, ate = null } = {}) {
+export function resumoParaIA(rel, { hoje = null, ultimos7 = null, de = null, ate = null, provas = null } = {}) {
     const n = (x) => (x ? { n: x.n, pct: x.pct, cOk: x.cOk, cErr: x.cErr, dOk: x.dOk, dErr: x.dErr, diasEstudados: x.diasEstudados, diasPossiveis: x.diasPossiveis } : null);
     const at = rel.atributos;
     const pacote = {
@@ -294,7 +294,24 @@ export function resumoParaIA(rel, { hoje = null, ultimos7 = null, de = null, ate
         rotina: { completos: rel.rotina.completos, missoes: rel.rotina.lab + rel.rotina.bolso, tipos: rel.rotina.tipos, simulados: rel.simulados.map((s) => ({ dia: s.dia, total: s.total, pct: s.pct })) },
     };
     if (hoje) { pacote.hoje = { tipo: hoje.tipo, motivo: hoje.motivo || '' }; pacote.ultimos7 = n(ultimos7); }
+    pacote.medidas = medidasParaIA(hoje ? ultimos7 : rel.atual, hoje ? null : rel.antes, ate || rel.p.ate, provas);
     return pacote;
+}
+
+/**
+ * As 4 medidas do Protocolo no pacote da IA (v278). No Dia, sobre os 7 dias antes de hoje (mais base).
+ * Medida sem base vai com n e pct null: a IA diz que ainda é pouco.
+ */
+function medidasParaIA(atual, antes, ate, provas) {
+    if (!atual) return null;
+    const md = medidasDoPeriodo(atual, antes);
+    const m = (x) => ({ n: x.n, pct: x.base ? x.pct : null, delta: x.delta });
+    const pr = provaDoPeriodo(ate, provas || provasOrdenadas());
+    return {
+        inedita: m(md.inedita), retencao: m(md.retencao), certezaErro: m(md.certezaErro),
+        prova: pr.atual ? { liquida: pr.atual.liquida, pct: pr.atual.pct, itens: pr.atual.itens, doMes: pr.doMes, delta: pr.anterior ? pr.atual.pct - pr.anterior.pct : null } : null,
+        ineditasPorMateria: ineditasPorMateria(atual).slice(0, 8).map((x) => ({ m: x.materia, n: x.n, pct: x.pct })),
+    };
 }
 
 /** Marca curta dos números (para saber se mudaram depois da leitura). */

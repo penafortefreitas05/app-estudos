@@ -102,5 +102,14 @@ t('antes da prova de dezembro: a de novembro, falta a do mês', [dez15.atual.dia
 t('sem prova antes', M.provaDoPeriodo('2026-11-01').atual, null);
 t('apagar', [M.apagarProva(p1.id), M.provasOrdenadas().length], [true, 1]);
 
+// ---------- medidas no pacote da IA (v278) ----------
+const relSem = R.relatorio({ dias: R.montarDias(c, {}), retratos: {}, simulados: [], p: R.periodo('semana', '2026-12-17'), hoje: '2026-12-20' });
+const pac = R.resumoParaIA(relSem, { provas: [{ dia: '2026-12-16', nome: 'X', itens: 120, certos: 70, errados: 25, liquida: 45, pct: 38 }] });
+t('pacote: medidas sem base vão com pct null', [pac.medidas.inedita.n, pac.medidas.inedita.pct, pac.medidas.retencao.n], [1, null, 1]);
+t('pacote: prova do mês', pac.medidas.prova, { liquida: 45, pct: 38, itens: 120, doMes: true, delta: null });
+const pacDia = R.resumoParaIA(relSem, { hoje: { tipo: 'novo' }, ultimos7: { iN: 20, iOk: 12, rN: 0, rOk: 0, cOk: 10, cErr: 0, im: {} }, de: '2026-12-20', ate: '2026-12-20', provas: [] });
+t('pacote do Dia: medidas dos 7 dias, sem prova', [pacDia.medidas.inedita.pct, pacDia.medidas.inedita.delta, pacDia.medidas.prova], [60, null, null]);
+t('pacote cabe no limite da função (8.000)', JSON.stringify(pac).length < 8000, true);
+
 console.log(`medidas.mjs: ${ok} ok, ${falha} falha(s)`);
 process.exit(falha ? 1 : 0);
