@@ -28,9 +28,14 @@ function inicioDoDia(dia) { const [a, m, d] = dia.split('-').map(Number); return
 // ---------- cache da nuvem ----------
 export function lerCache(userId) {
     const c = lerLocal(CHAVE_DIAS, null);
-    if (!c || c.v !== VERSAO || (userId && c.userId !== userId) || typeof c.dias !== 'object') return null;
+    // v1 (até a v276) ainda serve para os totais por dia (equilíbrio, sugestão do Simulado) enquanto não
+    // há internet; a próxima leitura da nuvem refaz tudo (precisaRefazer) e aí entram as medidas.
+    if (!c || (c.v !== VERSAO && c.v !== 1) || (userId && c.userId !== userId) || typeof c.dias !== 'object') return null;
     return c;
 }
+
+/** Cache de versão antiga: a próxima busca na nuvem lê tudo de novo, do zero. */
+export function precisaRefazer(c) { return !c || c.v !== VERSAO; }
 
 /**
  * Junta linhas da nuvem ({questao_id, materia, acertou, confianca, created_at}) ao cache.
@@ -94,7 +99,7 @@ export function juntarLinhas(cache, linhas, desdeDia, materiaDe, userId, agora =
 export function gravarCache(c) { return gravarLocal(CHAVE_DIAS, c); }
 
 /** De que dia em diante pedir à nuvem: o dia do último registro (refeito inteiro) ou tudo. */
-export function desdeQuando(cache) { return cache && cache.cursor ? diaLocal(cache.cursor) : null; }
+export function desdeQuando(cache) { return cache && cache.v === VERSAO && cache.cursor ? diaLocal(cache.cursor) : null; }
 
 // ---------- dias, juntando nuvem e aparelho ----------
 function doRetrato(r) {

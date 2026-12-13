@@ -56,8 +56,11 @@ const c2 = R.juntarLinhas(null, [L('9', '2026-12-10T10:00:00-03:00', true), L('9
 t('fora de ordem: a mais antiga é a inédita', [c2.dias['2026-12-01'].iN, c2.dias['2026-12-10'].rN], [1, 1]);
 
 // cache v1 não serve mais
-mem[R.CHAVE_DIAS] = JSON.stringify({ v: 1, userId: 'u1', cursor: 'x', dias: {} });
-t('cache v1 descartado', R.lerCache('u1'), null);
+mem[R.CHAVE_DIAS] = JSON.stringify({ v: 1, userId: 'u1', cursor: '2026-12-12T20:00:00.000Z', dias: { '2026-12-12': { n: 5, ok: 3, m: {} } } });
+const v1 = R.lerCache('u1');
+t('cache v1 ainda serve offline (totais por dia)', v1 && v1.dias['2026-12-12'].n, 5);
+t('cache v1: refazer do zero', [R.precisaRefazer(v1), R.desdeQuando(v1)], [true, null]);
+t('cache v2: não refaz', [R.precisaRefazer(c), R.desdeQuando(c)], [false, '2026-12-17']);
 
 // ---------- resumo do período e medidas ----------
 const dias = R.montarDias(c, {});

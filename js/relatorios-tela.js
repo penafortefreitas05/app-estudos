@@ -421,7 +421,8 @@ export function abrirRelatorios() {
 export async function atualizarDiasDaNuvem() {
     if (!usuarioAtual || navigator.onLine === false) return null;
     const uid = usuarioAtual.id;
-    const atual = R.lerCache(uid);
+    const guardado = R.lerCache(uid);
+    const atual = R.precisaRefazer(guardado) ? null : guardado;   // v1: lê tudo de novo (medidas do Protocolo)
     const desde = R.desdeQuando(atual);
     const materiaDe = (() => { let mapa = null; return (id) => { if (!mapa) mapa = new Map((questoes || []).map((q) => [String(q.id), q.materia])); return mapa.get(String(id)); }; })();
     const res = await lerRespostasParaRelatorio(desde);
