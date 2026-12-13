@@ -13,6 +13,8 @@ import { lerRespostasParaRelatorio, pedirLeituraIA, lerLeituraIANuvem } from './
 import * as R from './relatorios.js';
 import { TIPOS } from './dia.js';
 import { CAUSAS, ORDEM_CAUSAS, contarCausas, leituraDasCausas } from './causas-erro.js';
+import { calcularEquilibrio, atrasadas, razaoTexto, JANELA_DIAS } from './equilibrio.js';
+import { MODELOS } from './modelo-prova.js';
 
 const ATRIBUTOS = [['logica', 'Lógica'], ['precisao', 'Precisão'], ['estrategia', 'Estratégia'], ['analise', 'Análise'], ['consistencia', 'Consistência']];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -85,6 +87,23 @@ function blocoPorDia(a, p) {
     return `<section class="rel-sec"><h3>Respostas por dia</h3>
         <div class="rel-graf${mes ? ' mes' : ''}"><span class="rel-max">${max}</span><div class="rel-cols">${cols}</div></div>
         <p class="rel-leitura" aria-live="polite">Toque numa barra para ver o dia.</p></section>`;
+}
+
+function blocoEquilibrio(dias, hoje) {
+    const eq = calcularEquilibrio({ dias, pesos: MODELOS.ti.pesos, hoje });
+    const cab = '<h3>Equilíbrio pela prova</h3>';
+    if (eq.semBase) return `<section class="rel-sec">${cab}<p class="rel-vazio-sec">Poucas respostas nas últimas ${JANELA_DIAS / 7} semanas para medir o equilíbrio.</p></section>`;
+    const rotulo = { atrasada: 'atrasada', ritmo: 'no ritmo', adiantada: 'adiantada' };
+    const linhas = eq.materias.map((m) => `<li class="rel-eq rel-eq-${m.faixa}">
+        <span class="rel-eq-nome">${esc(m.materia)}</span>
+        <span class="rel-eq-num">${razaoTexto(m.razao)}</span>
+        <span class="rel-eq-faixa">${rotulo[m.faixa]}</span>
+        <span class="rel-eq-det">${Math.round(m.fatia * 100)}% das respostas · ${Math.round(m.peso * 100)}% da prova</span></li>`).join('');
+    const atr = atrasadas(eq);
+    const prioridade = atr.length ? `<p class="rel-nota">${icone('alvo')}<span><b>Prioridade agora: ${esc(atr[0].materia)}</b> (${razaoTexto(atr[0].razao)} do peso). ${atr.length > 1 ? `Depois: ${atr.slice(1, 3).map((m) => esc(m.materia)).join(' e ')}.` : ''}</span></p>` : '';
+    return `<section class="rel-sec">${cab}
+        <p class="rel-rodape-sec">Últimas ${JANELA_DIAS / 7} semanas (${ddmm(eq.de)} a ${ddmm(eq.ate)}), ${plural(eq.total, 'resposta', 'respostas')}, contra o peso da prova Bacen TI. 1× = na medida; abaixo de 0,7× está atrasada; acima de 1,5×, adiantada (só revisão até as outras subirem).</p>
+        ${prioridade}<ul class="rel-eqs">${linhas}</ul></section>`;
 }
 
 function blocoCausas(rel) {
@@ -253,7 +272,7 @@ export function abrirRelatorios() {
         ctxIA = montarCtxIA(dias, rel);
         const leitura = blocoLeitura(ctxIA, estadoIA[ctxIA.chave] || {});
         const corpo = rel.atual.n
-            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
+            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${p.tipo !== 'dia' ? blocoEquilibrio(dias, hoje) : ''}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
             : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
         el.innerHTML = `<header class="rel-topo"><p class="rel-titulo">${icone('calendario')}Relatórios</p><button type="button" class="rel-x" data-rel="fechar" aria-label="Fechar">${icone('fechar')}</button></header>
             <div class="rel-corpo">

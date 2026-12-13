@@ -38,5 +38,13 @@ t('só matérias do banco', s5.materias, ['Redes']);
 t('1 matéria -> 20 questões', s5.qtd, 20);
 const s6 = S.sugerirSimulado({ dias: {}, hoje: '2026-12-12', disponiveis: disp });
 t('sem base', [s6.semBase, s6.materias.length], [true, 0]);
+// Regra 2: a mais atrasada entra puxada pelo peso
+const s7 = S.sugerirSimulado({ dias, simulados: [{ em: '2026-12-05T15:00:00Z', total: 40 }], hoje: '2026-12-12', disponiveis: disp, atrasadas: [{ materia: 'Português', razao: 0.2 }, { materia: 'RLM', razao: 0.5 }] });
+t('puxada pelo peso entra no fim', [s7.materias.at(-1), s7.puxada], ['Português', { materia: 'Português', razao: 0.2 }]);
+t('mapa das atrasadas', s7.atrasadas, { 'Português': 0.2, RLM: 0.5 });
+const s8 = S.sugerirSimulado({ dias, simulados: [{ em: '2026-12-05T15:00:00Z', total: 40 }], hoje: '2026-12-12', disponiveis: disp, atrasadas: [{ materia: 'Dev', razao: 0.6 }, { materia: 'RLM', razao: 0.5 }] });
+t('atrasada já escolhida: pega a próxima', s8.puxada.materia, 'RLM');
+const s9 = S.sugerirSimulado({ dias: {}, hoje: '2026-12-12', disponiveis: disp, atrasadas: [{ materia: 'Português', razao: 0 }] });
+t('sem estudo recente mas com atrasada: sugere só ela', [s9.semBase, s9.materias, s9.qtd], [false, ['Português'], 20]);
 console.log(`sugestao.mjs: ${ok} ok, ${falha} falha(s)`);
 process.exit(falha ? 1 : 0);

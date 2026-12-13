@@ -6,6 +6,8 @@
 //   - janela = desde o último simulado de prova (entre 3 e 14 dias atrás; sem simulado, 7 dias);
 //   - "estudou": matéria com MIN_ESTUDOU+ respostas na janela -> entra na sugestão (até MAX_MATERIAS, as mais estudadas);
 //   - "parada": matéria com MIN_HISTORICO+ respostas no total e nenhuma há DIAS_PARADA+ dias -> só avisa (cor âmbar);
+//   - Regra 2 do Protocolo (12/12): a matéria mais atrasada pelo peso da prova (js/equilibrio.js) entra também,
+//     mesmo sem estudo recente: a nota cai, e é esse o diagnóstico que interessa;
 //   - quantidade: 40 no dia de simulado (ou com 3+ matérias), 20 nos outros.
 // Só calcula; quem desenha é js/simulado-tela.js.
 import { diaLocal, somarDias } from './util.js';
@@ -22,7 +24,7 @@ const diasEntre = (a, b) => Math.round((new Date(`${b}T12:00:00`) - new Date(`${
  * simulados: lista com { em, total } (simulados de prova: total >= 20)
  * disponiveis: nomes de matéria que existem no banco de questões
  */
-export function sugerirSimulado({ dias, simulados = [], hoje = diaLocal(), disponiveis = [], diaDeSimulado = false }) {
+export function sugerirSimulado({ dias, simulados = [], hoje = diaLocal(), disponiveis = [], diaDeSimulado = false, atrasadas = [] }) {
     const existe = new Set(disponiveis);
     const ultimo = (Array.isArray(simulados) ? simulados : [])
         .filter((s) => s && s.em && s.total >= 20)
@@ -51,15 +53,20 @@ export function sugerirSimulado({ dias, simulados = [], hoje = diaLocal(), dispo
     const paradas = lista.filter((t) => t.total >= MIN_HISTORICO && t.ultimo && diasEntre(t.ultimo, hoje) >= DIAS_PARADA)
         .map((t) => ({ materia: t.materia, dias: diasEntre(t.ultimo, hoje) }))
         .sort((a, b) => b.dias - a.dias);
+    // a mais atrasada pela prova que ainda não está na lista (e existe no banco) entra puxada pelo peso
+    const atr = (Array.isArray(atrasadas) ? atrasadas : []).filter((a) => a && a.materia && (!existe.size || existe.has(a.materia)));
+    const puxada = atr.find((a) => !escolhidas.some((t) => t.materia === a.materia)) || null;
     // menor acerto entre as escolhidas: o simulado é para ela também
     const maisFraca = escolhidas.length >= 2 ? [...escolhidas].sort((a, b) => a.pct - b.pct)[0] : null;
     return {
         desde, ultimoSimulado: ultimo,
-        materias: escolhidas.map((t) => t.materia),
+        materias: [...escolhidas.map((t) => t.materia), ...(puxada ? [puxada.materia] : [])],
+        puxada: puxada ? { materia: puxada.materia, razao: puxada.razao } : null,
+        atrasadas: Object.fromEntries(atr.map((a) => [a.materia, a.razao])),
         detalhe: Object.fromEntries(estudou.map((t) => [t.materia, { n: t.n, pct: t.pct, escolhida: escolhidas.includes(t) }])),
         paradas: Object.fromEntries(paradas.map((p) => [p.materia, p.dias])),
         maisFraca: maisFraca ? { materia: maisFraca.materia, pct: maisFraca.pct } : null,
-        qtd: diaDeSimulado || escolhidas.length >= 3 ? 40 : 20,
-        semBase: escolhidas.length === 0,
+        qtd: diaDeSimulado || escolhidas.length + (puxada ? 1 : 0) >= 3 ? 40 : 20,
+        semBase: escolhidas.length === 0 && !puxada,
     };
 }

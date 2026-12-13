@@ -15,6 +15,10 @@ import {
 } from './bloco.js';
 import { TIPOS, ORDEM_TIPOS, icTipo, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
 import { semAcento } from './util.js';
+import { lerCache, montarDias } from './relatorios.js';
+import { lerRetratos } from './retrato.js';
+import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
+import { MODELOS } from './modelo-prova.js';
 
 
 // ctx: {
@@ -24,6 +28,14 @@ import { semAcento } from './util.js';
 //   aoEscolher(materia, assunto), aoVerTudo(), aoSalvarReteste(r), aoFeitoReteste(r), aoApagarReteste(r),
 //   aoAbrirRevisao(), aoCaderno(bloco), aoRever(bloco), aoPraticar(bloco)
 // }
+// Protocolo FocoPro, Regra 2 (12/12): matérias atrasadas pelo peso da prova, para puxar o assunto do dia
+function atrasadasPelaProva() {
+    try {
+        const dias = montarDias(lerCache(null), lerRetratos());
+        return listarAtrasadas(calcularEquilibrio({ dias, pesos: MODELOS.ti.pesos, hoje: diaDeHoje() }));
+    } catch (e) { return []; }
+}
+
 export function abrirBlocoDoDia(ctx) {
     if (document.querySelector('.bd-tela')) return;
     const focoAntes = document.activeElement;
@@ -72,13 +84,17 @@ export function abrirBlocoDoDia(ctx) {
                 <div class="sa-lista"></div>
             </div>`;
         const caixa = ov.querySelector('.sa-lista');
+        const atr = atrasadasPelaProva();
+        const posAtr = new Map(atr.map((m, i) => [m.materia, i]));
         function desenhar() {
             const termo = semAcento(busca).trim();
             const casam = lista.filter((a) => !termo || semAcento(a.assunto).includes(termo) || semAcento(a.materia).includes(termo));
             const grupos = new Map();
             casam.forEach((a) => { if (!grupos.has(a.materia)) grupos.set(a.materia, []); grupos.get(a.materia).push(a); });
-            caixa.innerHTML = [...grupos.entries()].map(([mat, itens]) =>
-                `<p class="sa-grupo">${esc(mat)}</p>` + itens.map((a) =>
+            // atrasadas pelo peso da prova vêm primeiro, na ordem de prioridade; o resto fica como estava
+            const ordem = [...grupos.entries()].sort(([a], [b]) => (posAtr.has(a) ? posAtr.get(a) : 99) - (posAtr.has(b) ? posAtr.get(b) : 99));
+            caixa.innerHTML = ordem.map(([mat, itens]) =>
+                `<p class="sa-grupo${posAtr.has(mat) ? ' sa-grupo-atrasada' : ''}">${esc(mat)}${posAtr.has(mat) ? `<span class="sa-atrasada"> · atrasada na prova (${razaoTexto(atr[posAtr.get(mat)].razao)})</span>` : ''}</p>` + itens.map((a) =>
                     `<button type="button" class="sa-item" data-materia="${esc(a.materia)}" data-assunto="${esc(a.assunto)}">${esc(a.assunto)}<span class="bd-n"> · ${a.nQuestoes} ${a.nQuestoes === 1 ? 'questão' : 'questões'}${a.nCartoes ? `, ${a.nCartoes} ${a.nCartoes === 1 ? 'cartão' : 'cartões'}` : ''}</span></button>`).join('')
             ).join('') || '<p class="sa-vazio">Nenhum assunto com esse texto.</p>';
         }
@@ -150,6 +166,7 @@ export function abrirBlocoDoDia(ctx) {
             <section class="bd-sec" aria-labelledby="bd-h-bloco">
                 <h3 id="bd-h-bloco" class="bd-h">Bloco de hoje</h3>
                 <p class="bd-linha">Você ainda não escolheu o assunto de hoje. O app mostra só ele no Caderno, no Aprender e nas questões.</p>
+                ${(() => { const a = atrasadasPelaProva(); return a.length ? `<p class="bd-linha bd-prioridade">${icone('alvo')}<span>Pelo peso da prova, a prioridade é <b>${esc(a[0].materia)}</b> (${razaoTexto(a[0].razao)} do que a prova pede). As atrasadas aparecem primeiro na lista.</span></p>` : ''; })()}
                 <button type="button" class="ce-btn principal" data-bd="escolher-bloco">Escolher o bloco</button>
             </section>`;
         }

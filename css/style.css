@@ -3992,3 +3992,25 @@ body.rel-aberta .dica-card { display: none; }
 .rel-causas li b { font-size: var(--t-xl); font-variant-numeric: tabular-nums; color: var(--c-texto); }
 .rel-causas li span { font-size: var(--t-xs); color: var(--c-texto-3); }
 .rel-causas li.top { outline: 1px solid var(--c-erros); }
+
+/* v275: Protocolo FocoPro, Regra 2 — equilíbrio pela prova */
+.rel-eqs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.rel-eq { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: "nome num faixa" "det det det"; gap: 2px var(--e-2); align-items: baseline; padding: var(--e-2) var(--e-3); border-radius: var(--r-md); background: var(--c-superficie-2); border-left: 3px solid var(--c-borda-forte); font-size: var(--t-sm); }
+.rel-eq-nome { grid-area: nome; color: var(--c-texto); min-width: 0; }
+.rel-eq-num { grid-area: num; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--c-texto); }
+.rel-eq-faixa { grid-area: faixa; font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c-texto-3); }
+.rel-eq-det { grid-area: det; font-size: var(--t-xs); color: var(--c-texto-4); }
+.rel-eq-atrasada { border-left-color: var(--c-erros); }
+.rel-eq-atrasada .rel-eq-faixa { color: var(--c-erros); }
+.rel-eq-ritmo { border-left-color: var(--c-ok); }
+.rel-eq-ritmo .rel-eq-faixa { color: var(--c-ok); }
+.rel-eq-adiantada { border-left-color: var(--c-info); }
+.rel-eq-adiantada .rel-eq-faixa { color: var(--c-info); }
+.sm-mat-atrasada { border-left: 3px solid var(--c-erros) !important; }
+.sm-mat-atrasada .sm-mat-tag { color: var(--c-erros); }
+.sm-leg-atrasada { width: 10px; height: 10px; border-radius: 3px; background: var(--c-erros); margin-left: var(--e-2); }
+.sm-sug-puxada b { color: var(--c-erros); }
+.sa-grupo-atrasada { color: var(--c-erros); }
+.sa-atrasada { font-weight: 500; text-transform: none; letter-spacing: 0; }
+.bd-prioridade { display: flex; gap: var(--e-2); align-items: flex-start; }
+.bd-prioridade .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--c-erros); }
