@@ -14,6 +14,8 @@ import { lerLocal as ler, gravarLocal as gravar, diaLocal, plural } from './util
 import { lerCache as lerDiasGuardados, montarDias } from './relatorios.js';
 import { lerRetratos } from './retrato.js';
 import { sugerirSimulado, DIAS_PARADA } from './sugestao-simulado.js';
+import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
+import { MODELOS } from './modelo-prova.js';
 
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const CHAVE_CONFIG = 'appEstudos_SimuladoConfig';
@@ -390,7 +392,9 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         const hoje = diaLocal();
         const tipoHoje = ler('focopro_lab_dia_tipo', null);
         const diaDeSimulado = Boolean(tipoHoje && tipoHoje.dia === hoje && (tipoHoje.escolhido || tipoHoje.sugerido) === 'simulado');
-        sug = sugerirSimulado({ dias: montarDias(lerDiasGuardados(null), lerRetratos()), simulados: historico, hoje, disponiveis: materiasDisponiveis().map(([m]) => m), diaDeSimulado });
+        const dias = montarDias(lerDiasGuardados(null), lerRetratos());
+        const atr = listarAtrasadas(calcularEquilibrio({ dias, pesos: MODELOS.ti.pesos, hoje }));
+        sug = sugerirSimulado({ dias, simulados: historico, hoje, disponiveis: materiasDisponiveis().map(([m]) => m), diaDeSimulado, atrasadas: atr });
         return sug;
     }
     const ddmm = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
@@ -400,11 +404,13 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         if (sg.semBase) return `<div class="sm-sug sm-sug-vazia"><p class="sm-sug-tit">${icone('alvo')}Sugestão do app</p><p class="sm-sug-txt">Ainda sem base para sugerir: estude alguns dias ou abra os Relatórios uma vez com internet.</p></div>`;
         const aplicada = mesmaLista(rp.materias, sg.materias) && rp.qtd === sg.qtd;
         const desde = sg.ultimoSimulado ? `Desde o último simulado (${ddmm(sg.ultimoSimulado)})` : `Nos últimos dias (desde ${ddmm(sg.desde)})`;
-        const lista = sg.materias.map((m) => `<b>${esc(curto(m))}</b> (${sg.detalhe[m].n})`).join(', ');
+        const estudadas = sg.materias.filter((m) => sg.detalhe[m]);
+        const lista = estudadas.map((m) => `<b>${esc(curto(m))}</b> (${sg.detalhe[m].n})`).join(', ');
         const paradas = Object.entries(sg.paradas);
         return `<div class="sm-sug">
             <p class="sm-sug-tit">${icone('alvo')}Sugestão do app</p>
-            <p class="sm-sug-txt">${desde} você estudou ${lista}. Hora de testar ${sg.materias.length === 1 ? 'essa matéria' : 'essas matérias'} sem consulta.</p>
+            ${estudadas.length ? `<p class="sm-sug-txt">${desde} você estudou ${lista}. Hora de testar ${estudadas.length === 1 ? 'essa matéria' : 'essas matérias'} sem consulta.</p>` : ''}
+            ${sg.puxada ? `<p class="sm-sug-txt sm-sug-puxada">Puxada pelo peso da prova: <b>${esc(curto(sg.puxada.materia))}</b>, com ${razaoTexto(sg.puxada.razao)} do que a prova pede. A nota nela tende a cair, e esse é o diagnóstico que interessa.</p>` : ''}
             ${sg.maisFraca ? `<p class="sm-sug-txt">Atenção em <b>${esc(curto(sg.maisFraca.materia))}</b>: ${sg.maisFraca.pct}% de acerto nesses dias, o menor da lista.</p>` : ''}
             ${paradas.length ? `<p class="sm-sug-txt sm-sug-parada">${paradas.map(([m, d]) => `${esc(curto(m))} está parada há ${d} dias`).join('; ')}. Não entra na sugestão; vale estudar antes de testar.</p>` : ''}
             <button type="button" class="sm-sug-usar${aplicada ? ' aplicada' : ''}" data-sm="rp-sugestao" ${aplicada ? 'aria-pressed="true"' : ''}>${aplicada ? `${icone('certo')}Sugestão aplicada` : `Usar sugestão: ${sg.qtd} questões, ${plural(sg.materias.length, 'matéria', 'matérias')}`}</button>
@@ -433,11 +439,11 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
             <div class="sm-chips sm-g2">${chip('rp-todas', '1', modelo ? 'Todas (como na prova)' : 'Todas', todas)}${chip('rp-escolher', '1', todas ? 'Escolher matérias' : `Escolhidas: ${rp.materias.length}`, !todas)}</div>
             ${rp.abrirMaterias || !todas ? `<div class="sm-mat-lista">${mats.map(([m, n]) => {
                 const on = rp.materias.includes(m);
-                const est = sug && sug.detalhe[m], par = sug && sug.paradas[m];
-                const marca = est ? ` sm-mat-estudou` : par ? ' sm-mat-parada' : '';
-                const tag = est ? `<small class="sm-mat-tag">estudou ${est.n}</small>` : par ? `<small class="sm-mat-tag">parada há ${par} dias</small>` : '';
+                const est = sug && sug.detalhe[m], par = sug && sug.paradas[m], atr = sug && sug.atrasadas && sug.atrasadas[m];
+                const marca = est ? ` sm-mat-estudou` : atr != null ? ' sm-mat-atrasada' : par ? ' sm-mat-parada' : '';
+                const tag = est ? `<small class="sm-mat-tag">estudou ${est.n}</small>` : atr != null ? `<small class="sm-mat-tag">atrasada na prova: ${razaoTexto(atr)}</small>` : par ? `<small class="sm-mat-tag">parada há ${par} dias</small>` : '';
                 return `<button type="button" class="sm-mat${on ? ' ativo' : ''}${marca}" data-sm="rp-mat" data-v="${esc(m)}" aria-pressed="${on}"><span class="sm-mat-nome">${esc(curtoM(m))}${tag}</span><span class="mt-disp">${n}</span></button>`; }).join('')}</div>
-            ${sug && !sug.semBase ? `<p class="sm-mat-legenda"><span class="sm-leg-estudou" aria-hidden="true"></span>estudou desde o último simulado${Object.keys(sug.paradas).length ? `<span class="sm-leg-parada" aria-hidden="true"></span>parada há ${DIAS_PARADA}+ dias` : ''}</p>` : ''}` : ''}
+            ${sug && !sug.semBase ? `<p class="sm-mat-legenda"><span class="sm-leg-estudou" aria-hidden="true"></span>estudou desde o último simulado${Object.keys(sug.atrasadas || {}).length ? `<span class="sm-leg-atrasada" aria-hidden="true"></span>atrasada pelo peso da prova` : ''}${Object.keys(sug.paradas).length ? `<span class="sm-leg-parada" aria-hidden="true"></span>parada há ${DIAS_PARADA}+ dias` : ''}</p>` : ''}` : ''}
             <h3 class="sm-sec-titulo">Tempo</h3>
             <div class="sm-chips sm-g2">${chip('rp-tempo', 'sugerido', `Com tempo (${tempoSugerido(total || rp.qtd)} min)`, rp.tempo === 'sugerido')}${chip('rp-tempo', 'sem', 'Livre', rp.tempo === 'sem')}</div>
             ${htmlResumo(sr, textoMaterias)}
