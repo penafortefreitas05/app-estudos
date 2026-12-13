@@ -4092,3 +4092,38 @@ body.rel-aberta .dica-card { display: none; }
 .sa-r3-repete { color: var(--c-erros); }
 .sa-r3-confirma { color: var(--c-alerta); }
 .sa-r3-avanca { color: var(--c-ok); }
+
+/* v280: Aprender 3.0, cartão como pergunta e "Cartões de hoje" */
+.lv-frente { display: flex; flex-direction: column; gap: var(--e-3); min-height: 15rem; justify-content: center; }
+.lv-frente .leitura-conceito { font-size: var(--t-2xl); justify-content: center; text-align: center; }
+.lv-pergunta-rot { margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--e-2); font-size: var(--t-sm); font-weight: 700; color: var(--c-alerta); text-transform: uppercase; letter-spacing: .05em; }
+.lv-pergunta-rot .ic { width: 18px; height: 18px; }
+.lv-pergunta-dica { margin: 0; text-align: center; font-size: var(--t-sm); color: var(--c-texto-3); }
+.lv-nivel { margin: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--t-xs); color: var(--c-texto-3); }
+.lv-nivel i { width: 18px; height: 6px; border-radius: var(--r-pill); background: var(--c-borda); }
+.lv-nivel i.on { background: var(--c-ok); }
+.lv-nivel span { margin-left: var(--e-2); }
+.leitura-acoes:has(.lv-como) { flex-wrap: wrap; }
+.lv-como { flex: 1 1 100%; margin: 0; text-align: center; font-size: var(--t-sm); color: var(--c-texto-3); }
+.leitura-btn.lv-resp { background: transparent; color: var(--c-texto); border-color: var(--c-borda-forte); }
+.leitura-btn.lv-resp-nao { border-color: var(--c-erro); color: var(--c-erro); }
+.leitura-btn.lv-resp-quase { border-color: var(--c-alerta); color: var(--c-alerta); }
+.leitura-btn.lv-resp-lembrei { background: var(--c-ok); border-color: var(--c-ok); color: #052e16; }
+.leitura-btn.lv-resp:hover { filter: brightness(1.15); }
+.leitura-btn.lv-resp.marcada { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent); }
+.leitura-btn.lv-resp-lembrei.marcada { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ok) 45%, transparent); }
+.leitura-btn:focus-visible { outline: 2px solid var(--c-info); outline-offset: 2px; }
+.leitura-bola.r-lembrei { background: var(--c-ok); border-color: var(--c-ok); }
+.leitura-bola.r-quase { background: var(--c-alerta); border-color: var(--c-alerta); }
+.leitura-bola.r-nao { background: var(--c-erro); border-color: var(--c-erro); }
+.leitura-fim-placar { font-weight: 700; color: var(--c-texto); }
+.at-hoje { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: var(--e-3); width: 100%; margin-bottom: var(--e-3); padding: var(--e-3) var(--e-4); border-radius: var(--r-lg); background: color-mix(in srgb, var(--c-alerta) 10%, var(--c-superficie)); border: 1px solid color-mix(in srgb, var(--c-alerta) 45%, var(--c-borda)); }
+.at-hoje:hover { border-color: var(--c-alerta); }
+.at-hoje:focus-visible { outline: 2px solid var(--c-info); outline-offset: 2px; }
+.at-hoje .ic { width: 22px; height: 22px; color: var(--c-alerta); flex: none; }
+.at-hoje span { display: flex; flex-direction: column; gap: 2px; }
+.at-hoje b { font-size: var(--t-md); color: var(--c-texto); }
+.at-hoje small { font-size: var(--t-xs); color: var(--c-texto-3); }
+.at-hoje-ok { margin: 0 0 var(--e-3); display: flex; gap: var(--e-2); align-items: center; font-size: var(--t-sm); color: var(--c-texto-3); }
+.at-hoje-ok .ic { width: 16px; height: 16px; color: var(--c-ok); }
+@media (max-width: 420px) { .leitura-btn.lv-resp { font-size: var(--t-sm); padding: 0 var(--e-1); } .lv-frente .leitura-conceito { font-size: var(--t-xl); } }

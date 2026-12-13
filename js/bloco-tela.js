@@ -18,6 +18,8 @@ import { semAcento } from './util.js';
 import { lerCache, montarDias, precisaRefazer } from './relatorios.js';
 import { regra3, estadosPorChave, ESTADOS } from './progressao.js';
 import { lerCausas } from './causas-erro.js';
+import { assuntosComCartoes, abrirLeitura } from './leitura.js';
+import { cartoesDeHoje, lerMemoria, LIMITE_HOJE } from './memoria-cartoes.js';
 import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
@@ -270,6 +272,23 @@ export function abrirBlocoDoDia(ctx) {
             </section>`;
     }
 
+    // v280 (Aprender 3.0): cartões já lidos que venceram hoje, como pergunta (carregados depois de abrir)
+    let todosCartoes = null;
+    function htmlCartoesHoje() {
+        if (!todosCartoes) return '';
+        const memoria = lerMemoria();
+        if (!Object.keys(memoria).length) return '';
+        const { total } = cartoesDeHoje(todosCartoes, undefined, memoria);
+        return `
+            <section class="bd-sec bd-cartoes" aria-labelledby="bd-h-cartoes">
+                <h3 id="bd-h-cartoes" class="bd-h">Cartões de hoje</h3>
+                ${total
+                    ? `<p class="bd-linha"><b>${total}</b> ${total === 1 ? 'cartão voltou' : 'cartões voltaram'} para você puxar da memória${total > LIMITE_HOJE ? ` (${LIMITE_HOJE} por vez, cerca de 5 minutos)` : ' (poucos minutos)'}. Tente lembrar antes de virar.</p>
+                       <div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="cartoes-hoje">${icone('repetir')}Revisar ${Math.min(total, LIMITE_HOJE)} ${Math.min(total, LIMITE_HOJE) === 1 ? 'cartão' : 'cartões'}</button></div>`
+                    : '<p class="bd-linha">Nenhum cartão para hoje. Os que você lê no Aprender voltam aqui como pergunta no dia certo.</p>'}
+            </section>`;
+    }
+
     // v279: Regra 3 do Protocolo (substitui o "Onde focar" da v255): os dados decidem avançar ou repetir
     let lista3 = [];
     function htmlRegra3() {
@@ -360,7 +379,7 @@ export function abrirBlocoDoDia(ctx) {
         const t = ctx.tipo();
         const b = ctx.bloco();
         // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
-        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
     }
 
     // ----- Eventos -----
@@ -390,6 +409,12 @@ export function abrirBlocoDoDia(ctx) {
             if (!x) return desenhar();
             if (acao === 'reestudar-ir') { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
             ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
+        }
+        if (acao === 'cartoes-hoje') {
+            const { lista } = cartoesDeHoje(todosCartoes || []);
+            if (!lista.length) return desenhar();
+            fechar();
+            return abrirLeitura(lista, { titulo: 'Cartões de hoje', revisao: true, aoFechar: () => abrirBlocoDoDia(ctx) });
         }
         if (acao === 'r3-ir' || acao === 'r3-praticar') {
             const x = lista3[Number(alvo.dataset.i) || 0]; if (!x) return;
@@ -425,6 +450,7 @@ export function abrirBlocoDoDia(ctx) {
 
     desenhar();
     el.querySelector('.ce-sair').focus({ preventScroll: true });
+    assuntosComCartoes().then((l) => { todosCartoes = l.flatMap((a) => a.cartoes); if (el.isConnected && !document.querySelector('.sa-overlay')) desenhar(); }).catch(() => {});
     // v279: com internet, atualiza o resumo da nuvem (todos os aparelhos) se for de versão antiga ou de mais de 3 h,
     // e redesenha a Regra 3 e o equilíbrio. Sem internet, fica o que está guardado.
     const cache = lerCache(null);

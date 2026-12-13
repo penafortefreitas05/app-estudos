@@ -18,6 +18,7 @@ import { carregarVideos, videosDoAssunto, abrirVideo, videoVisto } from './video
 import { montarTrilha, resumoTrilha, indiceParaRetomar, abrirFeed } from './feed-videos.js';
 import { assuntosComCartoes, abrirLeitura, lerAprendidos, assuntoAprendido, migrarEntendidos } from './leitura.js';
 import { semAcento } from './util.js';
+import { cartoesDeHoje, resumoDoAssunto, lerMemoria } from './memoria-cartoes.js';
 
 const CHAVE_ULTIMO = 'appEstudos_AprenderUltimo';
 
@@ -140,10 +141,11 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
             <button type="button" class="at-sair" data-acao="fechar" aria-label="Fechar o Aprender">${icone("fechar")}</button>
         </header>
         <div class="at-corpo">
+            <div class="at-hoje-area"></div>
             <div class="at-continuar-area"></div>
             <div class="at-plano-area"></div>
             <div class="at-videos-area"></div>
-            <p class="at-nota">Estudado = você leu os cartões e marcou “Aprendi”. Quem mostra se você domina o assunto são as questões e a revisão.</p>
+            <p class="at-nota">Estudado = você leu os cartões e marcou “Aprendi”. Cartão já lido volta como pergunta: firme = lembrou 3 vezes seguidas, a última depois de 7 dias. Quem mostra se você domina o assunto são as questões.</p>
             <div class="at-grade">
                 <nav class="at-materias" aria-label="Matérias"></nav>
                 <section class="at-assuntos" aria-label="Assuntos da matéria">
@@ -169,9 +171,19 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
     const dataCurta = iso => { const [a, m, d] = String(iso || '').split('-'); return d && m ? `${d}/${m}` : ''; };
     const cartoesTxt = n => `${n} ${n === 1 ? 'cartão' : 'cartões'}`;
 
+    // v280 (Aprender 3.0): cartões já lidos que venceram hoje, de todos os assuntos, como pergunta
+    function htmlCartoesHoje() {
+        const memoria = lerMemoria();
+        const { total } = cartoesDeHoje(todos.flatMap(a => a.cartoes), undefined, memoria);
+        const lidos = Object.keys(memoria).length;
+        if (!total) return lidos ? `<p class="at-hoje-ok">${icone('certo')}Nenhum cartão para hoje. Os que você já leu voltam como pergunta no dia certo.</p>` : '';
+        return `<button type="button" class="at-hoje" data-acao="cartoes-hoje">${icone('repetir')}<span><b>Cartões de hoje: ${total}</b><small>Puxe da memória antes de ver a resposta${total > 15 ? ' (15 por vez)' : ''}</small></span></button>`;
+    }
+
     function desenharTopo(aprendidos) {
         const feitos = lista.filter(a => estadoDe(a, aprendidos) === 'feitos').length;
         q('.at-sub').textContent = `${feitos} de ${lista.length} assuntos estudados · ${lista.reduce((n, a) => n + a.cartoes.length, 0)} cartões`;
+        q('.at-hoje-area').innerHTML = htmlCartoesHoje();
         // C2: com Bloco do dia ativo (e com cartões), o destaque do topo é o assunto do bloco
         const bl = lerBloco();
         const doBloco = bl && !bl.suspenso ? lista.find(x => x.materia === bl.materia && x.assunto === bl.assunto) : null;
@@ -284,11 +296,14 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         q('.at-chips').innerHTML = FILTROS.map(([id, nome]) =>
             `<button type="button" class="at-chip${id === filtro ? ' ativo' : ''}" data-acao="filtro" data-filtro="${id}" aria-pressed="${id === filtro}">${nome} <span>${contagem[id]}</span></button>`).join('');
         const visiveis = filtrarAssuntos(grupo.assuntos, filtro, busca, aprendidos);
+        const memoria = lerMemoria();
         q('.at-lista').innerHTML = visiveis.length ? visiveis.map(a => {
             const estado = estadoDe(a, aprendidos);
             const marca = aprendidos[`${a.materia}|${a.assunto}`];
             const comVideo = videosDoAssunto(videos, a.materia, a.assunto).length ? ` <span class="at-selo-video">${icone('play')}Vídeo</span>` : '';
-            const detalhe = (estado === 'feitos' ? `Estudado${dataCurta(marca && marca.data) ? ' em ' + dataCurta(marca.data) : ''} · ${cartoesTxt(a.cartoes.length)}` : cartoesTxt(a.cartoes.length)) + comVideo;
+            const mem = resumoDoAssunto(a.cartoes, undefined, memoria);
+            const memTxt = mem.n - mem.novos ? ` · ${mem.firmes} de ${mem.n} firmes${mem.vencidos ? ` · ${mem.vencidos} para hoje` : ''}` : '';
+            const detalhe = (estado === 'feitos' ? `Estudado${dataCurta(marca && marca.data) ? ' em ' + dataCurta(marca.data) : ''} · ${cartoesTxt(a.cartoes.length)}` : cartoesTxt(a.cartoes.length)) + memTxt + comVideo;
             return `<li><button type="button" class="at-assunto ${estado}" data-acao="assunto" data-materia="${esc(a.materia)}" data-assunto="${esc(a.assunto)}">
                 <span class="at-assunto-icone" aria-hidden="true">${estado === 'feitos' ? '✓' : '○'}</span>
                 <span class="at-assunto-texto"><span class="at-assunto-nome">${esc(a.assunto)}</span>
@@ -352,6 +367,11 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         const d = botao.dataset;
         switch (d.acao) {
             case 'fechar': return fechar();
+            case 'cartoes-hoje': {
+                const { lista: hoje } = cartoesDeHoje(todos.flatMap(a => a.cartoes));
+                if (hoje.length) abrirLeitura(hoje, { titulo: 'Cartões de hoje', revisao: true, aoFechar: () => { if (!fechada) desenhar(); } });
+                return;
+            }
             case 'voltar': vista = 'materias'; return desenhar();
             case 'materia':
                 materia = d.materia; vista = 'assuntos'; filtro = 'todos'; busca = '';

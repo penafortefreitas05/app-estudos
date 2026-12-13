@@ -15,6 +15,7 @@ import { abrirVideo, formatarDuracao } from './video-aprenda.js';
 import { esc } from './ui.js';
 import { icone } from './icones.js';
 import { diaLocal } from './util.js';
+import { lerMemoria, registrarLeitura, responderCartao, RESPOSTAS, INTERVALOS } from './memoria-cartoes.js';
 
 const ARQUIVO_CARTOES = './data/aprender-cartoes.json';
 const CHAVE_APRENDIDOS = 'appEstudos_AprenderAprendidos';
@@ -227,13 +228,8 @@ function compararHTML(c) {
         </article>`;
 }
 
-function cartaoHTML(c) {
-    if (c && c.tipo === 'comparar') return compararHTML(c);
-    const [central, exemplo] = dividirExemplo(c.resumo);
-    // 29/11 (pedido do Nathan): na leitura, o cartão não mostra o "Não confundir" (ainda não se conhece o vizinho).
-    // Os pares voltam no cartão "Agora compare", no fim do assunto, só quando os dois lados já foram lidos.
-    // "Erro comum" continua no cartão: não depende de conhecer outro conceito.
-    const pares = Array.isArray(c.nao_confundir) ? c.nao_confundir.filter(p => p && p.conceito && /^erro comum$/i.test(String(p.conceito).trim())) : [];
+// Título do cartão (sigla em destaque, comparação "A × B"): o mesmo na frente (pergunta) e no verso
+function tituloDoCartao(c) {
     const ingles = separarSigla(c.termo_ingles);
     const doConceito = separarSigla(c.conceito);
     const sigla = ehSigla(ingles.parenteses) ? ingles.parenteses : (ehSigla(doConceito.parenteses) ? doConceito.parenteses : '');
@@ -249,6 +245,31 @@ function cartaoHTML(c) {
     } else {
         titulo = esc(c.conceito);
     }
+    return { ingles, sigla, comparacao, titulo };
+}
+
+// v280 (Aprender 3.0): a frente do cartão já lido. Só o conceito: a resposta fica no verso.
+function frenteHTML(c, s) {
+    const { comparacao, titulo } = tituloDoCartao(c);
+    const nivel = s ? Number(s.n) || 0 : 0;
+    return `
+        <article class="leitura-cartao v2 lv-frente">
+            <p class="leitura-meta">${esc(c.materia)} · ${esc(c.assunto)}</p>
+            <p class="lv-pergunta-rot">${icone('duvida')}Lembra?</p>
+            <h3 class="leitura-conceito" tabindex="-1">${titulo}</h3>
+            <p class="lv-pergunta-dica">${comparacao ? 'Diga de cabeça a diferença entre os dois e quando cai cada um.' : 'Diga de cabeça o que é, um exemplo e a pegadinha de prova.'} Só depois vire o cartão.</p>
+            <p class="lv-nivel" aria-label="Nível de memória ${nivel} de ${INTERVALOS.length - 1}">${Array.from({ length: INTERVALOS.length - 1 }, (_, i) => `<i class="${i < nivel ? 'on' : ''}"></i>`).join('')}<span>${nivel >= 3 ? 'firme' : nivel === 1 ? 'lembrou 1 vez' : nivel ? `lembrou ${nivel} vezes seguidas` : 'aprendendo'}</span></p>
+        </article>`;
+}
+
+function cartaoHTML(c) {
+    if (c && c.tipo === 'comparar') return compararHTML(c);
+    const [central, exemplo] = dividirExemplo(c.resumo);
+    // 29/11 (pedido do Nathan): na leitura, o cartão não mostra o "Não confundir" (ainda não se conhece o vizinho).
+    // Os pares voltam no cartão "Agora compare", no fim do assunto, só quando os dois lados já foram lidos.
+    // "Erro comum" continua no cartão: não depende de conhecer outro conceito.
+    const pares = Array.isArray(c.nao_confundir) ? c.nao_confundir.filter(p => p && p.conceito && /^erro comum$/i.test(String(p.conceito).trim())) : [];
+    const { ingles, sigla, comparacao, titulo } = tituloDoCartao(c);
     const nomeEn = (sigla && !comparacao) ? ingles.nome : String(c.termo_ingles || '').trim();
     const traducao = String(c.traducao || '').trim();
     // v201 (modelo direto ao ponto): a tradução só aparece quando é curta (nome em português, até 6 palavras).
@@ -313,14 +334,23 @@ function faixaVideos(videos) {
 }
 
 // videos (opcional): vídeos "Aprenda em 1 min" do assunto (data/videos.json); cada um ganha um botão no topo da leitura.
-export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender, nivelPraticar, avisoSemQuestoes, videos = [] } = {}) {
+// revisao (v280): "Cartões de hoje", cartões de vários assuntos, todos como pergunta, sem "Aprendi" no fim.
+export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender, nivelPraticar, avisoSemQuestoes, videos = [], revisao = false } = {}) {
     if (!Array.isArray(cartoes) || !cartoes.length || document.querySelector('.leitura')) return;
     // Cartão "Agora compare" no fim, quando houver pares com os dois lados já lidos
     const aprendidos = lerAprendidos();
-    const conhecidos = cartoesPorAssunto ? [...cartoesPorAssunto.entries()]
-        .filter(([k]) => aprendidos[k] && k !== `${cartoes[0].materia}|${cartoes[0].assunto}`).flatMap(([, v]) => v) : [];
-    const paresComp = paresParaComparar(cartoes, conhecidos);
-    if (paresComp.length) cartoes = [...cartoes, { tipo: 'comparar', materia: cartoes[0].materia, assunto: cartoes[0].assunto, pares: paresComp }];
+    if (!revisao) {
+        const conhecidos = cartoesPorAssunto ? [...cartoesPorAssunto.entries()]
+            .filter(([k]) => aprendidos[k] && k !== `${cartoes[0].materia}|${cartoes[0].assunto}`).flatMap(([, v]) => v) : [];
+        const paresComp = paresParaComparar(cartoes, conhecidos);
+        if (paresComp.length) cartoes = [...cartoes, { tipo: 'comparar', materia: cartoes[0].materia, assunto: cartoes[0].assunto, pares: paresComp }];
+    }
+    // v280: cartão já lido antes de abrir vira pergunta (frente, "Mostrar resposta", Lembrei/Quase/Não lembrei).
+    // Cartão nunca lido é lido normalmente e entra na memória (volta amanhã como pergunta).
+    const memoriaAntes = lerMemoria();
+    const ehPergunta = (c) => c && c.id && c.tipo !== 'comparar' && (revisao || Boolean(memoriaAntes[c.id]));
+    const virados = new Set();
+    const respostas = {};   // id -> resposta desta sessão
     const assunto = titulo || cartoes[0].assunto;
     const materia = cartoes[0].materia;
     let sessao = novaSessao(cartoes.length);
@@ -335,7 +365,7 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
     el.innerHTML = `
         <header class="leitura-topo">
             <div>
-                <p class="leitura-faixa">${icone("livro")}Aprender · leitura</p>
+                <p class="leitura-faixa">${icone("livro")}${revisao ? 'Cartões de hoje · puxe da memória' : 'Aprender · leitura'}</p>
                 <h2 id="leitura-titulo" class="leitura-titulo">${esc(assunto)}</h2>
             </div>
             <button type="button" class="leitura-sair" data-acao="fechar" aria-label="Sair da leitura">${icone("fechar")}</button>
@@ -345,7 +375,7 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
         <p class="leitura-contagem" aria-live="polite"></p>
         <div class="leitura-corpo"></div>
         <div class="leitura-acoes"></div>
-        <p class="leitura-atalhos">Teclado: ← anterior · → próximo · Esc = sair</p>`;
+        <p class="leitura-atalhos">Teclado: ← anterior · → próximo · espaço = virar · 1 2 3 = não lembrei, quase, lembrei · Esc = sair</p>`;
     const bolas = el.querySelector('.leitura-bolas');
     const contagem = el.querySelector('.leitura-contagem');
     const corpo = el.querySelector('.leitura-corpo');
@@ -353,14 +383,28 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
     const naFinal = () => sessao.indice >= cartoes.length;
 
     function desenhar() {
-        bolas.innerHTML = cartoes.map((c, i) => `<i class="leitura-bola${i < sessao.indice ? ' feita' : ''}${i === sessao.indice ? ' atual' : ''}"></i>`).join('');
-        if (naFinal()) {
+        bolas.innerHTML = cartoes.map((c, i) => `<i class="leitura-bola${i < sessao.indice ? ' feita' : ''}${i === sessao.indice ? ' atual' : ''}${c && respostas[c.id] ? ` r-${respostas[c.id]}` : ''}"></i>`).join('');
+        const nResp = Object.values(respostas);
+        const placar = nResp.length ? `${nResp.filter((r) => r === 'lembrei').length} lembrei · ${nResp.filter((r) => r === 'quase').length} quase · ${nResp.filter((r) => r === 'nao').length} não lembrei` : '';
+        if (naFinal() && revisao) {
+            contagem.textContent = `${cartoes.length} de ${cartoes.length}`;
+            const semResposta = cartoes.length - nResp.length;
+            corpo.innerHTML = `
+                <div class="leitura-fim">
+                    <p class="leitura-fim-icone" aria-hidden="true">${icone("feito")}</p>
+                    <h3 class="leitura-conceito" tabindex="-1">Cartões de hoje feitos</h3>
+                    <p>${placar || 'Nenhum cartão respondido.'}</p>
+                    <p class="leitura-fim-dica">O que você lembrou volta mais tarde (3, 7, 21 dias); o que não lembrou volta amanhã.${semResposta ? ` ${semResposta} ${semResposta === 1 ? 'cartão ficou' : 'cartões ficaram'} sem resposta e ${semResposta === 1 ? 'continua' : 'continuam'} para hoje.` : ''}</p>
+                </div>`;
+            acoes.innerHTML = `<button type="button" class="leitura-btn entendi" data-acao="fechar">Fechar</button>`;
+        } else if (naFinal()) {
             contagem.textContent = `${cartoes.length} de ${cartoes.length} cartões lidos`;
             corpo.innerHTML = `
                 <div class="leitura-fim">
                     <p class="leitura-fim-icone" aria-hidden="true">${icone("feito")}</p>
                     <h3 class="leitura-conceito" tabindex="-1">Você leu os ${cartoes.length} cartões</h3>
                     <p>${esc(assunto)}</p>
+                    ${placar ? `<p class="leitura-fim-placar">Puxando da memória: ${placar}.</p>` : ''}
                     <p class="leitura-fim-dica">${typeof aoPraticar === 'function'
                         ? `"Aprendi" marca o assunto e já abre as questões dele (nível ${esc(nivelPraticar || 'Iniciante')}). "Praticar" abre as questões sem marcar.`
                         : 'Toque em "Aprendi" para marcar o assunto como aprendido.'}</p>
@@ -371,11 +415,24 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
                 <button type="button" class="leitura-btn entendi" data-acao="aprendi">${typeof aoPraticar === 'function' ? 'Aprendi ✓ e praticar →' : 'Aprendi ✓'}</button>
                 ${typeof aoPraticar === 'function' ? '<button type="button" class="leitura-btn praticar" data-acao="praticar">Praticar →</button>' : ''}`;
         } else {
-            contagem.textContent = `${sessao.indice + 1} de ${cartoes.length}`;
-            corpo.innerHTML = cartaoHTML(cartoes[sessao.indice]);
-            acoes.innerHTML = `
-                <button type="button" class="leitura-btn ainda" data-acao="anterior"${sessao.indice === 0 ? ' disabled' : ''}>← Anterior</button>
-                <button type="button" class="leitura-btn entendi" data-acao="proximo">${sessao.indice === cartoes.length - 1 ? 'Concluir' : 'Próximo →'}</button>`;
+            const c = cartoes[sessao.indice];
+            contagem.textContent = `${sessao.indice + 1} de ${cartoes.length}${revisao ? ` · ${esc(c.assunto)}` : ''}`;
+            const anterior = `<button type="button" class="leitura-btn ainda" data-acao="anterior"${sessao.indice === 0 ? ' disabled' : ''}>← Anterior</button>`;
+            if (ehPergunta(c) && !virados.has(sessao.indice)) {
+                corpo.innerHTML = frenteHTML(c, lerMemoria()[c.id]);
+                acoes.innerHTML = `${anterior}
+                    <button type="button" class="leitura-btn entendi" data-acao="virar">Mostrar resposta</button>`;
+            } else if (ehPergunta(c)) {
+                corpo.innerHTML = cartaoHTML(c);
+                const marcada = respostas[c.id];
+                acoes.innerHTML = `<p class="lv-como">Como foi? Seja honesto: é isso que decide quando ele volta.</p>
+                    ${Object.entries(RESPOSTAS).map(([k, x]) => `<button type="button" class="leitura-btn lv-resp lv-resp-${k}${marcada === k ? ' marcada' : ''}" data-acao="resp" data-r="${k}" aria-pressed="${marcada === k}">${esc(x.rotulo)}</button>`).join('')}`;
+            } else {
+                if (c && c.id && c.tipo !== 'comparar') registrarLeitura(c.id);   // primeira leitura: volta amanhã como pergunta
+                corpo.innerHTML = cartaoHTML(c);
+                acoes.innerHTML = `${anterior}
+                    <button type="button" class="leitura-btn entendi" data-acao="proximo">${sessao.indice === cartoes.length - 1 ? 'Concluir' : 'Próximo →'}</button>`;
+            }
         }
         corpo.scrollTop = 0;
         requestAnimationFrame(() => { corpo.scrollTop = 0; }); // celular: garante o topo depois do layout
@@ -415,7 +472,17 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
             fechar();
             return aoPraticar();
         }
-        if (acao === 'denovo') { sessao = novaSessao(cartoes.length); return desenhar(); }
+        if (acao === 'denovo') { sessao = novaSessao(cartoes.length); virados.clear(); return desenhar(); }
+        if (acao === 'virar') { if (!naFinal()) { virados.add(sessao.indice); desenhar(); } return; }
+        if (acao === 'resp') {
+            const c = cartoes[sessao.indice];
+            const r = botao && botao.dataset.r;
+            if (naFinal() || !ehPergunta(c) || !virados.has(sessao.indice) || !RESPOSTAS[r]) return;
+            responderCartao(c.id, r);
+            respostas[c.id] = r;
+            sessao = navegar(sessao, 'proximo');
+            return desenhar();
+        }
         if (acao === 'proximo' || acao === 'anterior') {
             if (naFinal() && acao === 'proximo') return;
             sessao = navegar(sessao, acao);
@@ -442,6 +509,12 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
             const lista = el.querySelector('.leitura-videos-lista');
             if (lista && !lista.hidden) return mostrarListaVideos(false); // Esc fecha a lista antes de fechar a leitura
             agir('fechar');
+        }
+        else if (!naFinal() && ehPergunta(cartoes[sessao.indice]) && !virados.has(sessao.indice) && (e.key === ' ' || e.key === 'Enter') && !e.target.closest('button, summary, a')) { e.preventDefault(); agir('virar'); }
+        else if (!naFinal() && ehPergunta(cartoes[sessao.indice]) && virados.has(sessao.indice) && ['1', '2', '3'].includes(e.key)) {
+            e.preventDefault();
+            const r = Object.keys(RESPOSTAS).find((k) => RESPOSTAS[k].tecla === e.key);
+            agir('resp', { dataset: { r } });
         }
         else if (e.key === 'ArrowRight' && !naFinal()) { e.preventDefault(); agir('proximo'); }
         else if (e.key === 'ArrowLeft' && sessao.indice > 0) { e.preventDefault(); agir('anterior'); }
