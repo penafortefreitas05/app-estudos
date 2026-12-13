@@ -3,7 +3,7 @@
 // Aqui: ler tudo para pôr no arquivo de backup e juntar de volta, sem apagar o que já está no aparelho.
 const PREFIXO = 'focopro_lab_';
 // v252: as Anotações das aulas (focopro_notas_aulas) também vão no backup
-const aceita = (k) => !!k && (k.startsWith(PREFIXO) || k.startsWith('focopro_notas_') || k === 'focopro_causas_erro' || k === 'focopro_provas_mes');
+const aceita = (k) => !!k && (k.startsWith(PREFIXO) || k.startsWith('focopro_notas_') || k === 'focopro_causas_erro' || k === 'focopro_provas_mes' || k === 'focopro_cartoes_memoria');
 
 /** { chave: objeto } de todas as chaves do Laboratório que têm dados. */
 export function lerProgressoLab() {
