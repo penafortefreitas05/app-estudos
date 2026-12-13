@@ -14,13 +14,16 @@ import {
     resumoDoBloco, retestesDoDia, criarReteste
 } from './bloco.js';
 import { TIPOS, ORDEM_TIPOS, icTipo, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
-import { semAcento } from './util.js';
+import { semAcento, diaLocal } from './util.js';
 import { lerCache, montarDias, precisaRefazer } from './relatorios.js';
 import { regra3, estadosPorChave, ESTADOS } from './progressao.js';
 import { lerCausas } from './causas-erro.js';
 import { assuntosComCartoes, abrirLeitura } from './leitura.js';
 import { cartoesDeHoje, lerMemoria, LIMITE_HOJE } from './memoria-cartoes.js';
 import { misturadasDeHoje, progressoMisturadas } from './misturadas.js';
+import { montarAgora } from './agora.js';
+import { itensQueVoltam, MATERIA_DA_AREA } from './lab/itens-prova.js';
+import { provaDoPeriodo } from './medidas.js';
 import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
@@ -273,6 +276,72 @@ export function abrirBlocoDoDia(ctx) {
             </section>`;
     }
 
+    // v282: "Agora", o que fazer em seguida com o botão que leva até lá (js/agora.js). O código escolhe; offline.
+    let agoraLista = [];
+    function estadoDoAgora() {
+        const t = ctx.tipo();
+        const b = ctx.bloco();
+        const sit = situacaoDoDia(t.tipo, ctx.auto(t.tipo));
+        const p = sit.proximo >= 0 ? sit.passos[sit.proximo] : null;
+        let proximoPasso = null;
+        if (p && p.id !== 'revisar') {
+            const acao = PRECISA_BLOCO.has(p.id) && !b ? ['escolher-bloco', 'Escolher o assunto'] : ACAO_PASSO[p.id];
+            const MIN_PASSO = { cartao: 5, anotacoes: 10, rever: 20, questoes: 25, 'erros-bloco': 15, caderno: 15, refazer: 15, analise: 15, reestudar: 15, simulado: 60, fechamento: 2 };
+            proximoPasso = { id: p.id, titulo: b && PRECISA_BLOCO.has(p.id) ? `${p.titulo}: ${b.assunto}` : p.titulo, acao: acao ? acao[0] : null, botao: acao ? acao[1] : 'Ver o passo', minutos: MIN_PASSO[p.id] || 20 };
+        }
+        const mist = listaMisturadas();
+        const r3 = dadosRegra3(ctx).r.lista;
+        const posAtr = new Map(atrasadasPelaProva().map((m, i) => [m.materia, i]));
+        const porAtr = (a, b2) => (posAtr.has(a.materia) ? posAtr.get(a.materia) : 99) - (posAtr.has(b2.materia) ? posAtr.get(b2.materia) : 99);
+        const labVoltando = {};
+        ['bd', 'tx', 'nf', 'es'].forEach((a) => { const n = itensQueVoltam(a, undefined, 99).length; if (n) { const k = a === 'es' ? 'es' : 'bd'; labVoltando[k] = (labVoltando[k] || 0) + n; } });
+        const labPorMateria = {};
+        Object.entries(MATERIA_DA_AREA).forEach(([a, m]) => { if (!labPorMateria[m]) labPorMateria[m] = a === 'es' ? 'es' : 'bd'; });
+        let horas = 2; try { horas = Number(ctx.horas && ctx.horas()) || 2; } catch (e) { /* perfil */ }
+        const hoje = new Date();
+        return {
+            hoje: diaLocal(), diaSemana: hoje.getDay(), horas,
+            celular: typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches,
+            tipoDia: t.tipo, proximoPasso, passosFeitos: sit.feitos, passosTotal: sit.passos.length,
+            fila: ctx.filaDeHoje(), cartoes: todosCartoes ? cartoesDeHoje(todosCartoes).total : 0,
+            misturadas: mist.ids.length ? progressoMisturadas(mist, ctx.historico()) : { total: 0, feitas: 0 },
+            teoria: r3.filter((x) => x.estado === 'teoria' || x.estado === 'debate').sort(porAtr),
+            repetir: r3.filter((x) => x.estado === 'repete' && x.novas > 0).sort(porAtr),
+            atrasadas: atrasadasPelaProva(), labVoltando, labPorMateria,
+            provaDoMesFeita: provaDoPeriodo(diaLocal()).doMes,
+        };
+    }
+    const estadoHoras = () => { try { return String(Number(ctx.horas && ctx.horas()) || 2).replace('.', ','); } catch (e) { return '2'; } };
+    function botaoAgora(o, i, principal) {
+        const cl = `ce-btn${principal ? ' principal' : ''} bd-agora-btn`;
+        if (o.acao.tipo === 'passo' && o.acao.bd) return `<button type="button" class="${cl}" data-bd="${o.acao.bd}">${esc(o.botao)}</button>`;
+        if (o.acao.tipo === 'misturadas') return `<button type="button" class="${cl}" data-bd="misturadas">${esc(o.botao)}</button>`;
+        if (o.acao.tipo === 'cartoes') return `<button type="button" class="${cl}" data-bd="cartoes-hoje">${esc(o.botao)}</button>`;
+        return `<button type="button" class="${cl}" data-bd="agora-ir" data-i="${i}">${esc(o.botao)}</button>`;
+    }
+    function htmlAgora() {
+        let a;
+        try { a = montarAgora(estadoDoAgora()); } catch (e) { return ''; }
+        agoraLista = [a.principal, ...a.extras].filter(Boolean);
+        const cab = '<h3 id="bd-h-agora" class="bd-h">Agora</h3>';
+        if (a.tudoFeito) {
+            return `<section class="bd-sec bd-agora" aria-labelledby="bd-h-agora">${cab}<p class="bd-ok">${icone('certo')}Tudo o que o app tinha para hoje está feito. Descanse ou faça um extra leve.</p></section>`;
+        }
+        const p = a.principal;
+        const extras = a.extras.map((o, i) => `<li class="bd-agora-extra"><div><b>${esc(o.titulo)}</b><span>${esc(o.porque)}${o.onde ? ` (${o.onde})` : ''}</span></div>${botaoAgora(o, i + 1, false)}</li>`).join('');
+        return `
+            <section class="bd-sec bd-agora" aria-labelledby="bd-h-agora">${cab}
+                <div class="bd-agora-principal">
+                    <p class="bd-agora-rot">Faça agora · cerca de ${p.minutos} min</p>
+                    <p class="bd-agora-tit">${esc(p.titulo)}</p>
+                    <p class="bd-agora-pq">${esc(p.porque)}</p>
+                    ${botaoAgora(p, 0, true)}
+                </div>
+                ${extras ? `<p class="bd-sem-rot">Depois, se der tempo</p><ul class="bd-agora-lista">${extras}</ul>` : ''}
+                <p class="bd-linha bd-agora-rodape">Escolhido pelos seus dados, na ordem do Protocolo: revisão de hoje, assunto do dia, misturadas, cartões. Somando, cerca de ${a.minutos} min (seu perfil: ${estadoHoras()} h por dia).</p>
+            </section>`;
+    }
+
     // v281 (Protocolo, passo 6): 10 questões de assuntos já estudados, misturadas, sem avisar o assunto
     function listaMisturadas() {
         try {
@@ -407,7 +476,7 @@ export function abrirBlocoDoDia(ctx) {
         const t = ctx.tipo();
         const b = ctx.bloco();
         // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
-        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlMisturadas() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        corpo.innerHTML = htmlAgora() + htmlTipo() + htmlSequencia() + htmlMisturadas() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
     }
 
     // ----- Eventos -----
@@ -437,6 +506,18 @@ export function abrirBlocoDoDia(ctx) {
             if (!x) return desenhar();
             if (acao === 'reestudar-ir') { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
             ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
+        }
+        if (acao === 'agora-ir') {
+            const o = agoraLista[Number(alvo.dataset.i) || 0]; if (!o) return;
+            const a = o.acao;
+            if (a.tipo === 'fila') { fechar(); return ctx.aoAbrirRevisao(); }
+            if (a.tipo === 'teoria') { fechar(); return ctx.aoRever({ materia: a.materia, assunto: a.assunto }); }
+            if (a.tipo === 'praticar') { fechar(); return ctx.aoPraticar({ materia: a.materia, assunto: a.assunto }); }
+            if (a.tipo === 'lab' && ctx.aoLab) { fechar(); return ctx.aoLab(a.area); }
+            if (a.tipo === 'jogo' && ctx.aoJogo) { fechar(); return ctx.aoJogo(); }
+            if (a.tipo === 'prova') { fechar(); return document.querySelector('.menu-item[data-acao="relatorios"]')?.click(); }
+            if (a.tipo === 'passo') { el.querySelector('.bd-passo.atual')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+            return;
         }
         if (acao === 'misturadas') {
             const l = listaMisturadas();

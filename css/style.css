@@ -4130,3 +4130,19 @@ body.rel-aberta .dica-card { display: none; }
 
 /* v281: Misturadas do dia no Bloco do dia */
 .bd-mist.feita { border-color: color-mix(in srgb, var(--c-ok) 45%, var(--c-borda)); }
+
+/* v282: "Agora" no topo do Bloco do dia */
+.bd-agora { border-color: color-mix(in srgb, var(--c-primaria) 45%, var(--c-borda)); }
+.bd-agora-principal { display: flex; flex-direction: column; gap: var(--e-1); padding: var(--e-3) var(--e-4); border-radius: var(--r-md); background: color-mix(in srgb, var(--c-primaria) 10%, var(--c-superficie-2)); border: 1px solid color-mix(in srgb, var(--c-primaria) 35%, var(--c-borda)); }
+.bd-agora-rot { margin: 0; font-size: var(--t-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-primaria); }
+.bd-agora-tit { margin: 0; font-size: var(--t-lg); font-weight: 700; color: var(--c-texto); }
+.bd-agora-pq { margin: 0 0 var(--e-2); font-size: var(--t-sm); color: var(--c-texto-2); }
+.bd-agora-principal .bd-agora-btn { align-self: flex-start; }
+.bd-agora-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.bd-agora-extra { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-2) 0; border-top: 1px solid var(--c-borda); }
+.bd-agora-extra > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bd-agora-extra b { font-size: var(--t-sm); color: var(--c-texto); }
+.bd-agora-extra span { font-size: var(--t-xs); color: var(--c-texto-3); }
+.bd-agora-extra .bd-agora-btn { flex: none; }
+@media (max-width: 480px) { .bd-agora-extra { flex-direction: column; align-items: stretch; } .bd-agora-extra .bd-agora-btn { align-self: flex-start; } }
+.bd-agora-rodape { font-size: var(--t-xs); color: var(--c-texto-3); }
