@@ -21,7 +21,7 @@ t('andar dia', R.andar(R.periodo('dia', '2026-12-01'), -1).de, '2026-11-30');
 // cache da nuvem: junta, refaz o dia do cursor sem contar duas vezes
 const l1 = [L('2026-12-10', 'Redes', true), L('2026-12-10', 'Redes', false), L('2026-12-11', 'Português', true, 'duvida'), L('2026-12-11', 'Redes', false, 'duvida', 23)];
 let c = R.juntarLinhas(null, l1, null, null, 'u1', 1);
-t('dia 10', c.dias['2026-12-10'], { n: 2, ok: 1, cOk: 1, cErr: 1, dOk: 0, dErr: 0, m: { Redes: [2, 1] } });
+t('dia 10', c.dias['2026-12-10'], { n: 2, ok: 1, cOk: 1, cErr: 1, dOk: 0, dErr: 0, iN: 1, iOk: 1, rN: 0, rOk: 0, m: { Redes: [2, 1] }, im: { Redes: [1, 1] } }); // v277: + inéditas e retenção
 t('dia 11 (23h fica no 11)', c.dias['2026-12-11'].n, 2);
 t('desde = dia do cursor', R.desdeQuando(c), '2026-12-11');
 // a nuvem devolve de novo o dia 11 inteiro + uma do dia 12

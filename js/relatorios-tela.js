@@ -16,6 +16,7 @@ import { CAUSAS, ORDEM_CAUSAS, contarCausas, leituraDasCausas } from './causas-e
 import { calcularEquilibrio, atrasadas, razaoTexto, JANELA_DIAS } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
 import { resumirItens } from './lab/itens-prova.js';
+import { medidasDoPeriodo, ineditasPorMateria, provaDoPeriodo, provasOrdenadas, registrarProva, apagarProva, METAS, MIN_MEDIDA, DIAS_RETENCAO } from './medidas.js';
 
 const ATRIBUTOS = [['logica', 'Lógica'], ['precisao', 'Precisão'], ['estrategia', 'Estratégia'], ['analise', 'Análise'], ['consistencia', 'Consistência']];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -36,9 +37,10 @@ function rotulo(p, hoje) {
     const d = dt(p.de); return `${MESES[d.getMonth()][0].toUpperCase()}${MESES[d.getMonth()].slice(1)} de ${d.getFullYear()}`;
 }
 
-function delta(n, unidade = 'ponto') {
+// inverter: quando descer é bom (erro com certeza), a cor troca
+function delta(n, unidade = 'ponto', inverter = false) {
     if (n == null) return '';
-    const cl = n > 0 ? 'sobe' : n < 0 ? 'desce' : 'igual';
+    const cl = n === 0 ? 'igual' : (n > 0) !== inverter ? 'sobe' : 'desce';
     const u = unidade ? ` ${unidade}${Math.abs(n) === 1 ? '' : 's'}` : '';
     return `<span class="rel-delta ${cl}">${n === 0 ? 'igual' : `${sinal(n).replace('-', '−')}${u}`}</span>`;
 }
@@ -174,6 +176,71 @@ function blocoRotina(rel) {
         <p class="rel-rodape-sec">Tipo do dia, missões e simulados vêm deste aparelho.</p></section>`;
 }
 
+// ---------- medidas do Protocolo (v277) ----------
+function cartaoMedida({ nome, m, texto, quando, menorMelhor = false }) {
+    if (!m.base) {
+        return `<div class="rel-med-c base"><span class="rel-num-r">${nome}</span><b>${m.pct == null ? '—' : `${m.pct}%`}</b>
+            <small>${m.n ? `${m.x} de ${m.n} · ` : ''}pouca base (${MIN_MEDIDA}+ ${quando})</small><small class="rel-med-meta">meta: ${menorMelhor ? 'até ' : ''}${m.meta}%</small></div>`;
+    }
+    const d = m.delta == null ? '' : ` ${delta(m.delta, 'ponto', menorMelhor)}`;
+    return `<div class="rel-med-c ${m.naMeta ? 'ok' : 'abaixo'}"><span class="rel-num-r">${nome}</span><b>${m.pct}%</b>
+        <small>${texto}${d}</small><small class="rel-med-meta">${m.naMeta ? 'na meta' : menorMelhor ? 'acima do limite' : 'abaixo da meta'} (${menorMelhor ? 'até ' : ''}${m.meta}%)</small></div>`;
+}
+
+function cartaoProva(p) {
+    const { atual, anterior, doMes } = provaDoPeriodo(p.ate);
+    if (!atual) {
+        return `<div class="rel-med-c falta"><span class="rel-num-r">Prova do mês</span><b class="rel-num-txt">nenhuma</b>
+            <small>Faça uma prova oficial anterior completa e registre a nota abaixo.</small></div>`;
+    }
+    const comp = anterior ? ` ${delta(atual.pct - anterior.pct, 'ponto')}` : '';
+    return `<div class="rel-med-c ${doMes ? 'feita' : 'falta'}"><span class="rel-num-r">Prova do mês</span><b>${atual.liquida}<span class="rel-de"> líquida</span></b>
+        <small>${esc(atual.nome)}, ${ddmm(atual.dia)}: ${atual.pct}% do total${comp}</small>
+        <small class="rel-med-meta">${doMes ? 'feita neste mês' : 'falta a deste mês'}</small></div>`;
+}
+
+function formularioProva(hoje, erro) {
+    return `<form class="rel-prova-form" data-rel-form="prova" novalidate>
+        <p class="rel-sec-txt"><b>Registrar prova oficial</b>: a prova anterior inteira, com o tempo da prova, sem consulta. Branco = itens − certos − errados.</p>
+        <label class="rel-campo rel-campo-larga">Prova<input name="nome" type="text" maxlength="60" placeholder="Ex.: Bacen 2024 TI" autocomplete="off"></label>
+        <label class="rel-campo">Data<input name="dia" type="date" value="${hoje}" max="${hoje}"></label>
+        <label class="rel-campo">Itens<input name="itens" type="number" inputmode="numeric" min="10" max="300" value="120"></label>
+        <label class="rel-campo">Certos<input name="certos" type="number" inputmode="numeric" min="0" max="300"></label>
+        <label class="rel-campo">Errados<input name="errados" type="number" inputmode="numeric" min="0" max="300"></label>
+        ${erro ? `<p class="rel-ia-erro rel-campo-larga" role="alert">${icone('alerta')}<span>${esc(erro)}</span></p>` : ''}
+        <div class="rel-prova-acoes rel-campo-larga"><button type="submit" class="rel-pedir">${icone('certo')}Salvar a nota</button><button type="button" class="rel-link" data-rel="prova-cancelar">Cancelar</button></div>
+    </form>`;
+}
+
+function listaProvas(apagando) {
+    const lista = provasOrdenadas();
+    if (!lista.length) return '';
+    const itens = [...lista].reverse().map((x) => `<li><span>${ddmm(x.dia)} · ${esc(x.nome)}</span><span class="rel-prova-n"><b>${x.liquida}</b> (${x.pct}%) · ${x.certos} C, ${x.errados} E, ${x.brancos} em branco</span>
+        <button type="button" class="rel-link${apagando === x.id ? ' perigo' : ''}" data-rel="prova-apagar" data-id="${esc(x.id)}">${apagando === x.id ? 'Toque de novo para apagar' : 'Apagar'}</button></li>`).join('');
+    return `<details class="rel-provas"><summary>Provas registradas (${lista.length})</summary><ul>${itens}</ul></details>`;
+}
+
+function blocoMedidas(rel, hoje, ui) {
+    const md = medidasDoPeriodo(rel.atual, rel.antes);
+    const quando = rel.p.tipo === 'dia' ? 'hoje' : rel.p.tipo === 'semana' ? 'na semana' : 'no mês';
+    const cartoes = [
+        cartaoMedida({ nome: 'Inéditas', m: md.inedita, quando: 'inéditas', texto: `${md.inedita.x} de ${md.inedita.n} na primeira vez` }),
+        cartaoMedida({ nome: 'Retenção', m: md.retencao, quando: 'voltas', texto: `${md.retencao.x} de ${md.retencao.n} depois de ${DIAS_RETENCAO}+ dias` }),
+        cartaoMedida({ nome: 'Erro com certeza', m: md.certezaErro, quando: 'com certeza', menorMelhor: true, texto: `${md.certezaErro.x} de ${md.certezaErro.n} marcadas com certeza` }),
+        cartaoProva(rel.p),
+    ].join('');
+    const niveis = rel.p.tipo !== 'dia' ? ineditasPorMateria(rel.atual) : [];
+    const linhasNiv = niveis.map((x) => `<li class="rel-mat${x.naMeta ? '' : ' abaixo'}"><span class="rel-mat-nome">${esc(x.materia)}</span><span class="rel-mat-pct">${x.pct}%</span>
+        <span class="rel-mat-barra rel-mat-meta" style="--meta:${METAS.inedita}%" aria-hidden="true"><i style="width:${x.pct}%"></i></span><span class="rel-mat-n">${plural(x.n, 'inédita', 'inéditas')}</span></li>`).join('');
+    const nivel = niveis.length ? `<h4 class="rel-sub">Inéditas por matéria</h4><ul class="rel-mats">${linhasNiv}</ul>
+        <p class="rel-rodape-sec">Só matérias com 8 ou mais inéditas ${quando}. A linha marca a meta de ${METAS.inedita}%: abaixo dela, a matéria ainda não está pronta para avançar.</p>` : '';
+    const acao = ui.formProva ? formularioProva(hoje, ui.erroProva) : `<button type="button" class="rel-pedir rel-pedir-2" data-rel="prova-abrir">${icone('lapis')}Registrar prova do mês</button>`;
+    return `<section class="rel-sec rel-med"><h3>Medidas do Protocolo</h3>
+        <div class="rel-meds">${cartoes}</div>
+        <p class="rel-rodape-sec"><b>Inéditas</b>: questão respondida pela primeira vez (a que mais parece prova). <b>Retenção</b>: a questão voltou depois de ${DIAS_RETENCAO} dias ou mais. <b>Erro com certeza</b>: das que você marcou "Tenho certeza", quantas estavam erradas. <b>Prova do mês</b>: certos − errados, como no Cebraspe. Contam todas as respostas, de todos os aparelhos.</p>
+        ${nivel}${acao}${listaProvas(ui.apagando)}</section>`;
+}
+
 // ---------- leitura da IA ----------
 const quando = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? `${ddmm(diaLocal(d))} às ${hora(d.getTime())}` : ''; };
 
@@ -219,6 +286,7 @@ export function abrirRelatorios() {
     let estado = navigator.onLine === false ? 'offline' : (usuarioAtual ? 'buscando' : 'sem-login');
 
     const estadoIA = {};   // chave -> { carregando, erro }
+    const ui = { formProva: false, erroProva: null, apagando: null };   // prova do mês (v277)
     let ctxIA = null;
     const buscadasNuvem = new Set();
 
@@ -285,8 +353,8 @@ export function abrirRelatorios() {
         ctxIA = montarCtxIA(dias, rel);
         const leitura = blocoLeitura(ctxIA, estadoIA[ctxIA.chave] || {});
         const corpo = rel.atual.n
-            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${p.tipo !== 'dia' ? blocoEquilibrio(dias, hoje) : ''}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
-            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
+            ? `${blocoTopoNumeros(rel)}${blocoMedidas(rel, hoje, ui)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${p.tipo !== 'dia' ? blocoEquilibrio(dias, hoje) : ''}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
+            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${blocoMedidas(rel, hoje, ui)}${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
         el.innerHTML = `<header class="rel-topo"><p class="rel-titulo">${icone('calendario')}Relatórios</p><button type="button" class="rel-x" data-rel="fechar" aria-label="Fechar">${icone('fechar')}</button></header>
             <div class="rel-corpo">
                 <div class="rel-abas" role="tablist">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([v, n]) => `<button type="button" role="tab" aria-selected="${tipo === v}" class="${tipo === v ? 'ativa' : ''}" data-rel="aba" data-v="${v}">${n}</button>`).join('')}</div>
@@ -302,11 +370,37 @@ export function abrirRelatorios() {
         const b = e.target.closest('[data-rel]'); if (!b) return;
         const a = b.dataset.rel;
         if (a === 'fechar') return fechar();
+        if (a === 'prova-abrir') { ui.formProva = true; ui.erroProva = null; desenhar(); el.querySelector('.rel-prova-form input[name="nome"]')?.focus(); return; }
+        if (a === 'prova-cancelar') { ui.formProva = false; ui.erroProva = null; desenhar(); return; }
+        if (a === 'prova-apagar') {
+            const id = b.dataset.id;
+            if (ui.apagando === id) { apagarProva(id); ui.apagando = null; } else ui.apagando = id;
+            desenhar();
+            el.querySelector('.rel-provas')?.setAttribute('open', '');
+            return;
+        }
         if (a === 'ia') { pedirLeitura(); return; }
         if (a === 'aba') { const ancora = p.ate > hoje ? hoje : p.ate; tipo = b.dataset.v; p = R.periodo(tipo, ancora); desenhar(); return; }
         if (a === 'ant') { p = R.andar(p, -1); desenhar(); return; }
         if (a === 'prox') { const n = R.andar(p, 1); if (n.de <= hoje) { p = n; desenhar(); } return; }
         if (a === 'dia') { const l = el.querySelector('.rel-leitura'); if (l) l.textContent = b.dataset.txt; el.querySelectorAll('.rel-col.sel').forEach((x) => x.classList.remove('sel')); b.classList.add('sel'); }
+    });
+
+    el.addEventListener('submit', (e) => {
+        const f = e.target.closest('[data-rel-form="prova"]'); if (!f) return;
+        e.preventDefault();
+        const v = Object.fromEntries(new FormData(f).entries());
+        const r = registrarProva(v);
+        if (!r.ok) {
+            ui.erroProva = r.erro; desenhar();
+            const nf = el.querySelector('.rel-prova-form');
+            if (nf) Object.entries(v).forEach(([k, x]) => { const i = nf.querySelector(`[name="${k}"]`); if (i) i.value = x; });
+            return;
+        }
+        ui.formProva = false; ui.erroProva = null;
+        // a prova entra no mês em que foi feita: mostra esse período
+        if (r.prova.dia < p.de || r.prova.dia > p.ate) p = R.periodo(tipo, r.prova.dia);
+        desenhar();
     });
 
     desenhar();

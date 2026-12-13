@@ -21,7 +21,7 @@ export const VERSAO_RETRATO = 1;
 function vazio(dia) {
     return {
         v: VERSAO_RETRATO, dia,
-        resp: { n: 0, ok: 0, certezaOk: 0, certezaErro: 0, duvidaOk: 0, duvidaErro: 0 },
+        resp: { n: 0, ok: 0, certezaOk: 0, certezaErro: 0, duvidaOk: 0, duvidaErro: 0, iN: 0, iOk: 0, rN: 0, rOk: 0 },
         porMateria: {},
         origem: { questoes: 0, simulado: 0 },
         atributos: null, tipo: null, resultado: null, missoes: null,
@@ -56,17 +56,23 @@ function comDia(dia, mexer, agora) {
 }
 
 /** Uma resposta (questão do dia a dia ou do simulado). confianca: 'certeza' | 'duvida' (sem marcação conta como dúvida). */
-export function registrarRespostaNoRetrato({ materia, acertou, confianca, origem = 'questoes' } = {}, agora = Date.now()) {
+// tipo (v277, medidas do Protocolo): 'inedita' (primeira vez), 'retencao' (voltou depois de 7+ dias) ou null.
+export function registrarRespostaNoRetrato({ materia, acertou, confianca, origem = 'questoes', tipo = null } = {}, agora = Date.now()) {
     const dia = diaLocal(agora);
     return comDia(dia, (r) => {
         const certeza = confianca === 'certeza';
+        // retrato de antes da v277 neste dia: as medidas começam a contar a partir de agora
         r.resp = { ...vazio(dia).resp, ...r.resp };
         r.resp.n++;
+        if (tipo === 'inedita') { r.resp.iN++; if (acertou) r.resp.iOk++; }
+        else if (tipo === 'retencao') { r.resp.rN++; if (acertou) r.resp.rOk++; }
         if (acertou) r.resp.ok++;
         r.resp[certeza ? (acertou ? 'certezaOk' : 'certezaErro') : (acertou ? 'duvidaOk' : 'duvidaErro')]++;
         const m = String(materia || 'Sem matéria');
         const pm = r.porMateria[m] || { n: 0, ok: 0 };
-        r.porMateria = { ...r.porMateria, [m]: { n: pm.n + 1, ok: pm.ok + (acertou ? 1 : 0) } };
+        const novo = { ...pm, n: pm.n + 1, ok: pm.ok + (acertou ? 1 : 0) };
+        if (tipo === 'inedita') { novo.iN = (pm.iN || 0) + 1; novo.iOk = (pm.iOk || 0) + (acertou ? 1 : 0); }
+        r.porMateria = { ...r.porMateria, [m]: novo };
         r.origem = { ...vazio(dia).origem, ...r.origem };
         r.origem[origem === 'simulado' ? 'simulado' : 'questoes']++;
     }, agora);
