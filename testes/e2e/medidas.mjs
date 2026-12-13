@@ -34,7 +34,7 @@ t('dia 1: 2 inéditas, 1 certa', [d1.iN, d1.iOk], [2, 1]);
 t('dia 1: inéditas por matéria', d1.im, { 'Português': [1, 1], 'Redes': [1, 0] });
 t('dia 9: 1 inédita, 1 retenção', [d9.iN, d9.iOk, d9.rN, d9.rOk], [1, 1, 1, 1]);
 t('dia 5: nada', [c.dias['2026-12-05'].iN, c.dias['2026-12-05'].rN], [0, 0]);
-t('versão 2', c.v, 2);
+t('versão 3 (v279)', c.v, 3);
 t('poda: q1 guarda só a última antes do dia do cursor e as do dia', c.q['1'], [ms('2026-12-01T18:00:00-03:00'), ms('2026-12-09T10:00:00-03:00')]);
 t('poda: q2 guarda só a última', c.q['2'], [ms('2026-12-05T10:00:00-03:00')]);
 

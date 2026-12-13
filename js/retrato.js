@@ -23,6 +23,7 @@ function vazio(dia) {
         v: VERSAO_RETRATO, dia,
         resp: { n: 0, ok: 0, certezaOk: 0, certezaErro: 0, duvidaOk: 0, duvidaErro: 0, iN: 0, iOk: 0, rN: 0, rOk: 0 },
         porMateria: {},
+        porAssunto: {},
         origem: { questoes: 0, simulado: 0 },
         atributos: null, tipo: null, resultado: null, missoes: null,
         atualizadoEm: 0,
@@ -57,7 +58,8 @@ function comDia(dia, mexer, agora) {
 
 /** Uma resposta (questão do dia a dia ou do simulado). confianca: 'certeza' | 'duvida' (sem marcação conta como dúvida). */
 // tipo (v277, medidas do Protocolo): 'inedita' (primeira vez), 'retencao' (voltou depois de 7+ dias) ou null.
-export function registrarRespostaNoRetrato({ materia, acertou, confianca, origem = 'questoes', tipo = null } = {}, agora = Date.now()) {
+// assunto (v279, Regra 3): por assunto, [teste (inédita ou retenção), certas, erros com certeza, inéditas].
+export function registrarRespostaNoRetrato({ materia, assunto = null, acertou, confianca, origem = 'questoes', tipo = null } = {}, agora = Date.now()) {
     const dia = diaLocal(agora);
     return comDia(dia, (r) => {
         const certeza = confianca === 'certeza';
@@ -73,6 +75,14 @@ export function registrarRespostaNoRetrato({ materia, acertou, confianca, origem
         const novo = { ...pm, n: pm.n + 1, ok: pm.ok + (acertou ? 1 : 0) };
         if (tipo === 'inedita') { novo.iN = (pm.iN || 0) + 1; novo.iOk = (pm.iOk || 0) + (acertou ? 1 : 0); }
         r.porMateria = { ...r.porMateria, [m]: novo };
+        if (assunto) {
+            const ka = `${m}|${assunto}`;
+            const a = [...((r.porAssunto || {})[ka] || [0, 0, 0, 0])];
+            if (tipo === 'inedita' || tipo === 'retencao') { a[0]++; if (acertou) a[1]++; }
+            if (certeza && !acertou) a[2]++;
+            if (tipo === 'inedita') a[3]++;
+            r.porAssunto = { ...(r.porAssunto || {}), [ka]: a };
+        }
         r.origem = { ...vazio(dia).origem, ...r.origem };
         r.origem[origem === 'simulado' ? 'simulado' : 'questoes']++;
     }, agora);

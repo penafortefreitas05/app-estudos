@@ -14,12 +14,13 @@ import { tipoDaResposta, medidasDoPeriodo, ineditasPorMateria, provaDoPeriodo, p
 
 export const CHAVE_DIAS = 'focopro_relatorio_dias';
 // v2 (v277): conta inéditas e retenção (as medidas do Protocolo); o cache antigo é refeito da nuvem
-const VERSAO = 2;
+// v3 (v279): por assunto e dia (ia), para a Regra 3 (js/progressao.js)
+const VERSAO = 3;
 export const MIN_COMPARAR = 20;          // respostas no período para comparar com o anterior
 export const MIN_MATERIA = 8;            // respostas numa matéria para entrar em forte/fraca e comparar
 const pct = (a, b) => (b > 0 ? Math.round((a * 100) / b) : null);
 
-export function diaVazio() { return { n: 0, ok: 0, cOk: 0, cErr: 0, dOk: 0, dErr: 0, iN: 0, iOk: 0, rN: 0, rOk: 0, m: {}, im: {} }; }
+export function diaVazio() { return { n: 0, ok: 0, cOk: 0, cErr: 0, dOk: 0, dErr: 0, iN: 0, iOk: 0, rN: 0, rOk: 0, m: {}, im: {}, ia: {} }; }
 const CAMPOS = ['n', 'ok', 'cOk', 'cErr', 'dOk', 'dErr', 'iN', 'iOk', 'rN', 'rOk'];
 
 // Meia-noite local de um dia "AAAA-MM-DD", em ms
@@ -30,7 +31,7 @@ export function lerCache(userId) {
     const c = lerLocal(CHAVE_DIAS, null);
     // v1 (até a v276) ainda serve para os totais por dia (equilíbrio, sugestão do Simulado) enquanto não
     // há internet; a próxima leitura da nuvem refaz tudo (precisaRefazer) e aí entram as medidas.
-    if (!c || (c.v !== VERSAO && c.v !== 1) || (userId && c.userId !== userId) || typeof c.dias !== 'object') return null;
+    if (!c || ![1, 2, VERSAO].includes(c.v) || (userId && c.userId !== userId) || typeof c.dias !== 'object') return null;
     return c;
 }
 
@@ -43,7 +44,8 @@ export function precisaRefazer(c) { return !c || c.v !== VERSAO; }
  * v2: o cache guarda, por questão, quando ela foi respondida (q: id -> [ms...], só o necessário),
  * para saber se cada resposta é inédita (primeira vez) ou de retenção (voltou depois de 7+ dias).
  */
-export function juntarLinhas(cache, linhas, desdeDia, materiaDe, userId, agora = Date.now()) {
+// assuntoDe(id) -> { materia, assunto } do banco (v3): sem ele, a resposta não entra na Regra 3.
+export function juntarLinhas(cache, linhas, desdeDia, materiaDe, userId, agora = Date.now(), assuntoDe = null) {
     const dias = { ...((cache && cache.dias) || {}) };
     const q = {};
     const corte = desdeDia ? inicioDoDia(desdeDia) : Infinity;
@@ -62,6 +64,7 @@ export function juntarLinhas(cache, linhas, desdeDia, materiaDe, userId, agora =
         const d = diaLocal(t);
         const x = dias[d] || (dias[d] = diaVazio());
         if (!x.im) x.im = {};
+        if (!x.ia) x.ia = {};
         const ok = Boolean(l.acertou), certeza = l.confianca === 'certeza';
         x.n++; if (ok) x.ok++;
         x[certeza ? (ok ? 'cOk' : 'cErr') : (ok ? 'dOk' : 'dErr')]++;
@@ -81,6 +84,15 @@ export function juntarLinhas(cache, linhas, desdeDia, materiaDe, userId, agora =
                 x.rN = (x.rN || 0) + 1; if (ok) x.rOk = (x.rOk || 0) + 1;
             }
             ts.push(t);
+            // Regra 3: por assunto, as respostas "de teste" (inédita ou retenção), certas, erros com certeza, inéditas
+            const qa = assuntoDe && assuntoDe(id);
+            if (qa && qa.assunto) {
+                const ka = `${qa.materia || m}|${qa.assunto}`;
+                const a = x.ia[ka] || (x.ia[ka] = [0, 0, 0, 0]);
+                if (tipo) { a[0]++; if (ok) a[1]++; }
+                if (certeza && !ok) a[2]++;
+                if (tipo === 'inedita') a[3]++;
+            }
         }
         if (!cursor || l.created_at > cursor) cursor = l.created_at;
     });
@@ -113,6 +125,7 @@ function doRetrato(r) {
         n: s.n || 0, ok: s.ok || 0, cOk: s.certezaOk || 0, cErr: s.certezaErro || 0, dOk: s.duvidaOk || 0, dErr: s.duvidaErro || 0,
         iN: s.iN || 0, iOk: s.iOk || 0, rN: s.rN || 0, rOk: s.rOk || 0, m, im,
         semMedidas: s.iN == null,   // retrato de antes da v277: não sabe inéditas nem retenção
+        ia: r.porAssunto && typeof r.porAssunto === 'object' ? r.porAssunto : null,   // v279; null = retrato antigo
     };
 }
 
@@ -132,6 +145,7 @@ export function montarDias(cache, retratos) {
         const x = doRetrato(r);
         // retrato antigo (sem medidas): fica com as medidas que a nuvem já tinha desse dia
         if (x.semMedidas && atual) ['iN', 'iOk', 'rN', 'rOk', 'im'].forEach((k) => { x[k] = atual[k]; });
+        if (!x.ia) x.ia = (atual && atual.ia) || {};
         delete x.semMedidas;
         dias[r.dia] = { ...x, fonte: 'aparelho' };
     });

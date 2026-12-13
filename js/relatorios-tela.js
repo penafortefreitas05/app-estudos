@@ -424,10 +424,15 @@ export async function atualizarDiasDaNuvem() {
     const guardado = R.lerCache(uid);
     const atual = R.precisaRefazer(guardado) ? null : guardado;   // v1: lê tudo de novo (medidas do Protocolo)
     const desde = R.desdeQuando(atual);
-    const materiaDe = (() => { let mapa = null; return (id) => { if (!mapa) mapa = new Map((questoes || []).map((q) => [String(q.id), q.materia])); return mapa.get(String(id)); }; })();
+    // v279: sem o banco de questões carregado, não dá para saber o assunto de cada resposta (Regra 3): espera
+    if (!questoes || !questoes.length) return null;
+    let mapa = null;
+    const doBanco = (id) => { if (!mapa) mapa = new Map(questoes.map((q) => [String(q.id), q])); return mapa.get(String(id)); };
+    const materiaDe = (id) => { const q = doBanco(id); return q ? q.materia : undefined; };
+    const assuntoDe = (id) => { const q = doBanco(id); return q && q.assunto ? { materia: q.materia, assunto: q.assunto } : null; };
     const res = await lerRespostasParaRelatorio(desde);
     if (!res || res.userId !== uid) return null;
-    const novo = R.juntarLinhas(atual, res.linhas, desde, materiaDe, res.userId);
+    const novo = R.juntarLinhas(atual, res.linhas, desde, materiaDe, res.userId, Date.now(), assuntoDe);
     R.gravarCache(novo);
     return novo;
 }
