@@ -61,3 +61,5 @@ Esta pasta não é publicada (`.vercelignore`).
 | `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
 | `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |
 | `jogo4.py` | Capítulo 1 do jogo: chamado do Bruno, causa errada mostra "por que não é" + pista, conserto, questão C/E, "Depois" no fechamento e o chamado seguinte (Diego) |
+
+**Nuvem simulada (rel1, rel2):** o supabase-js pagina por `offset`/`limit` na URL, não pelo cabeçalho Range. O mock lê `offset` e `limit`; com mais de 1.000 respostas (a partir de 13/12 o gerador passa disso) o teste cobre também a segunda página.

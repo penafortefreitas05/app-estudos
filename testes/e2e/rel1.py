@@ -38,7 +38,7 @@ def rota(r):
         q = unquote(u)
         gte = q.split('created_at=gte.')[1].split('&')[0] if 'created_at=gte.' in q else None
         sel = [l for l in linhas if not gte or l['created_at'] >= gte.replace('+00:00', 'Z')]
-        rg = r.request.headers.get('range', '0-999'); a, b = [int(x) for x in rg.split('-')]
+        a = int(q.split('offset=')[1].split('&')[0]) if 'offset=' in q else 0; b = a + (int(q.split('limit=')[1].split('&')[0]) if 'limit=' in q else 1000) - 1  # o supabase-js pagina por offset/limit na URL
         r.fulfill(status=200, body=json.dumps(sel[a:b + 1]), headers={'content-type': 'application/json'})
     elif 'retratos_diarios' in u and r.request.method == 'POST':
         r.fulfill(status=201, body='[]', headers={'content-type': 'application/json'})
