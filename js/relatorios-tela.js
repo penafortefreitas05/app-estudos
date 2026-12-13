@@ -15,6 +15,7 @@ import { TIPOS } from './dia.js';
 import { CAUSAS, ORDEM_CAUSAS, contarCausas, leituraDasCausas } from './causas-erro.js';
 import { calcularEquilibrio, atrasadas, razaoTexto, JANELA_DIAS } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
+import { resumirItens } from './lab/itens-prova.js';
 
 const ATRIBUTOS = [['logica', 'Lógica'], ['precisao', 'Precisão'], ['estrategia', 'Estratégia'], ['analise', 'Análise'], ['consistencia', 'Consistência']];
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
@@ -104,6 +105,18 @@ function blocoEquilibrio(dias, hoje) {
     return `<section class="rel-sec">${cab}
         <p class="rel-rodape-sec">Últimas ${JANELA_DIAS / 7} semanas (${ddmm(eq.de)} a ${ddmm(eq.ate)}), ${plural(eq.total, 'resposta', 'respostas')}, contra o peso da prova Bacen TI. 1× = na medida; abaixo de 0,7× está atrasada; acima de 1,5×, adiantada (só revisão até as outras subirem).</p>
         ${prioridade}<ul class="rel-eqs">${linhas}</ul></section>`;
+}
+
+function blocoLab(rel) {
+    const { total, porMateria } = resumirItens(rel.p.de, rel.p.ate);
+    if (!total.n) return '';
+    const pct = Math.round((total.ok * 100) / total.n);
+    const linhas = Object.entries(porMateria).sort(([, a], [, b]) => b.n - a.n)
+        .map(([m, x]) => `<li class="rel-mat"><span class="rel-mat-nome">${esc(m)}</span><span class="rel-mat-pct">${Math.round((x.ok * 100) / x.n)}%</span><span class="rel-mat-barra" aria-hidden="true"><i style="width:${Math.round((x.ok * 100) / x.n)}%"></i></span><span class="rel-mat-n">${plural(x.n, 'item', 'itens')}</span></li>`).join('');
+    return `<section class="rel-sec"><h3>Laboratório na prova</h3>
+        <p class="rel-sec-txt"><b>${total.ok} de ${total.n}</b> itens certo/errado acertados depois das missões (${pct}%)${total.branco ? `, ${total.branco} em branco` : ''}.</p>
+        <ul class="rel-mats">${linhas}</ul>
+        <p class="rel-rodape-sec">Mostra se a missão virou acerto de prova. Fica neste aparelho e não entra no equilíbrio das matérias.</p></section>`;
 }
 
 function blocoCausas(rel) {
@@ -272,8 +285,8 @@ export function abrirRelatorios() {
         ctxIA = montarCtxIA(dias, rel);
         const leitura = blocoLeitura(ctxIA, estadoIA[ctxIA.chave] || {});
         const corpo = rel.atual.n
-            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${p.tipo !== 'dia' ? blocoEquilibrio(dias, hoje) : ''}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
-            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
+            ? `${blocoTopoNumeros(rel)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${p.tipo !== 'dia' ? blocoEquilibrio(dias, hoje) : ''}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
+            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
         el.innerHTML = `<header class="rel-topo"><p class="rel-titulo">${icone('calendario')}Relatórios</p><button type="button" class="rel-x" data-rel="fechar" aria-label="Fechar">${icone('fechar')}</button></header>
             <div class="rel-corpo">
                 <div class="rel-abas" role="tablist">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([v, n]) => `<button type="button" role="tab" aria-selected="${tipo === v}" class="${tipo === v ? 'ativa' : ''}" data-rel="aba" data-v="${v}">${n}</button>`).join('')}</div>

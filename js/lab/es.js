@@ -10,6 +10,7 @@ import { MISSOES_ES, RESUMOS } from './es-missoes.js';
 import { irPara, BOTOES_LAB } from './navegar.js';
 import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
 import { lerLocal, gravarLocal } from '../util.js';
+import { htmlItensProva } from './itens-prova.js';
 
 const CHAVE = 'focopro_lab_es_missoes';
 const ler = () => lerLocal(CHAVE, {}) || {};
@@ -50,6 +51,7 @@ export function abrirLabES() {
             const erradas = m.itens.map((it, i) => ({ it, r: resp[i] })).filter(x => x.r !== x.it.certa);
             p.innerHTML = `<p class="bc-rot">${esc(m.titulo)}</p><p class="es-placar">${acertos} de ${m.itens.length}</p>
                 ${erradas.length ? `<p class="bc-nota">Para rever:</p><ul class="nf-regras">${erradas.map(x => `<li><b>${esc(x.it.texto)}</b> ${esc(x.it.porque)}</li>`).join('')}</ul>` : '<p class="bc-nota">Sem erros. Conceito firme.</p>'}
+                ${htmlItensProva(m.id)}
                 <div class="so-ctrl"><button type="button" class="bc-destaque" data-acao="refazer">↺ Refazer</button><button type="button" data-acao="missoes">Outras missões</button></div>`;
             return;
         }
