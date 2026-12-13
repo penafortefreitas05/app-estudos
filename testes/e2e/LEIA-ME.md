@@ -55,7 +55,11 @@ Esta pasta não é publicada (`.vercelignore`).
 | `ch1.py` | Errou → chamado "Por que você errou?" (prioridade alta com certeza), causa refaz a agenda, troca no mesmo dia, acerto sem chamado, vale depois de recarregar, bloco nos Relatórios |
 | `equilibrio.mjs` | `js/equilibrio.js` (13 checagens com os números reais do Nathan: janela de 28 dias, fatia ÷ peso Bacen TI, faixas 0,7 e 1,5, ordem de prioridade pelo que falta da prova) |
 | `eq1.py` | Regra 2: bloco "Equilíbrio pela prova" nos Relatórios, matéria atrasada puxada na Sugestão do Simulado, prioridade e atrasadas primeiro no Bloco do dia (dia de assunto novo) |
+| `itensprova.mjs` | `js/lab/itens-prova.js` (21 checagens: 28 missões com 2 itens, um C e um E; responder, em branco, causa reagenda, volta por área, sai da fila ao acertar, resumo por matéria) |
+| `lp1.py` | Itens no fim da missão (componente isolado e missão bd-0 real no computador): resposta, em branco, chamado com causa, o laboratório não recebe o clique, volta na missão seguinte, bloco "Laboratório na prova" nos Relatórios |
 | `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
 | `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
 | `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |
 | `jogo4.py` | Capítulo 1 do jogo: chamado do Bruno, causa errada mostra "por que não é" + pista, conserto, questão C/E, "Depois" no fechamento e o chamado seguinte (Diego) |
+
+**Nuvem simulada (rel1, rel2):** o supabase-js pagina por `offset`/`limit` na URL, não pelo cabeçalho Range. O mock lê `offset` e `limit`; com mais de 1.000 respostas (a partir de 13/12 o gerador passa disso) o teste cobre também a segunda página.

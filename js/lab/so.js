@@ -14,6 +14,7 @@ import * as DL from './deadlock.js';
 import { paginar, lerSequencia, ALGS_PAG } from './paginacao.js';
 import { diaLocal, registrarMissaoFeita } from '../lab-feitas.js';
 import { lerLocal as ler, gravarLocal as gravar, semAcento } from '../util.js';
+import { htmlItensProva } from './itens-prova.js';
 
 const TODAS = [...MISSOES_SO, ...MISSOES_MEM, ...MISSOES_DL];
 const DL_LIVRE = { procs: ['P1', 'P2', 'P3'], recs: ['R1', 'R2', 'R3'] };
@@ -355,7 +356,7 @@ export function abrirLabSO() {
         if (!missao.aberta) { box.innerHTML = `<button type="button" class="bc-missao-mini" data-missao="abrir">${icone('alvo')}${res.filter(Boolean).length}/${res.length} · ${esc(d.titulo)}</button>`; return; }
         const pergunta = tudo ? `<div class="bc-pergunta"><p><b>${esc(d.pergunta.texto)}</b></p>
             ${ordemOpcoes(d).map(i => `<button type="button" data-resp="${i}" class="${missao.resposta === null ? '' : i === d.pergunta.certa ? 'certa' : i === missao.resposta ? 'errada' : ''}" ${missao.resposta !== null ? 'disabled' : ''}>${esc(d.pergunta.opcoes[i])}</button>`).join('')}
-            ${missao.resposta !== null ? `<p class="bc-nota">${missao.resposta === d.pergunta.certa ? '<b class="bc-bom">Isso.</b> ' : '<b class="bc-ruim">Não foi isso.</b> '}${esc(d.pergunta.explicacao)}</p><p class="bc-bom"><b>Missão concluída ✓</b></p><button type="button" data-acao="missoes">Próxima missão</button>` : ''}</div>` : '';
+            ${missao.resposta !== null ? `<p class="bc-nota">${missao.resposta === d.pergunta.certa ? '<b class="bc-bom">Isso.</b> ' : '<b class="bc-ruim">Não foi isso.</b> '}${esc(d.pergunta.explicacao)}</p><p class="bc-bom"><b>Missão concluída ✓</b></p>${htmlItensProva(d.id)}<button type="button" data-acao="missoes">Próxima missão</button>` : ''}</div>` : '';
         box.innerHTML = `<div class="bc-missao-cab"><p class="bc-rot">${icone('alvo')}${esc(d.grupo)}</p><button type="button" data-missao="recolher" aria-label="Recolher a missão">–</button></div>
             <p class="bc-missao-tit">${esc(d.titulo)}</p><p class="bc-nota">${esc(d.historia)}</p>
             <ul class="bc-objetivos">${d.objetivos.map((o, i) => `<li class="${res[i] ? 'ok' : ''} ${i === proximo && o.como ? 'agora' : ''}"><span aria-hidden="true">${res[i] ? '✓' : '○'}</span> ${esc(o.texto)}<span class="sr-only">${res[i] ? ' (feito)' : ' (falta)'}</span></li>`).join('')}</ul>
