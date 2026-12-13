@@ -20,6 +20,7 @@ import { regra3, estadosPorChave, ESTADOS } from './progressao.js';
 import { lerCausas } from './causas-erro.js';
 import { assuntosComCartoes, abrirLeitura } from './leitura.js';
 import { cartoesDeHoje, lerMemoria, LIMITE_HOJE } from './memoria-cartoes.js';
+import { misturadasDeHoje, progressoMisturadas } from './misturadas.js';
 import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
@@ -272,6 +273,33 @@ export function abrirBlocoDoDia(ctx) {
             </section>`;
     }
 
+    // v281 (Protocolo, passo 6): 10 questões de assuntos já estudados, misturadas, sem avisar o assunto
+    function listaMisturadas() {
+        try {
+            return misturadasDeHoje({ questoes: ctx.questoes(), historico: ctx.historico(), bloco: ctx.bloco(), atrasadas: atrasadasPelaProva().map((m) => m.materia) });
+        } catch (e) { return { ids: [] }; }
+    }
+    function htmlMisturadas() {
+        if (!ctx.aoMisturadas || !(ctx.questoes() || []).length) return '';
+        const l = listaMisturadas();
+        const cab = '<h3 id="bd-h-mist" class="bd-h">Misturadas do dia</h3>';
+        if (!l.ids.length) {
+            return `<section class="bd-sec bd-mist" aria-labelledby="bd-h-mist">${cab}
+                <p class="bd-linha">Ainda não há questões novas nos assuntos que você já estudou. Elas aparecem conforme você estuda assuntos novos.</p></section>`;
+        }
+        const p = progressoMisturadas(l, ctx.historico());
+        const origem = [l.ineditas ? `${l.ineditas} ${l.ineditas === 1 ? 'nova' : 'novas'}` : '', l.retencao ? `${l.retencao} que ${l.retencao === 1 ? 'voltou' : 'voltaram'} depois de 7 dias` : ''].filter(Boolean).join(' e ');
+        return `
+            <section class="bd-sec bd-mist${p.completo ? ' feita' : ''}" aria-labelledby="bd-h-mist">
+                <div class="bd-seq-topo">${cab}<span class="bd-seq-conta">${p.feitas} de ${p.total}</span></div>
+                <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.feitas}" aria-label="Misturadas feitas"><i style="width:${Math.round((p.feitas * 100) / p.total)}%"></i></div>
+                <p class="bd-linha">${p.total} questões de ${l.assuntos} ${l.assuntos === 1 ? 'assunto' : 'assuntos'} que você já estudou (${origem}), embaralhadas e com as matérias atrasadas na prova primeiro. É o treino mais parecido com a prova: o assunto não é avisado.</p>
+                ${p.completo
+                    ? `<p class="bd-ok">${icone('certo')}Misturadas de hoje feitas.</p>`
+                    : `<div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="misturadas">${icone('repetir')}${p.feitas ? `Continuar (faltam ${p.total - p.feitas})` : `Fazer as ${p.total} misturadas`}</button></div>`}
+            </section>`;
+    }
+
     // v280 (Aprender 3.0): cartões já lidos que venceram hoje, como pergunta (carregados depois de abrir)
     let todosCartoes = null;
     function htmlCartoesHoje() {
@@ -379,7 +407,7 @@ export function abrirBlocoDoDia(ctx) {
         const t = ctx.tipo();
         const b = ctx.bloco();
         // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
-        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        corpo.innerHTML = htmlTipo() + htmlSequencia() + htmlMisturadas() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
     }
 
     // ----- Eventos -----
@@ -409,6 +437,12 @@ export function abrirBlocoDoDia(ctx) {
             if (!x) return desenhar();
             if (acao === 'reestudar-ir') { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
             ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
+        }
+        if (acao === 'misturadas') {
+            const l = listaMisturadas();
+            if (!l.ids.length) return desenhar();
+            fechar();
+            return ctx.aoMisturadas(l.ids);
         }
         if (acao === 'cartoes-hoje') {
             const { lista } = cartoesDeHoje(todosCartoes || []);

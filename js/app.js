@@ -2091,6 +2091,16 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         // v253 (D1 da auditoria): abre o Aprender NO assunto do bloco, não só na matéria
         aoRever: (b) => abrirEscolhaAprender({ materia: b.materia, assunto: b.assunto }),
         aoPraticar: (b) => praticarAssunto(b.materia, b.assunto),
+        // v281: misturadas do dia (js/misturadas.js): as que faltam responder hoje primeiro
+        aoMisturadas: (ids) => {
+            const hoje = diaLocal();
+            const lista = ids.map((id) => porId.get(String(id))).filter(Boolean);
+            const feitaHoje = (q) => { const h = historico[String(q.id)]; return Boolean(h && h.ultimaData && diaLocal(h.ultimaData) === hoje); };
+            const ordem = [...lista.filter((q) => !feitaHoje(q)), ...lista.filter(feitaHoje)];
+            if (!ordem.length) return showToast('As questões de hoje não estão no banco carregado. Tente de novo com internet.', 'alerta');
+            entrarFoco(ordem, { silencioso: true, titulo: 'Misturadas do dia' });
+            showToast(`Misturadas do dia: ${ordem.length} questões de assuntos que você já estudou. Esc para sair.`, 'info', 3500);
+        },
         // v253: motor do dia
         tipo: tipoHoje,
         auto: () => autoDoDia(),
