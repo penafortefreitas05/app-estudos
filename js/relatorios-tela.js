@@ -16,6 +16,7 @@ import { CAUSAS, ORDEM_CAUSAS, contarCausas, leituraDasCausas } from './causas-e
 import { calcularEquilibrio, atrasadas, razaoTexto, JANELA_DIAS } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
 import { resumirItens } from './lab/itens-prova.js';
+import { lerUltimoAgora } from './agora.js';
 import { medidasDoPeriodo, ineditasPorMateria, provaDoPeriodo, provasOrdenadas, registrarProva, apagarProva, METAS, MIN_MEDIDA, DIAS_RETENCAO } from './medidas.js';
 
 const ATRIBUTOS = [['logica', 'Lógica'], ['precisao', 'Precisão'], ['estrategia', 'Estratégia'], ['analise', 'Análise'], ['consistencia', 'Consistência']];
@@ -241,6 +242,19 @@ function blocoMedidas(rel, hoje, ui) {
         ${nivel}${acao}${listaProvas(ui.apagando)}</section>`;
 }
 
+// ---------- v283: o "Agora" do Bloco do dia, no espaço da IA (Dia de hoje) ----------
+function blocoAgora(hoje) {
+    const u = lerUltimoAgora(hoje);
+    const abrir = `<button type="button" class="rel-pedir" data-rel="abrir-bloco">${icone('alvo')}Abrir o Bloco do dia</button>`;
+    if (!u) return `<section class="rel-sec rel-agora"><h3>Agora</h3><p class="rel-sec-txt">Abra o Bloco do dia: o app monta o que fazer agora, com os botões.</p>${abrir}</section>`;
+    if (u.tudoFeito || !u.principal) return `<section class="rel-sec rel-agora"><h3>Agora</h3><p class="rel-sec-txt">${icone('certo')} Tudo o que o app tinha para hoje está feito.</p></section>`;
+    return `<section class="rel-sec rel-agora"><h3>Agora</h3>
+        <p class="rel-agora-tit"><b>${esc(u.principal.titulo)}</b> · cerca de ${u.principal.minutos} min</p>
+        ${u.texto ? `<p class="rel-agora-ia">${icone('ia')}<span>${esc(u.texto)}</span></p>` : `<p class="rel-sec-txt">${esc(u.principal.porque)}</p>`}
+        ${u.extras.length ? `<p class="rel-rodape-sec">Depois: ${u.extras.map(esc).join(' · ')}</p>` : ''}
+        ${abrir}</section>`;
+}
+
 // ---------- leitura da IA ----------
 const quando = (iso) => { const d = new Date(iso); return Number.isFinite(d.getTime()) ? `${ddmm(diaLocal(d))} às ${hora(d.getTime())}` : ''; };
 
@@ -353,8 +367,8 @@ export function abrirRelatorios() {
         ctxIA = montarCtxIA(dias, rel);
         const leitura = blocoLeitura(ctxIA, estadoIA[ctxIA.chave] || {});
         const corpo = rel.atual.n
-            ? `${blocoTopoNumeros(rel)}${blocoMedidas(rel, hoje, ui)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${p.tipo !== 'dia' ? blocoEquilibrio(dias, hoje) : ''}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
-            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${blocoMedidas(rel, hoje, ui)}${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
+            ? `${blocoTopoNumeros(rel)}${p.tipo === 'dia' && p.de === hoje ? blocoAgora(hoje) : ''}${blocoMedidas(rel, hoje, ui)}${leitura}${blocoCerteza(rel.atual)}${blocoCausas(rel)}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoPorDia(rel.atual, p) : ''}${blocoMaterias(rel)}${p.tipo !== 'dia' ? blocoEquilibrio(dias, hoje) : ''}${blocoAtributos(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`
+            : `<p class="rel-vazio">${!temAlgo && estado === 'buscando' ? 'Carregando…' : 'Nenhuma resposta neste período.'}</p>${p.tipo === 'dia' && p.de === hoje ? blocoAgora(hoje) : ''}${blocoMedidas(rel, hoje, ui)}${p.tipo === 'dia' && p.de === hoje ? leitura : ''}${blocoLab(rel)}${p.tipo !== 'dia' ? blocoRotina(rel) : ''}`;
         el.innerHTML = `<header class="rel-topo"><p class="rel-titulo">${icone('calendario')}Relatórios</p><button type="button" class="rel-x" data-rel="fechar" aria-label="Fechar">${icone('fechar')}</button></header>
             <div class="rel-corpo">
                 <div class="rel-abas" role="tablist">${[['dia', 'Dia'], ['semana', 'Semana'], ['mes', 'Mês']].map(([v, n]) => `<button type="button" role="tab" aria-selected="${tipo === v}" class="${tipo === v ? 'ativa' : ''}" data-rel="aba" data-v="${v}">${n}</button>`).join('')}</div>
@@ -370,6 +384,7 @@ export function abrirRelatorios() {
         const b = e.target.closest('[data-rel]'); if (!b) return;
         const a = b.dataset.rel;
         if (a === 'fechar') return fechar();
+        if (a === 'abrir-bloco') { fechar(); document.getElementById('btn-bloco-dia')?.click(); return; }
         if (a === 'prova-abrir') { ui.formProva = true; ui.erroProva = null; desenhar(); el.querySelector('.rel-prova-form input[name="nome"]')?.focus(); return; }
         if (a === 'prova-cancelar') { ui.formProva = false; ui.erroProva = null; desenhar(); return; }
         if (a === 'prova-apagar') {

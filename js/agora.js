@@ -11,6 +11,8 @@
 // Cabe no tempo do dia (perfil: 2 h em casa, 1 h no navio).
 // Puro: recebe um retrato do estado, devolve a lista. Sem tela, sem rede.
 
+import { lerLocal, gravarLocal } from './util.js';
+
 export const MAX_EXTRAS = 3;
 
 /**
@@ -118,4 +120,58 @@ export function montarAgora(e) {
     // a prova do mês (longa) aparece sempre no fim de semana em que falta, fora do limite e do tempo do dia
     op.filter((o) => o.longa).forEach((o) => extras.push(o));
     return { principal, extras, tudoFeito: !principal, minutos: usados };
+}
+
+// ---------- parte 2 (v283): a IA explica e reordena, só entre estas opções ----------
+export const CHAVE_AGORA_IA = 'focopro_agora_ia';         // { marca, dia, ordem: [ids], texto }
+export const CHAVE_AGORA_ULTIMO = 'focopro_agora_ultimo'; // o último "Agora" mostrado (para os Relatórios)
+
+/** O pacote que vai para a IA: as opções do app (id, título, minutos, porquê) e o contexto, só números e nomes. */
+export function pacoteAgoraIA(a, e, medidas = null) {
+    const ops = [a.principal, ...a.extras].filter(Boolean).map((o) => {
+        const x = { id: o.id, titulo: o.titulo, minutos: o.minutos, porque: o.porque };
+        if (o.onde) x.onde = o.onde;
+        if (o.longa) x.longa = true;
+        return x;
+    });
+    const conta = (l, est) => (l || []).filter((x) => x.estado === est).length;
+    return {
+        tipo: 'agora', de: e.hoje, opcoes: ops,
+        contexto: {
+            tipoDia: e.tipoDia, horas: e.horas, celular: Boolean(e.celular), diaSemana: e.diaSemana,
+            atrasadas: (e.atrasadas || []).slice(0, 5).map((m) => m.materia),
+            regra3: e.regra3Lista ? { teoria: conta(e.regra3Lista, 'teoria'), repete: conta(e.regra3Lista, 'repete'), confirma: conta(e.regra3Lista, 'confirma'), avanca: conta(e.regra3Lista, 'avanca') } : null,
+            medidas,
+        },
+    };
+}
+
+/** Aplica a ordem da IA: só reordena; id desconhecido é ignorado; a "longa" nunca vira a principal. */
+export function aplicarOrdem(a, ordem) {
+    const todas = [a.principal, ...a.extras].filter(Boolean);
+    if (!Array.isArray(ordem) || !todas.length) return a;
+    const pos = new Map(ordem.map((id, i) => [id, i]));
+    const ord = [...todas].sort((x, y) => (pos.has(x.id) ? pos.get(x.id) : 99) - (pos.has(y.id) ? pos.get(y.id) : 99));
+    const i = ord.findIndex((o) => !o.longa);
+    if (i > 0) ord.unshift(...ord.splice(i, 1));
+    return { ...a, principal: ord[0] || null, extras: ord.slice(1) };
+}
+
+export function lerAgoraIA(marca, dia) {
+    const v = lerLocal(CHAVE_AGORA_IA, null);
+    return v && v.marca === marca && v.dia === dia && v.texto ? v : null;
+}
+export function guardarAgoraIA(marca, dia, r) {
+    gravarLocal(CHAVE_AGORA_IA, { marca, dia, ordem: Array.isArray(r.ordem) ? r.ordem : [], texto: String(r.texto || '').slice(0, 700) });
+}
+export function guardarUltimoAgora(dia, a, texto = '') {
+    gravarLocal(CHAVE_AGORA_ULTIMO, {
+        dia, tudoFeito: Boolean(a.tudoFeito),
+        principal: a.principal ? { titulo: a.principal.titulo, porque: a.principal.porque, minutos: a.principal.minutos } : null,
+        extras: (a.extras || []).map((o) => o.titulo), texto,
+    });
+}
+export function lerUltimoAgora(dia) {
+    const v = lerLocal(CHAVE_AGORA_ULTIMO, null);
+    return v && v.dia === dia ? v : null;
 }

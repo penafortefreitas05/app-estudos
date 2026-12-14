@@ -14,14 +14,15 @@ import {
     resumoDoBloco, retestesDoDia, criarReteste
 } from './bloco.js';
 import { TIPOS, ORDEM_TIPOS, icTipo, situacaoDoDia, alternarFeito, marcarFeito, pendenciaDeOntem, decidirPendencia, diasDoPlano, CURTO_DIA, NOMES_DIA, MODELO_SEMANA } from './dia.js';
-import { semAcento, diaLocal } from './util.js';
-import { lerCache, montarDias, precisaRefazer } from './relatorios.js';
+import { semAcento, diaLocal, somarDias } from './util.js';
+import { lerCache, montarDias, precisaRefazer, resumir, medidasParaIA, marcaDe } from './relatorios.js';
 import { regra3, estadosPorChave, ESTADOS } from './progressao.js';
 import { lerCausas } from './causas-erro.js';
 import { assuntosComCartoes, abrirLeitura } from './leitura.js';
 import { cartoesDeHoje, lerMemoria, LIMITE_HOJE } from './memoria-cartoes.js';
 import { misturadasDeHoje, progressoMisturadas } from './misturadas.js';
-import { montarAgora } from './agora.js';
+import { montarAgora, pacoteAgoraIA, aplicarOrdem, lerAgoraIA, guardarAgoraIA, guardarUltimoAgora } from './agora.js';
+import { pedirLeituraIA } from './supabase.js';
 import { itensQueVoltam, MATERIA_DA_AREA } from './lab/itens-prova.js';
 import { provaDoPeriodo } from './medidas.js';
 import { lerRetratos } from './retrato.js';
@@ -307,7 +308,7 @@ export function abrirBlocoDoDia(ctx) {
             misturadas: mist.ids.length ? progressoMisturadas(mist, ctx.historico()) : { total: 0, feitas: 0 },
             teoria: r3.filter((x) => x.estado === 'teoria' || x.estado === 'debate').sort(porAtr),
             repetir: r3.filter((x) => x.estado === 'repete' && x.novas > 0).sort(porAtr),
-            atrasadas: atrasadasPelaProva(), labVoltando, labPorMateria,
+            atrasadas: atrasadasPelaProva(), labVoltando, labPorMateria, regra3Lista: r3,
             provaDoMesFeita: provaDoPeriodo(diaLocal()).doMes,
         };
     }
@@ -319,9 +320,45 @@ export function abrirBlocoDoDia(ctx) {
         if (o.acao.tipo === 'cartoes') return `<button type="button" class="${cl}" data-bd="cartoes-hoje">${esc(o.botao)}</button>`;
         return `<button type="button" class="${cl}" data-bd="agora-ir" data-i="${i}">${esc(o.botao)}</button>`;
     }
+    // v283 (parte 2): a IA explica e pode reordenar, só entre as opções do app. Só quando ele pede (botão).
+    const iaAgora = { carregando: false, erro: null, pacote: null, marca: null };
+    function medidas7(hoje) {
+        try {
+            const dias = montarDias(lerCache(null), lerRetratos());
+            const r = resumir(dias, somarDias(hoje, -7), somarDias(hoje, -1), hoje);
+            const m = medidasParaIA(r, null, hoje);
+            return m ? { inedita: m.inedita, retencao: m.retencao, certezaErro: m.certezaErro, prova: m.prova } : null;
+        } catch (e) { return null; }
+    }
+    async function pedirAgoraIA() {
+        if (!iaAgora.pacote || iaAgora.carregando) return;
+        iaAgora.carregando = true; iaAgora.erro = null; desenhar();
+        const r = await pedirLeituraIA(iaAgora.pacote);
+        iaAgora.carregando = false;
+        if (r && r.ok && r.texto) guardarAgoraIA(iaAgora.marca, iaAgora.pacote.de, r);
+        else iaAgora.erro = (r && r.message) || 'A IA não respondeu agora. A lista do app continua valendo.';
+        if (el.isConnected) desenhar();
+    }
+    function htmlIAAgora(ia) {
+        if (ia) return `<p class="bd-agora-ia"><span class="bd-agora-ia-rot">${icone('ia')}Por que nesta ordem</span>${esc(ia.texto)}</p>`;
+        if (iaAgora.carregando) return `<p class="bd-agora-ia carregando" role="status">${icone('ia')}A IA está lendo os seus números…</p>`;
+        const erro = iaAgora.erro ? `<p class="bd-agora-ia-erro" role="alert">${esc(iaAgora.erro)}</p>` : '';
+        if (navigator.onLine === false) return `${erro}<p class="bd-linha bd-agora-ia-off">Com internet, a IA explica esta ordem.</p>`;
+        return `${erro}<button type="button" class="ce-btn bd-agora-ia-btn" data-bd="agora-ia">${icone('ia')}Por que nesta ordem? Perguntar à IA</button>`;
+    }
     function htmlAgora() {
-        let a;
-        try { a = montarAgora(estadoDoAgora()); } catch (e) { return ''; }
+        let a, e;
+        try { e = estadoDoAgora(); a = montarAgora(e); } catch (err) { return ''; }
+        let ia = null;
+        if (!a.tudoFeito) {
+            try {
+                iaAgora.pacote = pacoteAgoraIA(a, e, medidas7(e.hoje));
+                iaAgora.marca = marcaDe(iaAgora.pacote);
+                ia = lerAgoraIA(iaAgora.marca, e.hoje);
+                if (ia) a = aplicarOrdem(a, ia.ordem);
+            } catch (err) { /* sem IA: fica a ordem do app */ }
+        }
+        guardarUltimoAgora(e.hoje, a, ia ? ia.texto : '');
         agoraLista = [a.principal, ...a.extras].filter(Boolean);
         const cab = '<h3 id="bd-h-agora" class="bd-h">Agora</h3>';
         if (a.tudoFeito) {
@@ -337,8 +374,9 @@ export function abrirBlocoDoDia(ctx) {
                     <p class="bd-agora-pq">${esc(p.porque)}</p>
                     ${botaoAgora(p, 0, true)}
                 </div>
+                ${htmlIAAgora(ia)}
                 ${extras ? `<p class="bd-sem-rot">Depois, se der tempo</p><ul class="bd-agora-lista">${extras}</ul>` : ''}
-                <p class="bd-linha bd-agora-rodape">Escolhido pelos seus dados, na ordem do Protocolo: revisão de hoje, assunto do dia, misturadas, cartões. Somando, cerca de ${a.minutos} min (seu perfil: ${estadoHoras()} h por dia).</p>
+                <p class="bd-linha bd-agora-rodape">${ia ? 'Opções escolhidas pelo app com os seus dados; a ordem foi ajustada pela IA, só entre elas.' : 'Escolhido pelos seus dados, na ordem do Protocolo: revisão de hoje, assunto do dia, misturadas, cartões.'} Somando, cerca de ${a.minutos} min (seu perfil: ${estadoHoras()} h por dia).</p>
             </section>`;
     }
 
@@ -507,6 +545,7 @@ export function abrirBlocoDoDia(ctx) {
             if (acao === 'reestudar-ir') { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
             ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
         }
+        if (acao === 'agora-ia') { pedirAgoraIA(); return; }
         if (acao === 'agora-ir') {
             const o = agoraLista[Number(alvo.dataset.i) || 0]; if (!o) return;
             const a = o.acao;

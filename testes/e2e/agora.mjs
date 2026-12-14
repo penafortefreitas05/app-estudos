@@ -29,5 +29,19 @@ a = A.montarAgora({ ...base, fila: 0, proximoPasso: null, misturadas: { total: 1
 t('tudo feito', [a.tudoFeito, a.principal], [true, null]);
 a = A.montarAgora({ ...base, misturadas: { total: 10, feitas: 4 } });
 t('misturadas pela metade', a.extras.find((x) => x.id === 'misturadas').titulo, 'Misturadas do dia: faltam 6');
+// ---------- parte 2 (v283): pacote da IA e ordem ----------
+const mem = {}; globalThis.localStorage = { getItem: k => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; } };
+a = A.montarAgora({ ...base, diaSemana: 6, provaDoMesFeita: false });
+const pac = A.pacoteAgoraIA(a, { ...base, diaSemana: 6, regra3Lista: [{ estado: 'teoria' }, { estado: 'repete' }, { estado: 'repete' }] }, { inedita: { n: 40, pct: 53, delta: null } });
+t('pacote: só ids, títulos, minutos e porquê', Object.keys(pac.opcoes[0]).sort(), ['id', 'minutos', 'porque', 'titulo']);
+t('pacote: longa marcada', pac.opcoes.find((o) => o.id === 'prova').longa, true);
+t('pacote: contexto', [pac.tipo, pac.de, pac.contexto.regra3, pac.contexto.atrasadas], ['agora', '2026-12-14', { teoria: 1, repete: 2, confirma: 0, avanca: 0 }, ['Português', 'Banco de Dados & Dados']]);
+const r = A.aplicarOrdem(a, ['prova', 'misturadas', 'inventado', 'fila']);
+t('ordem da IA: longa nunca principal, id inventado ignorado, esquecidos no fim', ids(r), ['misturadas', 'prova', 'fila', 'passo-rever', 'cartoes']);
+A.guardarAgoraIA('m1', '2026-12-14', { ordem: ['misturadas'], texto: 'Faça as misturadas.' });
+t('lê a IA guardada só com a mesma marca e dia', [Boolean(A.lerAgoraIA('m1', '2026-12-14')), A.lerAgoraIA('m2', '2026-12-14'), A.lerAgoraIA('m1', '2026-12-15')], [true, null, null]);
+A.guardarUltimoAgora('2026-12-14', r, 'Faça as misturadas.');
+t('último Agora para os Relatórios', [A.lerUltimoAgora('2026-12-14').principal.titulo, A.lerUltimoAgora('2026-12-13')], ['Misturadas do dia: 10 questões', null]);
+
 console.log(`agora.mjs: ${ok} ok, ${falha} falha(s)`);
 process.exit(falha ? 1 : 0);

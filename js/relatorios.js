@@ -316,7 +316,7 @@ export function resumoParaIA(rel, { hoje = null, ultimos7 = null, de = null, ate
  * As 4 medidas do Protocolo no pacote da IA (v278). No Dia, sobre os 7 dias antes de hoje (mais base).
  * Medida sem base vai com n e pct null: a IA diz que ainda é pouco.
  */
-function medidasParaIA(atual, antes, ate, provas) {
+export function medidasParaIA(atual, antes, ate, provas) {
     if (!atual) return null;
     const md = medidasDoPeriodo(atual, antes);
     const m = (x) => ({ n: x.n, pct: x.base ? x.pct : null, delta: x.delta });
