@@ -84,7 +84,7 @@ try:
     res['1_materias_seguidas_iguais'] = sum(1 for i in range(1, len(mats)) if mats[i] == mats[i-1])
     secao(pg, 'mx-bloco')
     # faz 3 e sai
-    pg.click('[data-bd="misturadas"]'); pg.wait_for_timeout(1200)
+    pg.click('.bd-mist [data-bd="misturadas"]'); pg.wait_for_timeout(1200)
     res['2_foco'] = [pg.evaluate("document.body.classList.contains('modo-foco')"), pg.evaluate("(document.querySelector('.foco-titulo, .foco-barra-titulo, [class*=foco] [class*=titulo]')||{}).innerText||''")[:60]]
     tela(pg, 'mx-foco')
     pg.evaluate("document.querySelectorAll('.dica-card').forEach(e=>e.remove())")
@@ -101,7 +101,7 @@ try:
     pg.keyboard.press('Escape'); pg.wait_for_timeout(600)
     abrir_bloco(pg)
     res['3_progresso'] = pg.locator('.bd-mist .bd-seq-conta').inner_text()
-    res['3_botao'] = pg.locator('[data-bd="misturadas"]').inner_text()
+    res['3_botao'] = pg.locator('.bd-mist [data-bd="misturadas"]').inner_text()
     res['3_mesma_lista'] = pg.evaluate("JSON.parse(localStorage.getItem('focopro_misturadas')).ids") == l['ids']
     secao(pg, 'mx-progresso')
     # marca as outras como respondidas hoje: concluída

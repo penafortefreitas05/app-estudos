@@ -65,6 +65,8 @@ Esta pasta não é publicada (`.vercelignore`).
 | `cm1.py` | Aprender 3.0 com os cartões reais: primeira leitura grava a memória; reabrir vira pergunta (virar, Lembrei/Quase/Não lembrei, espaço e 1 2 3, bolinhas coloridas); "Cartões de hoje" no Aprender e no Bloco do dia (offline, volta ao Bloco ao sair); backup; computador |
 | `misturadas.mjs` | `js/misturadas.js` (13 checagens: 10 de assuntos já estudados, fora o do Bloco, só inéditas de nível 1–2 primeiro, sem matéria repetida em seguida, mesma lista no dia, outra no dia seguinte, completa com nível 3 e retenção de 7+ dias sem travada, guardada, progresso, vazia sem nada estudado) |
 | `mx1.py` | Misturadas do dia no Bloco: lista só de assuntos estudados, Modo Foco com as 10, progresso depois de 3, "Continuar (faltam 7)", mesma lista ao reabrir, concluída, offline no computador |
+| `agora.mjs` | `js/agora.js` (13 checagens: ordem do Protocolo, minutos da fila, cabe no tempo, botão do passo, Regra 3 teoria antes do assunto novo, dia de erros, dia curto, Laboratório da matéria atrasada no computador, celular sem Laboratório e com o jogo, itens de prova voltando, prova do mês no fim de semana, tudo feito, misturadas pela metade) |
+| `ag1.py` | "Agora" no topo do Bloco do dia: principal e extras, botão principal abre o lugar certo, misturadas e jogo pelo Agora, computador sem jogo, offline |
 | `ret1.py` | Retrato diário dentro do app: foto ao abrir, contagem por resposta, offline e envio quando a rede volta |
 | `jogo1.py` | Plantão de TI: uma fase inteira com prints (chamado, investigar com animação e "Parou aqui", erro, conserto errado e certo, questão, resultado, campanha) |
 | `jogo3.py` | Plantão de TI: os 27 chamados do começo ao fim (sem animação), esperado "27 de 27" |

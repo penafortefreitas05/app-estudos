@@ -2091,6 +2091,13 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         // v253 (D1 da auditoria): abre o Aprender NO assunto do bloco, não só na matéria
         aoRever: (b) => abrirEscolhaAprender({ materia: b.materia, assunto: b.assunto }),
         aoPraticar: (b) => praticarAssunto(b.materia, b.assunto),
+        // v282 ("Agora"): horas do perfil, Laboratório da área e o jogo
+        horas: () => { try { return Number((obterPerfilAtivo() || {}).horas) || 2; } catch (e) { return 2; } },
+        aoLab: (area) => {
+            const abrir = area === 'es' ? import('./lab/es.js').then((m) => m.abrirLabES()) : import('./lab/bd.js').then((m) => m.abrirLabBD());
+            abrir.catch(() => showToast('Não deu para abrir o Laboratório. Atualize o app e tente de novo.', 'alerta'));
+        },
+        aoJogo: () => import('./jogo/plantao.js').then((m) => m.abrirPlantao()).catch(() => showToast('Não deu para abrir o jogo. Atualize o app e tente de novo.', 'alerta')),
         // v281: misturadas do dia (js/misturadas.js): as que faltam responder hoje primeiro
         aoMisturadas: (ids) => {
             const hoje = diaLocal();
