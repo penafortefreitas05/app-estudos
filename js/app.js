@@ -42,7 +42,7 @@ import {
 
 // ---------- 1.45 Revisão espaçada ----------
 import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia } from './meu-dia.js';
-import { missoesPorDia } from './lab-feitas.js';
+import { missoesPorDia, completarMapa } from './lab-feitas.js';
 import { registrarRespostaNoRetrato, fotografarDia, retratosPendentes, marcarEnviados, idDoAparelho } from './retrato.js';
 import { tipoPeloHistorico } from './medidas.js';
 import { sincronizar } from './sincronia.js';
@@ -2104,9 +2104,11 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         // v282 ("Agora"): horas do perfil, Laboratório da área e o jogo
         horas: () => { try { return Number((obterPerfilAtivo() || {}).horas) || 2; } catch (e) { return 2; } },
         aoLab: (area) => {
-            const abrir = area === 'es' ? import('./lab/es.js').then((m) => m.abrirLabES()) : import('./lab/bd.js').then((m) => m.abrirLabBD());
+            // v289: as quatro áreas (redes, so, bd, es) pelo mesmo caminho do Laboratório
+            const abrir = import('./lab/navegar.js').then((m) => m.irPara(['redes', 'so', 'bd', 'es'].includes(area) ? area : 'bd'));
             abrir.catch(() => showToast('Não deu para abrir o Laboratório. Atualize o app e tente de novo.', 'alerta'));
         },
+        aoBolso: () => import('./lab/bolso.js').then((m) => m.abrirBolso()).catch(() => showToast('Não deu para abrir as Missões de bolso. Atualize o app e tente de novo.', 'alerta')),
         aoJogo: () => import('./jogo/plantao.js').then((m) => m.abrirPlantao()).catch(() => showToast('Não deu para abrir o jogo. Atualize o app e tente de novo.', 'alerta')),
         // v281: misturadas do dia (js/misturadas.js): as que faltam responder hoje primeiro
         aoMisturadas: (ids) => {
@@ -2781,6 +2783,7 @@ async function sincronizarEstadoEstudo(forcar = false) {
     if (!usuarioAtual || navigator.onLine === false) return;
     if (!forcar && Date.now() - sincroniaUltima < 20000) return;   // no máximo a cada 20 s
     sincroniaUltima = Date.now();
+    try { completarMapa(); } catch (e) { /* v289: missões do log entram no espelho que vai para a nuvem */ }
     try {
         const r = await sincronizar(usuarioAtual.id, { ler: lerEstadoNuvem, enviar: enviarEstadoNuvem });
         if (r && r.recebidos) {   // chegou coisa de outro aparelho: as causas mudam a agenda da revisão

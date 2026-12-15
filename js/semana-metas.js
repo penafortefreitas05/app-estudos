@@ -27,6 +27,42 @@ export const MIN_QUESTOES = 20;
 export const META_SESSAO = 75;          // igual ao "avança" da Regra 3
 export const TREINO_ATRASADA = 15;      // respostas da matéria atrasada na semana
 export const MIN_ERROS_REFORCO = 3;     // assunto com 3+ erros em aberto no Caderno entra no reforço
+// v289: como vai ser a semana (pergunta na proposta). onde: muda horas e aparelho; foco: acrescenta metas e pesa o "Agora".
+export const ONDE = {
+    casa: { rotulo: 'Em casa', detalhe: 'computador e celular' },
+    celular: { rotulo: 'Só no celular', detalhe: 'sem Laboratório; cartões, questões e missões de bolso' },
+    navio: { rotulo: 'No navio', detalhe: '1 h por dia, offline' },
+};
+export const FOCO = {
+    equilibrado: { rotulo: 'Equilibrado', detalhe: 'pelo peso da prova' },
+    lab: { rotulo: 'Laboratório', detalhe: 'aprender fazendo (computador)' },
+    cartoes: { rotulo: 'Cartões do Aprender', detalhe: 'memória dos conceitos' },
+    questoes: { rotulo: 'Questões', detalhe: 'mais treino de prova' },
+};
+export const AREAS_LAB = {
+    bd: { nome: 'Banco de Dados', materia: 'Banco de Dados & Dados' },
+    es: { nome: 'Engenharia de Software', materia: 'Engenharia de Software & Agilidade' },
+    redes: { nome: 'Redes', materia: 'Redes & Segurança da Informação' },
+    so: { nome: 'Sistemas Operacionais', materia: 'Sistemas Operacionais & Hardware' },
+};
+export const HORAS_NAVIO = 1;
+export const CARTOES_POR_DIA = 15;      // o limite dos "Cartões de hoje"
+/** Contexto válido (Laboratório não combina com "só no celular"). */
+export function normalizarContexto(c) {
+    const onde = c && ONDE[c.onde] ? c.onde : 'casa';
+    let foco = c && FOCO[c.foco] ? c.foco : 'equilibrado';
+    if (foco === 'lab' && onde === 'celular') foco = 'equilibrado';
+    const area = c && AREAS_LAB[c.area] ? c.area : null;
+    return { onde, foco, area };
+}
+/** Área do Laboratório sugerida: item de prova voltando, depois matéria atrasada, depois o peso da prova (BD, ES, Redes, SO). */
+export function areaLabSugerida(voltando = {}, atrasadas = []) {
+    const v = Object.entries(voltando || {}).filter(([a, n]) => AREAS_LAB[a] && n > 0).sort((a, b) => b[1] - a[1])[0];
+    if (v) return v[0];
+    const porMat = Object.fromEntries(Object.entries(AREAS_LAB).map(([a, x]) => [x.materia, a]));
+    const atr = (atrasadas || []).map((x) => x.materia).find((m) => porMat[m]);
+    return atr ? porMat[atr] : 'bd';
+}
 const R3_REFORCAR = { teoria: 'voltar à teoria', debate: 'levar à Sala de Aula', repete: 'repetir com questões novas' };
 
 const chave = (m, a) => `${m}|${a}`;
@@ -69,7 +105,8 @@ export function semanasAnteriores(dia, v = lerMetas()) {
  *   hoje, plano: [{ dia, tipo }] (diasDoPlano), assuntos: [{ materia, assunto, nQuestoes, nCartoes }],
  *   ordem: { materia: [assuntos na ordem didática] }, pesos: { materia: peso }, atrasadas: [{ materia, razao }],
  *   estudado(m, a) -> bool, regra3: [{ materia, assunto, estado }], quedas: [{ materia, queda }],
- *   errosAbertos(m, a|null) -> n, errosPorAssunto: [{ materia, assunto, n }], respostasPorDia: [n...] (últimos 14 dias), ultimoSimulado: pct|null
+ *   errosAbertos(m, a|null) -> n, errosPorAssunto: [{ materia, assunto, n }], respostasPorDia: [n...] (últimos 14 dias), ultimoSimulado: pct|null,
+ *   v289: contexto { onde, foco, area }, horasPerfil, labVoltando { area: n }
  * }
  */
 export function proporSemana(e) {
@@ -121,12 +158,32 @@ export function proporSemana(e) {
     const resp = e.respostasPorDia || [];   // os 14 dias, com os dias sem estudo (média honesta)
     const media = resp.length ? resp.reduce((t, n) => t + (Number(n) || 0), 0) / resp.length : 0;
     const diasRestantes = plano.length || 1;
-    const novas = novos.length * NOVAS_POR_ASSUNTO;
-    const questoes = { meta: Math.max(MIN_QUESTOES, novas + 10, arred5(media * diasRestantes)), novas };
     const sab = plano.find((d) => d.tipo === 'simulado');
     const simulado = sab ? { dia: sab.dia, alvo: e.ultimoSimulado == null ? 60 : Math.min(85, Math.max(50, Math.round(e.ultimoSimulado) + 5)) } : null;
+    const base = { media: Math.round(media * 10) / 10, dias: diasRestantes, horasPerfil: Number(e.horasPerfil) || 2, area: areaLabSugerida(e.labVoltando, e.atrasadas) };
 
-    return { semana, inicio: hoje, fim, confirmada: false, novos, reforcar, questoes, simulado };
+    return aplicarContexto({ semana, inicio: hoje, fim, confirmada: false, novos, reforcar, simulado, base }, e.contexto);
+}
+
+/**
+ * v289: aplica "como vai ser a semana" (onde + prioridade): horas do dia, metas de questões e metas da prioridade.
+ * Mantém os assuntos novos e o reforço (trocas dele continuam valendo).
+ */
+export function aplicarContexto(s, contexto) {
+    const c = normalizarContexto({ area: s.base && s.base.area, ...(contexto || s.contexto || {}) });
+    if (!c.area) c.area = (s.base && s.base.area) || 'bd';
+    const b = s.base || { media: 0, dias: 1, horasPerfil: 2 };
+    const horasDia = c.onde === 'navio' ? HORAS_NAVIO : b.horasPerfil;
+    const fator = Math.min(1, horasDia / (b.horasPerfil || 2));
+    let novas = s.novos.length * NOVAS_POR_ASSUNTO;
+    let meta = arred5(b.media * b.dias * fator);
+    if (c.foco === 'questoes') { meta = arred5(meta * 1.3); novas += 10; }
+    meta = Math.max(MIN_QUESTOES, novas + 10, meta);
+    const extras = [];
+    if (c.foco === 'lab') extras.push({ tipo: 'lab', area: c.area, meta: Math.max(2, Math.round(b.dias * 0.5 * fator)) });
+    if (c.foco === 'cartoes') extras.push({ tipo: 'cartoes', meta: Math.max(15, arred5(b.dias * CARTOES_POR_DIA * fator)) });
+    if (c.onde === 'celular') extras.push({ tipo: 'bolso', meta: Math.max(3, b.dias) });
+    return { ...s, contexto: c, horasDia, questoes: { meta, novas }, extras };
 }
 
 /**
@@ -150,7 +207,7 @@ export function oQueVaiSaber(c, cartoes = []) {
  * Andamento da semana confirmada (puro). a = {
  *   hoje, quandoEstudou(m, a) -> { ms, dia }, errosAbertos(m, a|null), estadoR3(m, a) -> estado|undefined,
  *   dias: mapa dia -> { n, iN, m: { materia: [n, ok] }, ia: { 'm|a': [teste, certas] } }, simulados: [{ em, total, acertos }],
- *   quedaResolvida(m) -> bool
+ *   quedaResolvida(m) -> bool, v289: missoes(de, ate) -> { lab, bolso, porArea }, cartoes(de, ate) -> nº de respostas de cartão
  * }
  */
 export function andamento(s, a) {
@@ -184,15 +241,25 @@ export function andamento(s, a) {
     const sim = s.simulado ? (a.simulados || []).filter((x) => x && x.em && x.total && diaLocal(new Date(x.em)) >= s.inicio && diaLocal(new Date(x.em)) <= s.fim)
         .map((x) => Math.round((x.acertos * 100) / x.total)).reduce((m, p) => Math.max(m, p), -1) : -1;
 
-    const total = s.novos.length + s.reforcar.length + 1 + (s.simulado ? 1 : 0);
+    // v289: metas da prioridade (Laboratório, cartões, missões de bolso)
+    const mis = a.missoes ? a.missoes(s.inicio, s.fim) : { lab: 0, bolso: 0, porArea: {} };
+    const extras = (s.extras || []).map((x) => {
+        let feitas = 0;
+        if (x.tipo === 'lab') feitas = x.area ? (mis.porArea[x.area] || 0) : mis.lab;
+        else if (x.tipo === 'bolso') feitas = mis.bolso || 0;
+        else if (x.tipo === 'cartoes') feitas = a.cartoes ? a.cartoes(s.inicio, s.fim) : 0;
+        return { ...x, feitas, feito: feitas >= x.meta };
+    });
+
+    const total = s.novos.length + s.reforcar.length + 1 + (s.simulado ? 1 : 0) + extras.length;
     const metaQ = feitas >= s.questoes.meta && novas >= s.questoes.novas;
-    const cumpridas = novos.filter((x) => x.feito).length + reforcar.filter((x) => x.feito).length + (metaQ ? 1 : 0) + (s.simulado && sim >= s.simulado.alvo ? 1 : 0);
+    const cumpridas = novos.filter((x) => x.feito).length + reforcar.filter((x) => x.feito).length + (metaQ ? 1 : 0) + (s.simulado && sim >= s.simulado.alvo ? 1 : 0) + extras.filter((x) => x.feito).length;
     // ritmo: fração dos dias da semana que já passaram (hoje conta pela metade)
     const nDias = Math.round((new Date(`${s.fim}T12:00:00`) - new Date(`${s.inicio}T12:00:00`)) / 864e5) + 1;
     const passados = Math.max(0, Math.round((new Date(`${hoje}T12:00:00`) - new Date(`${s.inicio}T12:00:00`)) / 864e5)) + 0.5;
     const esperado = Math.min(1, passados / nDias);
     return {
-        novos, reforcar,
+        novos, reforcar, extras,
         questoes: { feitas, novas, meta: s.questoes.meta, metaNovas: s.questoes.novas, ok: metaQ, ritmo: Math.round(s.questoes.meta * esperado) },
         simulado: s.simulado ? { ...s.simulado, feito: sim >= 0, pct: sim >= 0 ? sim : null, ok: sim >= s.simulado.alvo } : null,
         cumpridas, total, terminou: hoje > s.fim,
@@ -204,7 +271,12 @@ export function trocarNovo(s, i, materia, assunto) {
     const novos = s.novos.slice();
     if (!novos[i]) return s;
     novos[i] = { ...novos[i], materia, assunto };
-    return { ...s, novos, questoes: { ...s.questoes, novas: novos.length * NOVAS_POR_ASSUNTO } };
+    return { ...s, novos };
+}
+/** O que o "Agora" do dia segue da semana confirmada: aparelho, horas e prioridade. */
+export function ajusteDoDia(s) {
+    if (!s || !s.confirmada || !s.contexto) return null;
+    return { celular: s.contexto.onde === 'celular', horas: s.horasDia || null, foco: s.contexto.foco, area: s.contexto.area, onde: s.contexto.onde };
 }
 /** Tira um item do reforçar. */
 export function tirarReforco(s, i) { return { ...s, reforcar: s.reforcar.filter((_, k) => k !== i) }; }

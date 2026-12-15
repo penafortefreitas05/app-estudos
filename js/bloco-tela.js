@@ -30,7 +30,9 @@ import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './
 import { MODELOS } from './modelo-prova.js';
 import { quedasValendo, treinoDaQueda, nomeCurto } from './regra-simulado.js';
 import { ehEstudado, decisao } from './assuntos-estudados.js';
-import { proporSemana, semanaDe, guardarSemana, semanasAnteriores, andamento, oQueVaiSaber, trocarNovo, tirarReforco, segundaDa } from './semana-metas.js';
+import { proporSemana, semanaDe, guardarSemana, semanasAnteriores, andamento, oQueVaiSaber, trocarNovo, tirarReforco, segundaDa, aplicarContexto, ajusteDoDia, ONDE, FOCO, AREAS_LAB } from './semana-metas.js';
+import { missoesNoPeriodo } from './lab-feitas.js';
+import { respostasNoPeriodo } from './memoria-cartoes.js';
 import { ORDEM_ASSUNTOS } from './ordem-assuntos.js';
 import { listarErros } from './caderno-erros.js';
 import { carregarConteudoAssuntos } from './abertura-assunto.js';
@@ -325,11 +327,17 @@ export function abrirBlocoDoDia(ctx) {
             hoje: dd.hoje, plano: diasDoPlano(ctx.tipo().tipo, 1), assuntos: ctx.assuntos(), ordem: ORDEM_ASSUNTOS, pesos: MODELOS.ti.pesos,
             atrasadas: atrasadasPelaProva(), regra3: dd.r3, quedas: dd.quedas, errosAbertos: dd.erros, errosPorAssunto: dd.erros.lista, respostasPorDia: resp,
             ultimoSimulado: ult ? (ult.acertos * 100) / ult.total : null,
+            horasPerfil: (() => { try { return Number(ctx.horas && ctx.horas()) || 2; } catch (e) { return 2; } })(),
+            labVoltando: (() => { const v = {}; ['bd', 'tx', 'nf', 'es'].forEach((a) => { const n = itensQueVoltam(a, undefined, 99).length; if (n) { const k = a === 'es' ? 'es' : 'bd'; v[k] = (v[k] || 0) + n; } }); return v; })(),
             estudado: (m, a) => { const q = dd.quando(m, a); return Boolean(q.ms || q.dia) || dd.r3k.has(`${m}|${a}`) || decisao(m, a) === true; },
         });
     }
     // a semana que está na tela: a guardada (rascunho ou confirmada) ou uma proposta nova
-    function semanaAtual(dd) { return semanaDe(dd.hoje) || propor(dd); }
+    function semanaAtual(dd) {
+        const g = semanaDe(dd.hoje);
+        if (!g) return propor(dd);
+        return g.base ? g : { ...g, base: propor(dd).base };   // semana da v288 (sem base): completa para o contexto
+    }
     function saberHTML(x) {
         if (!conteudoAss) return '';
         const k = `${x.materia}|${x.assunto}`;
@@ -343,7 +351,7 @@ export function abrirBlocoDoDia(ctx) {
         const passada = semanasAnteriores(dd.hoje)[0];
         let linhaPassada = '';
         if (passada && passada.semana === segundaDa(somarDias(dd.hoje, -7)) && !sem.confirmada) {
-            const ap = andamento(passada, { hoje: dd.hoje, quandoEstudou: dd.quando, errosAbertos: dd.erros, estadoR3: (m, a) => dd.r3k.get(`${m}|${a}`), dias: dd.dias, simulados: dd.sims });
+            const ap = andamento(passada, { hoje: dd.hoje, quandoEstudou: dd.quando, errosAbertos: dd.erros, estadoR3: (m, a) => dd.r3k.get(`${m}|${a}`), dias: dd.dias, simulados: dd.sims, missoes: missoesNoPeriodo, cartoes: (de, ate) => respostasNoPeriodo(de, ate).n });
             linhaPassada = `<p class="ms-passada">Semana passada: ${ap.cumpridas} de ${ap.total} metas cumpridas.</p>`;
         }
         if (!sem.confirmada) {
@@ -352,6 +360,7 @@ export function abrirBlocoDoDia(ctx) {
                 <h3 id="bd-h-metas" class="bd-h">${icone('alvo')}Metas da semana · ${periodo}</h3>
                 ${linhaPassada}
                 <p class="ms-intro">Proposta do app pelos seus números. Troque o que quiser e confirme: depois a semana fica fixa até domingo e o app só marca o andamento.</p>
+                ${htmlContexto(sem)}
                 <h4 class="ms-h">Assuntos novos</h4>
                 ${sem.novos.length ? `<ol class="ms-lista">${sem.novos.map((x, i) => `
                     <li class="ms-item"><div class="ms-linha"><span class="ms-dia">${fmtD(x.dia)}</span><span class="ms-nome"><b>${esc(x.assunto)}</b><span class="ms-mat">${esc(x.materia)}</span></span>
@@ -363,11 +372,12 @@ export function abrirBlocoDoDia(ctx) {
                         <button type="button" class="bd-mini" data-bd="mt-tirar" data-i="${i}" aria-label="Tirar ${esc(x.assunto || x.materia)} do reforço">${icone('fechar')}Tirar</button></div></li>`).join('')}</ul>` : '<p class="ms-vazio">Nada pedindo reforço agora.</p>'}
                 <h4 class="ms-h">Questões e simulado</h4>
                 <p class="ms-num"><b>${sem.questoes.meta}</b> questões na semana, <b>${sem.questoes.novas}</b> delas novas${sem.simulado ? ` · simulado de ${fmtD(sem.simulado.dia)}: alvo <b>${sem.simulado.alvo}%</b>` : ''}.</p>
+                ${(sem.extras || []).length ? `<h4 class="ms-h">Prioridade da semana</h4><ul class="ms-lista">${sem.extras.map((x) => `<li class="ms-item"><div class="ms-linha"><span class="ms-nome"><b>${esc(textoExtra(x))}</b><span class="ms-mat">${esc(detalheExtra(x))}</span></span></div></li>`).join('')}</ul>` : ''}
                 <div class="bd-acoes"><button type="button" class="ce-btn principal ms-confirmar" data-bd="mt-confirmar">${icone('certo')}Confirmar a semana</button></div>
             </section>`;
         }
         const ap = andamento(sem, { hoje: dd.hoje, quandoEstudou: dd.quando, errosAbertos: dd.erros, estadoR3: (m, a) => dd.r3k.get(`${m}|${a}`), dias: dd.dias, simulados: dd.sims,
-            quedaResolvida: (m) => !dd.quedas.some((q) => q.materia === m) });
+            quedaResolvida: (m) => !dd.quedas.some((q) => q.materia === m), missoes: missoesNoPeriodo, cartoes: (de, ate) => respostasNoPeriodo(de, ate).n });
         const pct = ap.total ? Math.round((ap.cumpridas * 100) / ap.total) : 0;
         const marca = (ok) => `<span class="ms-marca${ok ? ' ok' : ''}" aria-hidden="true">${ok ? icone('certo') : ''}</span>`;
         const q = ap.questoes;
@@ -376,6 +386,11 @@ export function abrirBlocoDoDia(ctx) {
             <details class="bd-sec bd-metas ms-det"${fechadaHoje ? '' : ' open'}>
                 <summary class="ms-sum"><div class="ms-cab"><h3 id="bd-h-metas" class="bd-h">${icone('alvo')}Metas da semana · ${periodo}</h3><span class="ms-conta">${ap.cumpridas} de ${ap.total}<span class="ms-seta" aria-hidden="true"></span></span></div>
                 <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${ap.total}" aria-valuenow="${ap.cumpridas}" aria-label="Metas cumpridas"><i style="width:${pct}%"></i></div></summary>
+                ${sem.contexto ? `<p class="ms-contexto">${icone('calendario')}${esc(ONDE[sem.contexto.onde].rotulo)}${sem.contexto.onde === 'navio' ? ' · 1 h por dia' : ''} · prioridade: ${esc(FOCO[sem.contexto.foco].rotulo)}${sem.contexto.foco === 'lab' ? ` (${esc(AREAS_LAB[sem.contexto.area].nome)})` : ''}</p>` : ''}
+                ${ap.extras && ap.extras.length ? `<h4 class="ms-h">Prioridade da semana</h4>
+                <ul class="ms-lista">${ap.extras.map((x) => `
+                    <li class="ms-item${x.feito ? ' ms-feito' : ''}"><div class="ms-linha">${marca(x.feito)}<span class="ms-nome"><b>${x.feitas} de ${esc(textoExtra(x))}</b><span class="ms-mat">${esc(detalheExtra(x))}</span></span>
+                        ${!x.feito ? `<button type="button" class="bd-mini principal" data-bd="ms-extra" data-tipo="${x.tipo}" data-area="${esc(x.area || '')}">${icone(x.tipo === 'cartoes' ? 'livro' : x.tipo === 'lab' ? 'frasco' : 'celular')}${x.tipo === 'cartoes' ? 'Cartões' : 'Abrir'}</button>` : ''}</div></li>`).join('')}</ul>` : ''}
                 ${ap.novos.length ? `<h4 class="ms-h">Assuntos novos · no fim da semana você consegue</h4>
                 <ol class="ms-lista">${ap.novos.map((x) => `
                     <li class="ms-item${x.feito ? ' ms-feito' : ''}"><div class="ms-linha">${marca(x.feito)}<span class="ms-dia">${fmtD(x.dia)}</span><span class="ms-nome"><b>${esc(x.assunto)}</b><span class="ms-mat">${esc(x.materia)}${x.feito ? ' · estudado' : x.atrasado ? ' · ficou para trás' : x.dia === dd.hoje ? ' · hoje' : ''}</span></span>
@@ -393,10 +408,34 @@ export function abrirBlocoDoDia(ctx) {
                     ${ap.simulado ? `<li class="ms-item${ap.simulado.ok ? ' ms-feito' : ''}"><div class="ms-linha">${marca(ap.simulado.ok)}<span class="ms-nome"><b>Simulado: alvo ${ap.simulado.alvo}%</b><span class="ms-mat">${ap.simulado.feito ? `fez ${ap.simulado.pct}%` : fmtD(ap.simulado.dia)}</span></span></div></li>` : ''}
                 </ul>
                 <details class="ms-ajustar"><summary>Ajustar a semana</summary>
-                    <p class="ms-intro">A semana é um compromisso: mude só se algo real mudou (um assunto que não cabe mais, um reforço que já se resolveu).</p>
+                    <p class="ms-intro">A semana é um compromisso: mude só se algo real mudou (um assunto que não cabe mais, um reforço que já se resolveu, uma mudança de onde você vai estar).</p>
+                    ${htmlContexto(sem)}
                     <div class="bd-acoes">${sem.novos.map((x, i) => `<button type="button" class="bd-mini" data-bd="mt-trocar" data-i="${i}">${icone('repetir')}Trocar ${esc(fmtD(x.dia))}</button>`).join('')}${sem.reforcar.map((x, i) => `<button type="button" class="bd-mini" data-bd="mt-tirar" data-i="${i}">${icone('fechar')}Tirar ${esc(x.assunto || x.materia)}</button>`).join('')}</div>
                 </details>
             </details>`;
+    }
+    function textoExtra(x) {
+        if (x.tipo === 'lab') return `${x.meta} ${x.meta === 1 ? 'missão' : 'missões'} do Laboratório de ${AREAS_LAB[x.area] ? AREAS_LAB[x.area].nome : 'qualquer área'}`;
+        if (x.tipo === 'cartoes') return `${x.meta} cartões revisados`;
+        return `${x.meta} missões de bolso`;
+    }
+    function detalheExtra(x) {
+        if (x.tipo === 'lab') return 'no computador, uma por dia de estudo';
+        if (x.tipo === 'cartoes') return 'os "Cartões de hoje" todo dia e os cartões dos assuntos novos';
+        return 'Banco de Dados, Redes e o Plantão de TI, no celular';
+    }
+    function htmlContexto(sem) {
+        const c = sem.contexto || { onde: 'casa', foco: 'equilibrado', area: 'bd' };
+        const grupo = (rotulo, nome, opcoes, atual, desligado = () => false) => `
+            <div class="ms-pergunta" role="group" aria-label="${rotulo}"><span class="ms-p-rot">${rotulo}</span><div class="ms-chips">${Object.entries(opcoes).map(([k, o]) => {
+                const off = desligado(k);
+                return `<button type="button" class="ms-chip" data-bd="ms-ctx" data-campo="${nome}" data-valor="${k}" aria-pressed="${k === atual}"${off ? ' disabled' : ''}>${esc(o.rotulo)}<span>${esc(off ? 'precisa do computador' : o.detalhe)}</span></button>`;
+            }).join('')}</div></div>`;
+        return `<div class="ms-contexto-perg">
+            ${grupo('Onde você vai estar?', 'onde', ONDE, c.onde)}
+            ${grupo('Prioridade da semana', 'foco', FOCO, c.foco, (k) => k === 'lab' && c.onde === 'celular')}
+            ${c.foco === 'lab' ? grupo('Qual laboratório', 'area', Object.fromEntries(Object.entries(AREAS_LAB).map(([k, a]) => [k, { rotulo: a.nome, detalhe: k === (sem.base && sem.base.area) ? 'sugerido' : '' }])), c.area) : ''}
+        </div>`;
     }
     const CHAVE_METAS_FECHADA = 'focopro_metas_fechada';   // dia em que ele recolheu a seção (volta aberta no dia seguinte)
     el.addEventListener('toggle', (e) => {
@@ -434,9 +473,14 @@ export function abrirBlocoDoDia(ctx) {
         Object.entries(MATERIA_DA_AREA).forEach(([a, m]) => { if (!labPorMateria[m]) labPorMateria[m] = a === 'es' ? 'es' : 'bd'; });
         let horas = 2; try { horas = Number(ctx.horas && ctx.horas()) || 2; } catch (e) { /* perfil */ }
         const hoje = new Date();
+        // v289: a semana confirmada diz onde ele está (só celular, navio 1 h) e a prioridade
+        const aj = ajusteDoDia(semanaDe(diaLocal()));
+        if (aj && aj.horas) horas = aj.horas;
+        const telaCelular = typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches;
         return {
             hoje: diaLocal(), diaSemana: hoje.getDay(), horas,
-            celular: typeof matchMedia === 'function' && matchMedia('(max-width: 720px)').matches,
+            celular: telaCelular || Boolean(aj && aj.celular), semanaCelular: Boolean(aj && aj.celular),
+            foco: aj ? aj.foco : 'equilibrado', labArea: aj ? aj.area : null,
             tipoDia: t.tipo, proximoPasso, passosFeitos: sit.feitos, passosTotal: sit.passos.length,
             fila: ctx.filaDeHoje(), cartoes: todosCartoes ? cartoesDeHoje(todosCartoes).total : 0,
             misturadas: mist.ids.length ? progressoMisturadas(mist, ctx.historico()) : { total: 0, feitas: 0 },
@@ -688,6 +732,22 @@ export function abrirBlocoDoDia(ctx) {
             ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
         }
         // v288: metas da semana
+        if (acao === 'ms-ctx') return mudarSemana((x) => aplicarContexto(x, { ...(x.contexto || {}), [alvo.dataset.campo]: alvo.dataset.valor }));
+        if (acao === 'ms-extra') {
+            const tipo = alvo.dataset.tipo;
+            if (tipo === 'cartoes') {
+                const bt = el.querySelector('[data-bd="cartoes-hoje"]');
+                if (bt) return bt.click();
+                // sem cartão vencendo hoje: os cartões do próximo assunto novo da semana
+                const sem = semanaDe(diaDeHoje()), dd = dadosDaSemana();
+                const prox = sem && sem.novos.find((x) => { const q = dd.quando(x.materia, x.assunto); return !(q.ms || q.dia); });
+                fechar();
+                return ctx.aoRever(prox || (sem && sem.novos[0]) || {});
+            }
+            fechar();
+            if (tipo === 'lab') return ctx.aoLab(alvo.dataset.area || 'bd');
+            return ctx.aoBolso ? ctx.aoBolso() : null;
+        }
         if (acao === 'mt-confirmar') return mudarSemana((x) => ({ ...x, confirmada: true, confirmadaEm: Date.now() }));
         if (acao === 'mt-tirar') return mudarSemana((x) => tirarReforco(x, Number(alvo.dataset.i) || 0));
         if (acao === 'mt-trocar') { const i = Number(alvo.dataset.i) || 0; return escolherAssunto((m, a) => mudarSemana((x) => trocarNovo(x, i, m, a))); }
@@ -709,6 +769,7 @@ export function abrirBlocoDoDia(ctx) {
             }
             if (a.tipo === 'lab' && ctx.aoLab) { fechar(); return ctx.aoLab(a.area); }
             if (a.tipo === 'jogo' && ctx.aoJogo) { fechar(); return ctx.aoJogo(); }
+            if (a.tipo === 'bolso' && ctx.aoBolso) { fechar(); return ctx.aoBolso(); }
             if (a.tipo === 'prova') { fechar(); return document.querySelector('.menu-item[data-acao="relatorios"]')?.click(); }
             if (a.tipo === 'passo') { el.querySelector('.bd-passo.atual')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
             return;

@@ -43,5 +43,18 @@ t('lê a IA guardada só com a mesma marca e dia', [Boolean(A.lerAgoraIA('m1', '
 A.guardarUltimoAgora('2026-12-14', r, 'Faça as misturadas.');
 t('último Agora para os Relatórios', [A.lerUltimoAgora('2026-12-14').principal.titulo, A.lerUltimoAgora('2026-12-13')], ['Misturadas do dia: 10 questões', null]);
 
+// v289: prioridade da semana
+{
+    const baseA = { hoje: '2026-12-16', diaSemana: 3, horas: 2, celular: false, tipoDia: 'novo', fila: 0, cartoes: 8, misturadas: { total: 10, feitas: 0 }, teoria: [], repetir: [], atrasadas: [], labVoltando: {}, labPorMateria: {}, provaDoMesFeita: true, quedas: [] };
+    const ok = (nome, v) => t(nome, Boolean(v), true);
+    const lab = A.montarAgora({ ...baseA, foco: 'lab', labArea: 'so' });
+    ok('foco Laboratório: lab principal, na área da semana', lab.principal.id === 'lab' && lab.principal.acao.area === 'so' && /Sistemas Operacionais/.test(lab.principal.titulo));
+    ok('foco Laboratório some no celular', !ids(A.montarAgora({ ...baseA, foco: 'lab', labArea: 'so', celular: true })).includes('lab'));
+    ok('foco cartões: cartões antes das misturadas', ids(A.montarAgora({ ...baseA, foco: 'cartoes' }))[0] === 'cartoes');
+    ok('sem foco: misturadas antes dos cartões', ids(A.montarAgora(baseA))[0] === 'misturadas');
+    const cel = A.montarAgora({ ...baseA, celular: true, semanaCelular: true });
+    ok('semana no celular: missões de bolso, sem o jogo leve', ids(cel).includes('bolso') && !ids(cel).includes('jogo'));
+    ok('celular só pela tela: jogo leve', ids(A.montarAgora({ ...baseA, celular: true })).includes('jogo'));
+}
 console.log(`agora.mjs: ${ok} ok, ${falha} falha(s)`);
 process.exit(falha ? 1 : 0);
