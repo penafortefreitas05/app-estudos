@@ -252,7 +252,7 @@ export function abrirBlocoDoDia(ctx) {
         return `
             <section class="bd-sec bd-reest" aria-labelledby="bd-h-reest">
                 <h3 id="bd-h-reest" class="bd-h"><span class="bd-h-ic">${icone('cadeado')}</span>Reestudar · ${total} ${total === 1 ? 'questão travada' : 'questões travadas'}</h3>
-                <p class="bd-linha">Erradas 3 vezes, saíram da revisão. Estude o assunto (cartões ou Aprendi) e elas voltam sozinhas para a revisão. Estudou fora do app? Toque em "Estudei".</p>
+                <p class="bd-linha">Erradas 3 vezes, saíram da revisão. Leia os cartões do assunto e, no fim, confirme com "Estudei" (ou "Aprendi" no fim da leitura): aí elas voltam para a revisão.</p>
                 <ul class="bd-reest-lista">${lista.slice(0, 6).map((x, i) => `
                     <li><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${x.n} ${x.n === 1 ? 'questão' : 'questões'}</span></div>
                         <div class="bd-acoes bd-acoes-mini"><button type="button" class="bd-mini" data-bd="reestudar-ir" data-i="${i}" aria-label="Ler ${esc(x.assunto)} no Aprender">${icone('livro')}Ler</button><button type="button" class="bd-mini principal" data-bd="reestudar-ok" data-i="${i}">${icone('certo')}Estudei</button></div></li>`).join('')}
@@ -772,7 +772,7 @@ export function abrirBlocoDoDia(ctx) {
             const x = (ctx.reestudar() || [])[Number(alvo.dataset.i) || 0];
             if (!x) return desenhar();
             if (acao === 'reestudar-ir') { abrirEstudo(x.materia, x.assunto); fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
-            confirmarEstudo(x.materia, x.assunto); ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
+            ctx.aoLiberar(x.ids); confirmarEstudo(x.materia, x.assunto); marcarFeito('reestudar'); return desenhar();   // liberar antes: o aviso conta as que voltaram
         }
         // v290: confirmação do estudo aberto
         if (acao === 'conf-sim' || acao === 'conf-continuar' || acao === 'conf-nao') {
@@ -781,8 +781,8 @@ export function abrirBlocoDoDia(ctx) {
             if (acao === 'conf-nao') { fecharEstudo(); return desenhar(); }
             if (acao === 'conf-continuar') { fechar(); return ctx.aoRever({ materia: v.materia, assunto: v.assunto }); }
             const trav = (ctx.reestudar() || []).find((x) => x.materia === v.materia && x.assunto === v.assunto);
-            confirmarEstudo(v.materia, v.assunto);
             if (trav) { ctx.aoLiberar(trav.ids); marcarFeito('reestudar'); }
+            confirmarEstudo(v.materia, v.assunto);
             if (b && b.materia === v.materia && b.assunto === v.assunto && ctx.tipo().tipo === 'novo') marcarFeito('rever');
             return desenhar();
         }

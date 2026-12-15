@@ -70,7 +70,7 @@ export function passosDoTipo(tipo, reestudar = null, anotacoes = null) {
         miolo.unshift({ id: 'anotacoes', titulo: `Revisar ${anotacoes.lote === 1 ? 'a anotação' : `as ${anotacoes.lote} anotações`} do dia`, ajuda: 'Responda de cabeça antes de abrir cada resumo.' });
     }
     if (reestudar && reestudar.n > 0 && (tipo === 'novo' || tipo === 'erros')) {
-        miolo.splice(miolo[0] && miolo[0].id === 'anotacoes' ? 1 : 0, 0, { id: 'reestudar', titulo: 'Reestudar o assunto travado', ajuda: `${reestudar.assunto}: ${reestudar.nAssunto} ${reestudar.nAssunto === 1 ? 'questão errada' : 'questões erradas'} 3 vezes. Leia os cartões do assunto: o passo some sozinho.` });
+        miolo.splice(miolo[0] && miolo[0].id === 'anotacoes' ? 1 : 0, 0, { id: 'reestudar', titulo: 'Reestudar o assunto travado', ajuda: `${reestudar.assunto}: ${reestudar.nAssunto} ${reestudar.nAssunto === 1 ? 'questão errada' : 'questões erradas'} 3 vezes. Leia os cartões do assunto e confirme no fim que estudou.` });
     }
     return [ESPINHA_INICIO, ...miolo, ESPINHA_FIM];
 }
