@@ -87,8 +87,9 @@ export function mesclarBackupAprendidos(arquivo) {
         const valido = k.includes('|') && v && /^\d{4}-\d{2}-\d{2}$/.test(String(v.data));
         if (!valido) { ignorados++; continue; }
         const nivel = Math.max(0, Math.min(Number(v.nivel) || 0, 4));
-        if (!atual[k]) { atual[k] = { data: v.data, nivel }; novos++; }
-        else if (v.data > atual[k].data || (v.data === atual[k].data && nivel > (Number(atual[k].nivel) || 0))) { atual[k] = { data: v.data, nivel }; atualizados++; }
+        const em = Number(v.em) || undefined;
+        if (!atual[k]) { atual[k] = { data: v.data, nivel, ...(em ? { em } : {}) }; novos++; }
+        else if (v.data > atual[k].data || (v.data === atual[k].data && nivel > (Number(atual[k].nivel) || 0))) { atual[k] = { data: v.data, nivel, ...(em ? { em } : {}) }; atualizados++; }
     }
     gravarAprendidos(atual);
     return { ok: true, novos, atualizados, ignorados };
@@ -101,7 +102,7 @@ export function ouvirMarcaAprendi(fn) { aoMarcarAprendido = typeof fn === 'funct
 export function marcarAprendi(materia, assunto, hoje = hojeLocal()) {
     const v = lerAprendidos();
     const k = chaveAssunto(materia, assunto);
-    v[k] = { data: hoje, nivel: v[k] ? Math.min((Number(v[k].nivel) || 0) + 1, 4) : 0 };
+    v[k] = { data: hoje, nivel: v[k] ? Math.min((Number(v[k].nivel) || 0) + 1, 4) : 0, em: Date.now() };   // em (v290): o momento, para liberar o que travou antes
     gravarAprendidos(v);
     if (aoMarcarAprendido) { try { aoMarcarAprendido(k, v[k]); } catch (e) { /* nuvem é opcional */ } }
     return v[k];

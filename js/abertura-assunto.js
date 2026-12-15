@@ -18,7 +18,7 @@ import { lerCache, montarDias } from './relatorios.js';
 import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
-import { marcarEstudado } from './assuntos-estudados.js';
+import { marcarEstudado, abrirEstudo } from './assuntos-estudados.js';
 
 const chave = (m, a) => `${m}|${a}`;
 let conteudo = null;
@@ -196,8 +196,9 @@ export async function abrirAbertura(a, op = {}) {
         const b = e.target.closest('[data-ab]');
         if (!b) return;
         if (b.dataset.ab === 'fechar') return fechar();
-        // v287: começar a estudar o assunto pela abertura conta como estudado (as questões guardadas voltam)
-        if (b.dataset.ab === 'cartoes') { marcarEstudado(a.materia, a.assunto, true); return fechar(op.aoCartoes); }
+        // v290 (pedido dele): ABRIR os cartões não conta como estudado; fica aberto e o Bloco pergunta no fim.
+        // "Já sei: ir direto às questões" é ele dizendo que já estudou: conta na hora.
+        if (b.dataset.ab === 'cartoes') { abrirEstudo(a.materia, a.assunto); return fechar(op.aoCartoes); }
         if (b.dataset.ab === 'questoes') { marcarEstudado(a.materia, a.assunto, true); return fechar(op.aoQuestoes); }
     });
     document.addEventListener('keydown', aoTeclar, true);

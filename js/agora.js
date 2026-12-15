@@ -54,7 +54,7 @@ export function montarAgora(e) {
         add({
             id: `passo-${p.id}`, peso: e.tipoDia === 'simulado' ? 96 : 90, minutos: p.minutos || 25,
             titulo: p.titulo,
-            porque: `Próximo passo do Bloco do dia (${e.passosFeitos} de ${e.passosTotal} feitos). O tipo do dia e a matéria já seguem o seu equilíbrio pela prova.`,
+            porque: p.porque || `Próximo passo do Bloco do dia (${e.passosFeitos} de ${e.passosTotal} feitos). O tipo do dia e a matéria já seguem o seu equilíbrio pela prova.`,
             botao: p.botao || 'Ir para o passo', acao: { tipo: 'passo', id: p.id, bd: p.acao },
         });
     }
