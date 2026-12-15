@@ -86,5 +86,16 @@ t('excluída não ganha guarda', h3[3].guardadaEstudo, undefined);
 t('id estável', E.idDoAssunto('Redes|Modelo OSI'), E.idDoAssunto('Redes|Modelo OSI'));
 t('id cabe na nuvem', E.idDoAssunto('x'.repeat(300)).length < 40, true);
 
+// 9. Travadas (3 erros) liberadas por estudo depois do último erro (v287)
+const ontemMs = Date.parse('2026-12-14T15:00:00-03:00'), anteMs = Date.parse('2026-12-13T15:00:00-03:00');
+const ht = { 1: { tentativas: 3, erros: 3, status: 'erro', revisaoEm: null, travada: true, ultimaData: anteMs, ultimaResposta: 'errado' },
+             3: { tentativas: 3, erros: 3, status: 'erro', revisaoEm: null, travada: true, ultimaData: ontemMs, ultimaResposta: 'errado' } };
+const estudo = { 'Redes|Modelo OSI': { dia: '2026-12-14' }, 'Sistemas Operacionais|Linux': { dia: '2026-12-14' } };
+const n9 = R.liberarPorEstudo(ht, questoes, (m, a) => estudo[`${m}|${a}`], Date.parse('2026-12-15T10:00:00-03:00'));
+t('estudou no dia seguinte ao erro: libera', [n9, ht[1].travada, ht[1].revisaoEm], [1, undefined, '2026-12-15']);
+t('estudou no mesmo dia do erro (só o dia): segue travada', ht[3].travada, true);
+t('com o momento exato depois do erro: libera', R.liberarPorEstudo(ht, questoes, () => ({ ms: ontemMs + 60000 })), 1);
+t('Reestudar ignora guardada', R.assuntosParaReestudar(questoes, { 5: { travada: true, guardadaEstudo: { status: 'erro' } } }).length, 0);
+
 console.log(`estudados: ${ok} ok, ${falha} falha(s)`);
 if (falha) process.exit(1);

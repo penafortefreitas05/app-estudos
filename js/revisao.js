@@ -194,12 +194,30 @@ export function liberarTravadas(historico, ids, agora = Date.now()) {
     try { localStorage.setItem(CHAVE_LIBERADAS, JSON.stringify(lib)); } catch (e) { /* vale até fechar o app */ }
     return n;
 }
+/**
+ * v287 (15/12, pedido do Nathan): estudou o assunto DEPOIS do último erro (Aprendi, abertura do assunto ou
+ * cartões revisados) = mesmo efeito do "Estudei" do Bloco. Antes, só o botão do Bloco liberava.
+ * quandoEstudou(materia, assunto) -> { ms, dia } (ms: momento exato; dia: 'AAAA-MM-DD' quando só se sabe o dia).
+ */
+export function liberarPorEstudo(historico, questoes, quandoEstudou, agora = Date.now()) {
+    if (!historico || typeof quandoEstudou !== 'function') return 0;
+    const ids = [], memo = new Map();
+    (questoes || []).forEach((q) => {
+        const h = historico[String(q.id)];
+        if (!h || !h.travada || h.guardadaEstudo) return;
+        const k = chaveDoAssunto(q);
+        if (!memo.has(k)) memo.set(k, quandoEstudou(q.materia, q.assunto) || {});
+        const e = memo.get(k), ult = Number(h.ultimaData) || 0;
+        if ((e.ms && e.ms > ult) || (e.dia && e.dia > diaLocal(ult))) ids.push(String(q.id));
+    });
+    return ids.length ? liberarTravadas(historico, ids, agora) : 0;
+}
 /** Assuntos com questões travadas: [{ materia, assunto, ids, n }], o que tem mais primeiro. */
 export function assuntosParaReestudar(questoes, historico) {
     const g = new Map();
     (questoes || []).forEach((q) => {
         const h = historico[String(q.id)];
-        if (!h || !h.travada) return;
+        if (!h || !h.travada || h.guardadaEstudo) return;   // v287: assunto nunca estudado não pede reestudo
         const k = chaveDoAssunto(q);
         if (!g.has(k)) g.set(k, { materia: q.materia || 'Geral', assunto: q.assunto || 'Geral', ids: [], n: 0 });
         const x = g.get(k); x.ids.push(String(q.id)); x.n++;

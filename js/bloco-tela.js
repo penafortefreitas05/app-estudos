@@ -242,7 +242,7 @@ export function abrirBlocoDoDia(ctx) {
         return `
             <section class="bd-sec bd-reest" aria-labelledby="bd-h-reest">
                 <h3 id="bd-h-reest" class="bd-h"><span class="bd-h-ic">${icone('cadeado')}</span>Reestudar · ${total} ${total === 1 ? 'questão travada' : 'questões travadas'}</h3>
-                <p class="bd-linha">Erradas 3 vezes, saíram da revisão. Estude o assunto e toque em "Estudei": elas voltam hoje.</p>
+                <p class="bd-linha">Erradas 3 vezes, saíram da revisão. Estude o assunto (cartões ou Aprendi) e elas voltam sozinhas para a revisão. Estudou fora do app? Toque em "Estudei".</p>
                 <ul class="bd-reest-lista">${lista.slice(0, 6).map((x, i) => `
                     <li><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${x.n} ${x.n === 1 ? 'questão' : 'questões'}</span></div>
                         <div class="bd-acoes bd-acoes-mini"><button type="button" class="bd-mini" data-bd="reestudar-ir" data-i="${i}" aria-label="Ler ${esc(x.assunto)} no Aprender">${icone('livro')}Ler</button><button type="button" class="bd-mini principal" data-bd="reestudar-ok" data-i="${i}">${icone('certo')}Estudei</button></div></li>`).join('')}
