@@ -4271,3 +4271,47 @@ body.rel-aberta .dica-card { display: none; }
 .sm-guardados { display: flex; gap: var(--e-2); align-items: flex-start; margin: 0; padding: var(--e-3) var(--e-4); border-radius: var(--r-lg); background: var(--c-superficie); border: 1px solid var(--c-borda); font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-2); }
 .sm-guardados .ic { width: 18px; height: 18px; flex: none; color: var(--c-texto-3); margin-top: 1px; }
 @media (max-width: 599px) { .lr-acoes { width: 100%; } .lr-btn { flex: 1; } }
+
+/* ============================================================
+   v288: Metas da semana no Bloco do dia (js/semana-metas.js)
+   ============================================================ */
+.bd-metas { border-color: color-mix(in srgb, var(--c-primaria) 40%, var(--c-borda)); }
+.bd-metas .bd-h { display: flex; align-items: center; gap: var(--e-2); }
+.bd-metas .bd-h .ic { width: 18px; height: 18px; color: var(--c-primaria-2); }
+.ms-cab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-3); }
+.ms-cab .bd-h { margin: 0; }
+.ms-conta { font-size: var(--t-sm); font-weight: 700; color: var(--c-texto-2); white-space: nowrap; }
+.ms-intro, .ms-passada { margin: 0 0 var(--e-3); font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-2); }
+.ms-passada { color: var(--c-texto); font-weight: 600; }
+.ms-h { margin: var(--e-4) 0 var(--e-2); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-texto-3); }
+.ms-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-2); }
+.ms-item { padding: var(--e-2) var(--e-3); border: 1px solid var(--c-borda); border-radius: var(--r-md); background: var(--c-superficie); }
+.ms-linha { display: flex; align-items: center; gap: var(--e-2) var(--e-3); flex-wrap: wrap; }
+.ms-dia { flex: none; min-width: 4.6rem; font-size: var(--t-xs); font-weight: 700; color: var(--c-primaria-2); text-transform: uppercase; }
+.ms-nome { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ms-nome b { font-size: var(--t-md); color: var(--c-texto); line-height: 1.35; }
+.ms-mat { font-size: var(--t-xs); color: var(--c-texto-3); line-height: 1.4; }
+.ms-saber { margin: var(--e-2) 0 0; padding: 0 0 0 calc(4.6rem + var(--e-3)); list-style: none; display: flex; flex-direction: column; gap: 3px; }
+.ms-saber li { position: relative; padding-left: 0.9rem; font-size: var(--t-sm); line-height: 1.45; color: var(--c-texto-2); }
+.ms-saber li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; border-radius: 50%; background: var(--c-primaria-2); }
+.ms-feito .ms-saber { opacity: 0.75; }
+.ms-marca { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c-borda-forte); display: inline-flex; align-items: center; justify-content: center; }
+.ms-marca.ok { border-color: var(--c-ok); background: var(--c-ok); color: #fff; }
+.ms-marca .ic { width: 12px; height: 12px; }
+.bd-metas .ms-feito .ms-nome b { color: var(--c-texto-2); }
+.ms-num { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-2); }
+.ms-num b { color: var(--c-texto); }
+.ms-vazio { margin: 0; font-size: var(--t-sm); color: var(--c-texto-3); }
+.ms-confirmar { margin-top: var(--e-4); }
+.ms-ajustar { margin-top: var(--e-3); }
+.ms-ajustar summary { cursor: pointer; font-size: var(--t-sm); color: var(--c-texto-3); min-height: 36px; display: flex; align-items: center; }
+.ms-ajustar .bd-acoes { flex-wrap: wrap; }
+.sa-grupo-semana { color: var(--c-primaria-2); }
+@media (max-width: 599px) { .ms-saber { padding-left: 0; } .ms-dia { min-width: 0; } }
+.ms-sum { list-style: none; cursor: pointer; }
+.ms-sum::-webkit-details-marker { display: none; }
+.ms-sum .bd-barra { margin-bottom: 0.2rem; }
+.ms-det[open] .ms-sum { margin-bottom: var(--e-2); }
+.ms-seta { display: inline-block; width: 8px; height: 8px; margin-left: var(--e-2); border-right: 2px solid var(--c-texto-3); border-bottom: 2px solid var(--c-texto-3); transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease; }
+.ms-det[open] .ms-seta { transform: translateY(1px) rotate(-135deg); }
+.ms-sum:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 4px; border-radius: var(--r-sm); }
