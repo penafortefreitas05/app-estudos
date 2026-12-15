@@ -1,0 +1,49 @@
+{
+  "versao": 1,
+  "_formato": "Um item por assunto. minuto: o assunto em 1 minuto (2 a 4 frases). esquema.partes: blocos lado a lado (até 6 por parte), com ligacao opcional entre partes; cor: indigo | verde | ambar; cartoes: ids dos cartões que a parte explica. confusoes: até 4 pares {a, b, dif}. Gabarito nunca entra aqui.",
+  "assuntos": [
+    {
+      "materia": "Direito Administrativo",
+      "assunto": "Conceito, requisitos e atributos",
+      "minuto": "Ato administrativo é uma decisão da Administração, com poder público, que cria, muda ou extingue direitos. Para nascer válido, precisa de 5 requisitos. Depois de pronto, tem 4 poderes, os atributos. A banca adora trocar um pelo outro.",
+      "esquema": {
+        "partes": [
+          {
+            "titulo": "Para nascer válido · requisitos",
+            "sigla": "COM-FI-FOR-M-OB",
+            "cor": "indigo",
+            "fonte": "Lei 4.717/1965, art. 2º",
+            "cartoes": ["card-dad-n1-002", "card-dad-n1-003", "card-dad-n1-005"],
+            "blocos": [
+              { "sigla": "COM", "nome": "Competência", "dica": "quem pode?" },
+              { "sigla": "FI", "nome": "Finalidade", "dica": "para quê?" },
+              { "sigla": "FOR", "nome": "Forma", "dica": "como?" },
+              { "sigla": "M", "nome": "Motivo", "dica": "por quê?" },
+              { "sigla": "OB", "nome": "Objeto", "dica": "o que decide?" }
+            ],
+            "nota": "Faltou um requisito → ato com vício. Pegadinha: vício de competência (não exclusiva) e de forma (não essencial) às vezes podem ser corrigidos (convalidação); os outros, não."
+          },
+          { "ligacao": "o ato fica pronto" },
+          {
+            "titulo": "Depois de pronto · atributos",
+            "sigla": "PATI",
+            "cor": "verde",
+            "cartoes": ["card-dad-n1-004"],
+            "blocos": [
+              { "sigla": "P", "nome": "Presunção de legitimidade", "dica": "vale até prova em contrário" },
+              { "sigla": "A", "nome": "Autoexecutoriedade", "dica": "executa sem ordem de juiz" },
+              { "sigla": "T", "nome": "Tipicidade", "dica": "previsto em lei" },
+              { "sigla": "I", "nome": "Imperatividade", "dica": "obriga sem concordância" }
+            ]
+          }
+        ]
+      },
+      "confusoes": [
+        { "a": "Requisito", "b": "atributo", "dif": "nascer válido × poder do ato pronto" },
+        { "a": "Motivo", "b": "motivação", "dif": "o porquê × escrever o porquê" },
+        { "a": "Desvio de finalidade", "b": "excesso de poder", "dif": "fim errado × além da competência" },
+        { "a": "Anular", "b": "revogar", "dif": "ato ilegal × ato inconveniente" }
+      ]
+    }
+  ]
+}
