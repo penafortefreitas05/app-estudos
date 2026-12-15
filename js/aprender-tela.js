@@ -17,6 +17,7 @@ import { ordenarAssuntos } from './ordem-assuntos.js';
 import { carregarVideos, videosDoAssunto, abrirVideo, videoVisto } from './video-aprenda.js';
 import { montarTrilha, resumoTrilha, indiceParaRetomar, abrirFeed } from './feed-videos.js';
 import { assuntosComCartoes, abrirLeitura, lerAprendidos, assuntoAprendido, migrarEntendidos } from './leitura.js';
+import { abrirAbertura } from './abertura-assunto.js';
 import { semAcento } from './util.js';
 import { cartoesDeHoje, resumoDoAssunto, lerMemoria } from './memoria-cartoes.js';
 
@@ -106,7 +107,7 @@ function guardarUltimo(materia, assunto) {
 // opcoes.aoAbrirRevisao/aoAbrirCaderno/aoAbrirSimulado(): atalhos dos dias de recuperação e comprovação; opcoes.prioridades(): assuntos a focar na recuperação
 // opcoes.materia: matéria já escolhida ao abrir (ex.: primeira sessão guiada)
 // Devolve false quando não há cartões carregados (ex.: sem internet na primeira vez).
-export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => false, nivelPraticar = () => '', avisoSemQuestoes = () => '', aoPraticar, materia: materiaInicial, assuntoVisivel = null, perfil = null, aoConfigurarPlano, aoAbrirRevisao, aoAbrirCaderno, aoAbrirSimulado, prioridades, aoBloco = null, retestesVencidos = () => 0, assunto: assuntoInicial = null, tipoDoDiaHoje = null } = {}) {
+export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => false, nivelPraticar = () => '', avisoSemQuestoes = () => '', aoPraticar, materia: materiaInicial, assuntoVisivel = null, perfil = null, aoConfigurarPlano, aoAbrirRevisao, aoAbrirCaderno, aoAbrirSimulado, prioridades, aoBloco = null, retestesVencidos = () => 0, assunto: assuntoInicial = null, tipoDoDiaHoje = null, numeros = null } = {}) {
     if (document.querySelector('.aprender-tela')) return true;
     const todos = await assuntosComCartoes();
     if (!todos.length) return false;
@@ -359,8 +360,19 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         // Sequência vídeo → cartões → questões: se o assunto tem vídeo que ainda não foi visto neste aparelho, ele abre primeiro.
         // Depois de visto (ou depois de tocar em "Ver os cartões"), o assunto abre direto nos cartões; o vídeo segue no topo da leitura.
         const novoVideo = videosDoAssunto(videos, mat, nome).find(v => !videoVisto(v));
-        if (novoVideo) abrirVideo(novoVideo, { aoContinuar: abrirCartoes, aoFechar: () => { if (!fechada) desenhar(); } });
-        else abrirCartoes();
+        const comecar = () => {
+            if (novoVideo) abrirVideo(novoVideo, { aoContinuar: abrirCartoes, aoFechar: () => { if (!fechada) desenhar(); } });
+            else abrirCartoes();
+        };
+        // v286 (Aprender 4.0): antes dos cartões, a abertura do assunto (em 1 minuto, esquema, confusões, números)
+        let nums = null;
+        try { nums = typeof numeros === 'function' ? numeros(mat, nome) : null; } catch (e) { nums = null; }
+        abrirAbertura(a, {
+            numeros: nums, podePraticar, video: novoVideo || null,
+            aoCartoes: comecar,
+            aoQuestoes: podePraticar ? () => { fechar(); aoPraticar(mat, nome); } : undefined,
+            aoFechar: () => { if (!fechada) desenhar(); }
+        });
     }
 
     function agir(botao) {
@@ -394,7 +406,7 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
     }
 
     function aoTeclar(e) {
-        if (e.key !== 'Escape' || document.querySelector('.leitura') || document.querySelector('.video-tela') || document.querySelector('.feed-tela')) return;
+        if (e.key !== 'Escape' || document.querySelector('.leitura') || document.querySelector('.ab-tela') || document.querySelector('.video-tela') || document.querySelector('.feed-tela')) return;
         e.preventDefault();
         if (vista === 'assuntos' && window.matchMedia('(max-width: 899px)').matches) { vista = 'materias'; desenhar(); }
         else fechar();

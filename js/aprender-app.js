@@ -201,6 +201,17 @@ export async function abrirEscolhaAprender(opcoes = {}) {
         nivelPraticar: (materia, assunto) => NOMES_NIVEL_PRATICAR[nivelDoPraticar(materia, assunto)] || "",
         avisoSemQuestoes,
         aoPraticar: praticarAssunto,
+        // v286: números do assunto na abertura (questões no banco, já feitas, respostas e acertos deste aparelho)
+        numeros: (materia, assunto) => {
+            const r = { total: 0, feitas: 0, respostas: 0, certas: 0 };
+            questoes.forEach(q => {
+                if (q.materia !== materia || q.assunto !== assunto) return;
+                r.total++;
+                const h = historico[String(q.id)];
+                if (h && h.tentativas) { r.feitas++; r.respostas += Number(h.tentativas) || 0; r.certas += Number(h.acertos) || 0; }
+            });
+            return r;
+        },
         materia: opcoes.materia,
         assunto: opcoes.assunto
     });
