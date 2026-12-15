@@ -2097,6 +2097,9 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         aoCaderno: (b) => abrirCadernoApp(b),
         // v253 (D1 da auditoria): abre o Aprender NO assunto do bloco, não só na matéria
         aoRever: (b) => abrirEscolhaAprender({ materia: b.materia, assunto: b.assunto }),
+        // v288: metas da semana (quando estudou o assunto; mudou a semana → nuvem)
+        quandoEstudou: (m, a) => quandoEstudouAssunto(m, a),
+        aoMudarMetas: () => { sincronizarEstadoEstudo(true); },
         aoPraticar: (b) => praticarAssunto(b.materia, b.assunto),
         // v282 ("Agora"): horas do perfil, Laboratório da área e o jogo
         horas: () => { try { return Number((obterPerfilAtivo() || {}).horas) || 2; } catch (e) { return 2; } },

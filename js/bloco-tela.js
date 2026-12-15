@@ -29,7 +29,11 @@ import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
 import { quedasValendo, treinoDaQueda, nomeCurto } from './regra-simulado.js';
-import { ehEstudado } from './assuntos-estudados.js';
+import { ehEstudado, decisao } from './assuntos-estudados.js';
+import { proporSemana, semanaDe, guardarSemana, semanasAnteriores, andamento, oQueVaiSaber, trocarNovo, tirarReforco, segundaDa } from './semana-metas.js';
+import { ORDEM_ASSUNTOS } from './ordem-assuntos.js';
+import { listarErros } from './caderno-erros.js';
+import { carregarConteudoAssuntos } from './abertura-assunto.js';
 
 
 // ctx: {
@@ -115,7 +119,11 @@ export function abrirBlocoDoDia(ctx) {
             casam.forEach((a) => { if (!grupos.has(a.materia)) grupos.set(a.materia, []); grupos.get(a.materia).push(a); });
             // atrasadas pelo peso da prova vêm primeiro, na ordem de prioridade; o resto fica como estava
             const ordem = [...grupos.entries()].sort(([a], [b]) => (posAtr.has(a) ? posAtr.get(a) : 99) - (posAtr.has(b) ? posAtr.get(b) : 99));
-            caixa.innerHTML = ordem.map(([mat, itens]) =>
+            // v288: os assuntos novos da semana confirmada vêm primeiro
+            const sem = semanaDe(diaDeHoje());
+            const daSemana = !termo && sem && sem.confirmada ? sem.novos.filter((x) => lista.some((a) => a.materia === x.materia && a.assunto === x.assunto)) : [];
+            const topo = daSemana.length ? `<p class="sa-grupo sa-grupo-semana">Da sua semana</p>` + daSemana.map((x) => `<button type="button" class="sa-item" data-materia="${esc(x.materia)}" data-assunto="${esc(x.assunto)}">${esc(x.assunto)}<span class="bd-n"> · ${esc(x.materia)} · ${esc(CURTO_DIA[new Date(`${x.dia}T12:00:00`).getDay()])}</span></button>`).join('') : '';
+            caixa.innerHTML = topo + ordem.map(([mat, itens]) =>
                 `<p class="sa-grupo${posAtr.has(mat) ? ' sa-grupo-atrasada' : ''}">${esc(mat)}${posAtr.has(mat) ? `<span class="sa-atrasada"> · atrasada na prova (${razaoTexto(atr[posAtr.get(mat)].razao)})</span>` : ''}</p>` + itens.map((a) =>
                     `<button type="button" class="sa-item" data-materia="${esc(a.materia)}" data-assunto="${esc(a.assunto)}">${esc(a.assunto)}${tag3(a)}<span class="bd-n"> · ${a.nQuestoes} ${a.nQuestoes === 1 ? 'questão' : 'questões'}${a.nCartoes ? `, ${a.nCartoes} ${a.nCartoes === 1 ? 'cartão' : 'cartões'}` : ''}</span></button>`).join('')
             ).join('') || '<p class="sa-vazio">Nenhum assunto com esse texto.</p>';
@@ -277,6 +285,130 @@ export function abrirBlocoDoDia(ctx) {
                     <p class="bd-linha">Os próximos dias seguem o modelo. No dia, o app olha os seus números: se o Caderno ou as anotações passarem do limite, um dia de assunto novo vira dia de erros ou de reteste. Se um dia ficar pela metade, no dia seguinte ele pergunta se você mantém a sequência.</p>
                 </details>
             </section>`;
+    }
+
+    // ----- v288: Metas da semana (js/semana-metas.js) -----
+    let conteudoAss = null, cartoesAss = null;   // carregados uma vez, para o "no fim da semana você consegue"
+    Promise.all([carregarConteudoAssuntos(), assuntosComCartoes()]).then(([c, l]) => {
+        conteudoAss = c; cartoesAss = new Map(l.map((x) => [`${x.materia}|${x.assunto}`, x.cartoes]));
+        if (el.isConnected && !document.querySelector('.sa-overlay')) desenhar();
+    }).catch(() => {});
+    const fmtD = (dia) => `${CURTO_DIA[new Date(`${dia}T12:00:00`).getDay()]} ${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+    function errosAbertos() {
+        const por = new Map();
+        const lista = new Map();
+        listarErros(ctx.questoes(), ctx.historico()).forEach(({ q, estado }) => {
+            if (estado !== 'abertas') return;
+            [`${q.materia}|${q.assunto}`, `${q.materia}|`].forEach((k) => por.set(k, (por.get(k) || 0) + 1));
+            const k = `${q.materia}|${q.assunto}`;
+            if (!lista.has(k)) lista.set(k, { materia: q.materia, assunto: q.assunto, n: 0 });
+            lista.get(k).n++;
+        });
+        const f = (m, a) => por.get(`${m}|${a || ''}`) || 0;
+        f.lista = [...lista.values()];
+        return f;
+    }
+    function dadosDaSemana() {
+        const hoje = diaDeHoje();
+        let dias = {}; try { dias = montarDias(lerCache(null), lerRetratos()); } catch (e) { /* sem dados */ }
+        const r3 = dadosRegra3(ctx).r.lista;
+        const r3k = new Map(r3.map((x) => [`${x.materia}|${x.assunto}`, x.estado]));
+        let quedas = []; try { quedas = quedasValendo(ctx.simulados ? ctx.simulados() || [] : [], dias, hoje); } catch (e) { /* sem simulados */ }
+        const sims = (ctx.simulados ? ctx.simulados() || [] : []).filter((x) => x && x.em && x.total).sort((a, b) => String(a.em).localeCompare(String(b.em)));
+        const quando = (m, a) => (ctx.quandoEstudou ? ctx.quandoEstudou(m, a) : {}) || {};
+        return { hoje, dias, r3, r3k, quedas, sims, quando, erros: errosAbertos() };
+    }
+    function propor(dd) {
+        const resp = []; for (let i = 14; i >= 1; i--) { const d = somarDias(dd.hoje, -i); resp.push(dd.dias[d] ? dd.dias[d].n || 0 : 0); }
+        const ult = dd.sims.length ? dd.sims[dd.sims.length - 1] : null;
+        return proporSemana({
+            hoje: dd.hoje, plano: diasDoPlano(ctx.tipo().tipo, 1), assuntos: ctx.assuntos(), ordem: ORDEM_ASSUNTOS, pesos: MODELOS.ti.pesos,
+            atrasadas: atrasadasPelaProva(), regra3: dd.r3, quedas: dd.quedas, errosAbertos: dd.erros, errosPorAssunto: dd.erros.lista, respostasPorDia: resp,
+            ultimoSimulado: ult ? (ult.acertos * 100) / ult.total : null,
+            estudado: (m, a) => { const q = dd.quando(m, a); return Boolean(q.ms || q.dia) || dd.r3k.has(`${m}|${a}`) || decisao(m, a) === true; },
+        });
+    }
+    // a semana que está na tela: a guardada (rascunho ou confirmada) ou uma proposta nova
+    function semanaAtual(dd) { return semanaDe(dd.hoje) || propor(dd); }
+    function saberHTML(x) {
+        if (!conteudoAss) return '';
+        const k = `${x.materia}|${x.assunto}`;
+        return `<ul class="ms-saber">${oQueVaiSaber(conteudoAss.get(k), (cartoesAss && cartoesAss.get(k)) || []).map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+    }
+    function htmlMetas() {
+        const dd = dadosDaSemana();
+        const sem = semanaAtual(dd);
+        const periodo = `${sem.inicio.slice(8, 10)}/${sem.inicio.slice(5, 7)} a ${sem.fim.slice(8, 10)}/${sem.fim.slice(5, 7)}`;
+        const errosTxt = (n) => (n ? `${n} ${n === 1 ? 'erro aberto' : 'erros abertos'} no Caderno` : 'nenhum erro aberto no Caderno');
+        const passada = semanasAnteriores(dd.hoje)[0];
+        let linhaPassada = '';
+        if (passada && passada.semana === segundaDa(somarDias(dd.hoje, -7)) && !sem.confirmada) {
+            const ap = andamento(passada, { hoje: dd.hoje, quandoEstudou: dd.quando, errosAbertos: dd.erros, estadoR3: (m, a) => dd.r3k.get(`${m}|${a}`), dias: dd.dias, simulados: dd.sims });
+            linhaPassada = `<p class="ms-passada">Semana passada: ${ap.cumpridas} de ${ap.total} metas cumpridas.</p>`;
+        }
+        if (!sem.confirmada) {
+            return `
+            <section class="bd-sec bd-metas ms-proposta" aria-labelledby="bd-h-metas">
+                <h3 id="bd-h-metas" class="bd-h">${icone('alvo')}Metas da semana · ${periodo}</h3>
+                ${linhaPassada}
+                <p class="ms-intro">Proposta do app pelos seus números. Troque o que quiser e confirme: depois a semana fica fixa até domingo e o app só marca o andamento.</p>
+                <h4 class="ms-h">Assuntos novos</h4>
+                ${sem.novos.length ? `<ol class="ms-lista">${sem.novos.map((x, i) => `
+                    <li class="ms-item"><div class="ms-linha"><span class="ms-dia">${fmtD(x.dia)}</span><span class="ms-nome"><b>${esc(x.assunto)}</b><span class="ms-mat">${esc(x.materia)}</span></span>
+                        <button type="button" class="bd-mini" data-bd="mt-trocar" data-i="${i}" aria-label="Trocar o assunto de ${fmtD(x.dia)}">${icone('repetir')}Trocar</button></div>
+                        ${saberHTML(x)}</li>`).join('')}</ol>` : '<p class="ms-vazio">Não sobrou dia de assunto novo nesta semana.</p>'}
+                <h4 class="ms-h">Reforçar</h4>
+                ${sem.reforcar.length ? `<ul class="ms-lista">${sem.reforcar.map((x, i) => `
+                    <li class="ms-item"><div class="ms-linha"><span class="ms-nome"><b>${esc(x.assunto || x.materia)}</b><span class="ms-mat">${x.assunto ? `${esc(x.materia)} · ` : ''}${x.motivo === 'caderno' ? '' : `${esc(x.texto)} · `}${errosTxt(x.erros)}</span></span>
+                        <button type="button" class="bd-mini" data-bd="mt-tirar" data-i="${i}" aria-label="Tirar ${esc(x.assunto || x.materia)} do reforço">${icone('fechar')}Tirar</button></div></li>`).join('')}</ul>` : '<p class="ms-vazio">Nada pedindo reforço agora.</p>'}
+                <h4 class="ms-h">Questões e simulado</h4>
+                <p class="ms-num"><b>${sem.questoes.meta}</b> questões na semana, <b>${sem.questoes.novas}</b> delas novas${sem.simulado ? ` · simulado de ${fmtD(sem.simulado.dia)}: alvo <b>${sem.simulado.alvo}%</b>` : ''}.</p>
+                <div class="bd-acoes"><button type="button" class="ce-btn principal ms-confirmar" data-bd="mt-confirmar">${icone('certo')}Confirmar a semana</button></div>
+            </section>`;
+        }
+        const ap = andamento(sem, { hoje: dd.hoje, quandoEstudou: dd.quando, errosAbertos: dd.erros, estadoR3: (m, a) => dd.r3k.get(`${m}|${a}`), dias: dd.dias, simulados: dd.sims,
+            quedaResolvida: (m) => !dd.quedas.some((q) => q.materia === m) });
+        const pct = ap.total ? Math.round((ap.cumpridas * 100) / ap.total) : 0;
+        const marca = (ok) => `<span class="ms-marca${ok ? ' ok' : ''}" aria-hidden="true">${ok ? icone('certo') : ''}</span>`;
+        const q = ap.questoes;
+        let fechadaHoje = false; try { fechadaHoje = localStorage.getItem(CHAVE_METAS_FECHADA) === dd.hoje; } catch (e) { /* aberta */ }
+        return `
+            <details class="bd-sec bd-metas ms-det"${fechadaHoje ? '' : ' open'}>
+                <summary class="ms-sum"><div class="ms-cab"><h3 id="bd-h-metas" class="bd-h">${icone('alvo')}Metas da semana · ${periodo}</h3><span class="ms-conta">${ap.cumpridas} de ${ap.total}<span class="ms-seta" aria-hidden="true"></span></span></div>
+                <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${ap.total}" aria-valuenow="${ap.cumpridas}" aria-label="Metas cumpridas"><i style="width:${pct}%"></i></div></summary>
+                ${ap.novos.length ? `<h4 class="ms-h">Assuntos novos · no fim da semana você consegue</h4>
+                <ol class="ms-lista">${ap.novos.map((x) => `
+                    <li class="ms-item${x.feito ? ' ms-feito' : ''}"><div class="ms-linha">${marca(x.feito)}<span class="ms-dia">${fmtD(x.dia)}</span><span class="ms-nome"><b>${esc(x.assunto)}</b><span class="ms-mat">${esc(x.materia)}${x.feito ? ' · estudado' : x.atrasado ? ' · ficou para trás' : x.dia === dd.hoje ? ' · hoje' : ''}</span></span>
+                        ${!x.feito && x.dia <= dd.hoje ? `<button type="button" class="bd-mini principal" data-bd="mt-estudar" data-m="${esc(x.materia)}" data-a="${esc(x.assunto)}">${icone('livro')}Estudar</button>` : ''}</div>
+                        ${saberHTML(x)}</li>`).join('')}</ol>` : ''}
+                ${ap.reforcar.length ? `<h4 class="ms-h">Reforçar</h4>
+                <ul class="ms-lista">${ap.reforcar.map((x) => `
+                    <li class="ms-item${x.feito ? ' ms-feito' : ''}"><div class="ms-linha">${marca(x.feito)}<span class="ms-nome"><b>${esc(x.assunto || x.materia)}</b><span class="ms-mat">${x.assunto ? `${esc(x.materia)} · ` : ''}${
+                        x.erros ? `${x.fechados} de ${x.erros} erros fechados` : x.errosAgora ? errosTxt(x.errosAgora) : 'sem erros no Caderno'}${
+                        x.motivo === 'caderno' ? '' : x.motivo === 'queda' || x.motivo === 'atrasada' ? ` · ${x.respMat} de 15 questões da matéria` : ` · ${x.sessao ? `melhor sessão ${x.sessao}%` : 'falta uma sessão'} (meta 75%)`}</span></span>
+                        ${!x.feito ? `<span class="bd-acoes-mini">${x.errosAgora ? `<button type="button" class="bd-mini" data-bd="mt-caderno" data-m="${esc(x.materia)}" data-a="${esc(x.assunto || '')}">${icone('caderno')}Caderno</button>` : ''}${x.assunto ? `<button type="button" class="bd-mini principal" data-bd="mt-praticar" data-m="${esc(x.materia)}" data-a="${esc(x.assunto)}">${icone('repetir')}Praticar</button>` : ''}</span>` : ''}</div></li>`).join('')}</ul>` : ''}
+                <h4 class="ms-h">Questões e simulado</h4>
+                <ul class="ms-lista">
+                    <li class="ms-item${q.ok ? ' ms-feito' : ''}"><div class="ms-linha">${marca(q.ok)}<span class="ms-nome"><b>${q.feitas} de ${q.meta} questões</b><span class="ms-mat">${q.novas} de ${q.metaNovas} novas${!ap.terminou && !q.ok ? ` · no ritmo seriam ${Math.min(q.ritmo, q.meta)} até hoje` : ''}</span></span></div></li>
+                    ${ap.simulado ? `<li class="ms-item${ap.simulado.ok ? ' ms-feito' : ''}"><div class="ms-linha">${marca(ap.simulado.ok)}<span class="ms-nome"><b>Simulado: alvo ${ap.simulado.alvo}%</b><span class="ms-mat">${ap.simulado.feito ? `fez ${ap.simulado.pct}%` : fmtD(ap.simulado.dia)}</span></span></div></li>` : ''}
+                </ul>
+                <details class="ms-ajustar"><summary>Ajustar a semana</summary>
+                    <p class="ms-intro">A semana é um compromisso: mude só se algo real mudou (um assunto que não cabe mais, um reforço que já se resolveu).</p>
+                    <div class="bd-acoes">${sem.novos.map((x, i) => `<button type="button" class="bd-mini" data-bd="mt-trocar" data-i="${i}">${icone('repetir')}Trocar ${esc(fmtD(x.dia))}</button>`).join('')}${sem.reforcar.map((x, i) => `<button type="button" class="bd-mini" data-bd="mt-tirar" data-i="${i}">${icone('fechar')}Tirar ${esc(x.assunto || x.materia)}</button>`).join('')}</div>
+                </details>
+            </details>`;
+    }
+    const CHAVE_METAS_FECHADA = 'focopro_metas_fechada';   // dia em que ele recolheu a seção (volta aberta no dia seguinte)
+    el.addEventListener('toggle', (e) => {
+        if (!e.target.classList || !e.target.classList.contains('ms-det')) return;
+        try { if (e.target.open) localStorage.removeItem(CHAVE_METAS_FECHADA); else localStorage.setItem(CHAVE_METAS_FECHADA, diaDeHoje()); } catch (x) { /* só na tela */ }
+    }, true);
+    function mudarSemana(fn) {
+        const dd = dadosDaSemana();
+        const s = fn(semanaAtual(dd));
+        guardarSemana(s);
+        if (ctx.aoMudarMetas) ctx.aoMudarMetas();
+        desenhar();
     }
 
     // v282: "Agora", o que fazer em seguida com o botão que leva até lá (js/agora.js). O código escolhe; offline.
@@ -524,7 +656,7 @@ export function abrirBlocoDoDia(ctx) {
         const t = ctx.tipo();
         const b = ctx.bloco();
         // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
-        corpo.innerHTML = htmlAgora() + htmlTipo() + htmlSequencia() + htmlMisturadas() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        corpo.innerHTML = htmlMetas() + htmlAgora() + htmlTipo() + htmlSequencia() + htmlMisturadas() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
     }
 
     // ----- Eventos -----
@@ -555,6 +687,13 @@ export function abrirBlocoDoDia(ctx) {
             if (acao === 'reestudar-ir') { fechar(); return ctx.aoRever({ materia: x.materia, assunto: x.assunto }); }
             ctx.aoLiberar(x.ids); marcarFeito('reestudar'); return desenhar();
         }
+        // v288: metas da semana
+        if (acao === 'mt-confirmar') return mudarSemana((x) => ({ ...x, confirmada: true, confirmadaEm: Date.now() }));
+        if (acao === 'mt-tirar') return mudarSemana((x) => tirarReforco(x, Number(alvo.dataset.i) || 0));
+        if (acao === 'mt-trocar') { const i = Number(alvo.dataset.i) || 0; return escolherAssunto((m, a) => mudarSemana((x) => trocarNovo(x, i, m, a))); }
+        if (acao === 'mt-estudar') { const x = { materia: alvo.dataset.m, assunto: alvo.dataset.a }; if (!b || b.assunto !== x.assunto) ctx.aoEscolher(x.materia, x.assunto); fechar(); return ctx.aoRever(x); }
+        if (acao === 'mt-praticar') { fechar(); return ctx.aoPraticar({ materia: alvo.dataset.m, assunto: alvo.dataset.a }); }
+        if (acao === 'mt-caderno') { fechar(); return ctx.aoCaderno(alvo.dataset.a ? { materia: alvo.dataset.m, assunto: alvo.dataset.a } : null); }
         if (acao === 'agora-ia') { pedirAgoraIA(); return; }
         if (acao === 'agora-ir') {
             const o = agoraLista[Number(alvo.dataset.i) || 0]; if (!o) return;
