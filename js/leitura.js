@@ -67,6 +67,8 @@ export function lerAprendidos() {
 
 function gravarAprendidos(v) {
     try { localStorage.setItem(CHAVE_APRENDIDOS, JSON.stringify(v)); } catch (e) { /* segue sem guardar */ }
+    // v287: "Aprendi" conta como assunto estudado na limpeza da revisão
+    try { if (typeof window !== 'undefined' && window.dispatchEvent) window.dispatchEvent(new Event('focopro:estudado')); } catch (e) { /* sem tela */ }
 }
 
 // Backup das marcas "Aprendi": arquivo { tipo, versao, exportadoEm, aprendidos }.

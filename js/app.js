@@ -46,12 +46,13 @@ import { missoesPorDia } from './lab-feitas.js';
 import { registrarRespostaNoRetrato, fotografarDia, retratosPendentes, marcarEnviados, idDoAparelho } from './retrato.js';
 import { tipoPeloHistorico } from './medidas.js';
 import { sincronizar } from './sincronia.js';
+import { criarFiltroGuarda, ehEstudado } from './assuntos-estudados.js';
 import { calcularAtributos } from './personagem.js';
 import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, focoPrioritario, totalRespondidas, htmlHomePainel, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
-import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, aplicarExclusoes } from './revisao.js';
+import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, aplicarExclusoes, definirGuarda, aplicarGuardadas } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
 import { iniciarCronometro, pararCronometro } from './simulado.js';
@@ -805,7 +806,10 @@ document.addEventListener("focopro:simulado-finalizado", (e) => {
     if (homeSimulados) homeSimulados = mesclarSimulados([reg], homeSimulados);
     limparProvaGuardada();
     if (usuarioAtual) salvarSimuladoNuvem(reg);
+    // v287: erros em assunto ainda não estudado ficam guardados (a tela do resultado avisa)
+    const guardadosSim = (d.erradas || []).filter(id => { const q = porId.get(String(id)); return q && !ehEstudado(q.materia, q.assunto); }).length;
     abrirResultado(d, anteriores, {
+        guardados: guardadosSim,
         aoRefazer: (ids) => {
             const lista = ids.map(id => porId.get(String(id))).filter(Boolean);
             encerrarProva();
@@ -2340,6 +2344,9 @@ export async function carregarBancoDeQuestoes(questoesChegando = null) {
 
     porId = new Map(questoes.map(q => [String(q.id), q]));
     guardarAssuntosDaTrilha(trilha);
+    // v287: limpeza da revisão — questão de assunto não estudado fica guardada (antes da fila do dia)
+    definirGuarda(criarFiltroGuarda(todas));
+    { const g = aplicarGuardadas(historico); if (g.guardadas || g.voltaram) salvarHistorico(historico); }
     await sincronizarFilaDoDia(semNuvem);
 
     // U9: o front não traz mais o gabarito de quem ainda não respondeu. Pra quem já respondeu
@@ -2725,6 +2732,12 @@ export function agendarRetrato(espera = 4000) {
         sincronizarEstadoEstudo();
     }, espera);
 }
+// v287: um assunto virou estudado (ou deixou de ser): as questões dele voltam (ou saem) da revisão na hora
+window.addEventListener('focopro:estudado', () => {
+    const g = aplicarGuardadas(historico);
+    if (g.guardadas || g.voltaram) { salvarHistorico(historico); atualizarPlacar(historico, questoes); }
+});
+
 // v284: memória dos cartões, causas, itens do Laboratório e provas do mês na nuvem (js/sincronia.js)
 let sincroniaUltima = 0;
 async function sincronizarEstadoEstudo(forcar = false) {

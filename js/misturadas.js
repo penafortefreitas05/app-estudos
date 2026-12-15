@@ -35,11 +35,11 @@ function embaralhar(lista, rnd) {
  * questoes: o banco; historico: id -> registro; bloco: { materia, assunto } | null; atrasadas: [nome da matéria] na ordem
  * de prioridade (js/equilibrio.js). Devolve { ids, ineditas, retencao, assuntos }.
  */
-export function escolherMisturadas({ questoes = [], historico = {}, hoje = diaLocal(), bloco = null, atrasadas = [], tamanho = TAMANHO }) {
+export function escolherMisturadas({ questoes = [], historico = {}, hoje = diaLocal(), bloco = null, atrasadas = [], tamanho = TAMANHO, estudado = null }) {
     const rnd = semente(`misturadas|${hoje}`);
     const agora = new Date(`${hoje}T12:00:00`).getTime();
     const estudados = new Set();
-    (questoes || []).forEach((q) => { const h = historico[String(q.id)]; if (h && h.tentativas > 0) estudados.add(chave(q)); });
+    (questoes || []).forEach((q) => { const h = historico[String(q.id)]; if (h && h.tentativas > 0 && (!estudado || estudado(q.materia, q.assunto))) estudados.add(chave(q)); });   // v287: depois da limpeza, só assunto estudado
     if (bloco) estudados.delete(`${bloco.materia}|${bloco.assunto}`);
 
     const ineditas = new Map(), avancadas = new Map(), voltas = new Map();
@@ -49,7 +49,7 @@ export function escolherMisturadas({ questoes = [], historico = {}, hoje = diaLo
         const h = historico[String(q.id)];
         const add = (m) => { if (!m.has(k)) m.set(k, []); m.get(k).push(q); };
         if (!h || !(h.tentativas > 0)) add(Number(q.nivel) >= 3 ? avancadas : ineditas);
-        else if (!h.travada && !h.excluidaRevisao && h.ultimaData && diasEntre(h.ultimaData, agora) >= 7) add(voltas);
+        else if (!h.travada && !h.excluidaRevisao && !h.guardadaEstudo && h.ultimaData && diasEntre(h.ultimaData, agora) >= 7) add(voltas);
     });
 
     const posAtr = new Map((atrasadas || []).map((m, i) => [m, i]));

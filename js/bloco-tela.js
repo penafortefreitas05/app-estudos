@@ -29,6 +29,7 @@ import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
 import { quedasValendo, treinoDaQueda, nomeCurto } from './regra-simulado.js';
+import { ehEstudado } from './assuntos-estudados.js';
 
 
 // ctx: {
@@ -392,7 +393,7 @@ export function abrirBlocoDoDia(ctx) {
     // v281 (Protocolo, passo 6): 10 questões de assuntos já estudados, misturadas, sem avisar o assunto
     function listaMisturadas() {
         try {
-            return misturadasDeHoje({ questoes: ctx.questoes(), historico: ctx.historico(), bloco: ctx.bloco(), atrasadas: atrasadasPelaProva().map((m) => m.materia) });
+            return misturadasDeHoje({ questoes: ctx.questoes(), historico: ctx.historico(), bloco: ctx.bloco(), atrasadas: atrasadasPelaProva().map((m) => m.materia), estudado: (m, a) => ehEstudado(m, a) });
         } catch (e) { return { ids: [] }; }
     }
     function htmlMisturadas() {

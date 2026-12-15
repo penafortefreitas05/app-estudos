@@ -85,7 +85,7 @@ export function numerosDoDia({ historico = {}, retestesVencidos = 0, anotacoesVe
     let cadernoAberto = 0, errosCerteza3d = 0, travadas = 0;
     const limite3d = agora - 3 * 86400000;
     Object.values(historico || {}).forEach((h) => {
-        if (!h || h.excluidaRevisao) return;
+        if (!h || h.excluidaRevisao || h.guardadaEstudo) return;
         const errou = h.ultimaResposta === 'errado';
         if (h.travada) travadas++;
         else if (errou && (h.erros || 0) > 0) cadernoAberto++; // travadas vão para o Reestudar, não pesam no Caderno

@@ -266,7 +266,42 @@ export function aplicarExclusoes(historico) {
     aplicarAdiadas(historico);
     aplicarTravadas(historico); // v255
     aplicarCausas(historico);   // Protocolo FocoPro (12/12): a causa do erro decide quando a questão volta
+    aplicarGuardadas(historico); // v287: assunto não estudado fica fora (por último: vale sobre as outras regras)
     return historico;
+}
+
+// v287: QUESTÕES GUARDADAS ATÉ ESTUDAR O ASSUNTO (js/assuntos-estudados.js). O app.js define a fábrica do filtro
+// quando o banco carrega. Guardada: fora da revisão (como as excluídas), lembrando como estava; quando o assunto
+// vira estudado, volta: erro volta hoje; o resto no dia que estava marcado (ou amanhã); dominada continua dominada.
+let fabricaGuarda = null;
+export function definirGuarda(fabrica) { fabricaGuarda = typeof fabrica === 'function' ? fabrica : null; }
+export function aplicarGuardadas(historico, hoje = diaLocal()) {
+    if (!historico || typeof historico !== 'object') return { guardadas: 0, voltaram: 0 };
+    const guardar = fabricaGuarda ? fabricaGuarda() : null;
+    let guardadas = 0, voltaram = 0;
+    Object.keys(historico).forEach((id) => {
+        const h = historico[id];
+        if (!h || typeof h !== 'object') return;
+        if (guardar && guardar(id)) {
+            if (h.excluidaRevisao && !h.guardadaEstudo) return;   // já está fora pela exclusão dele
+            // resposta nova numa questão já guardada (ex.: simulado): o retrato passa a ser o da resposta nova
+            if (!h.guardadaEstudo || h.revisaoEm || (h.status && h.status !== 'excluida' && h.status !== h.guardadaEstudo.status && h.status !== statusFora(h.guardadaEstudo.status)))
+                h.guardadaEstudo = { status: h.status || 'novo', revisaoEm: h.revisaoEm || null };
+            h.revisaoEm = null;
+            h.status = statusFora(h.status);
+            guardadas++;
+        } else if (h.guardadaEstudo) {
+            const a = h.guardadaEstudo;
+            delete h.guardadaEstudo;
+            voltaram++;
+            if (h.excluidaRevisao) return;
+            if (h.ultimaResposta === 'errado') { h.status = 'erro'; h.revisaoEm = hoje; h.nivel = 0; }
+            else if (a.status === 'dominada' || a.status === 'superado') { h.status = a.status; h.revisaoEm = a.revisaoEm || null; }
+            else if (a.status && a.status !== 'excluida') { h.status = a.status; h.revisaoEm = a.revisaoEm && a.revisaoEm > hoje ? a.revisaoEm : somarDias(hoje, 1); }
+            else { h.status = h.tentativas ? 'acerto' : 'novo'; h.revisaoEm = somarDias(hoje, 1); }
+        }
+    });
+    return { guardadas, voltaram };
 }
 
 /** Tira a questão da revisão. Guarda como ela estava para poder devolver. */

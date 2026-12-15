@@ -18,6 +18,7 @@ import { lerCache, montarDias } from './relatorios.js';
 import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
+import { marcarEstudado } from './assuntos-estudados.js';
 
 const chave = (m, a) => `${m}|${a}`;
 let conteudo = null;
@@ -195,8 +196,9 @@ export async function abrirAbertura(a, op = {}) {
         const b = e.target.closest('[data-ab]');
         if (!b) return;
         if (b.dataset.ab === 'fechar') return fechar();
-        if (b.dataset.ab === 'cartoes') return fechar(op.aoCartoes);
-        if (b.dataset.ab === 'questoes') return fechar(op.aoQuestoes);
+        // v287: começar a estudar o assunto pela abertura conta como estudado (as questões guardadas voltam)
+        if (b.dataset.ab === 'cartoes') { marcarEstudado(a.materia, a.assunto, true); return fechar(op.aoCartoes); }
+        if (b.dataset.ab === 'questoes') { marcarEstudado(a.materia, a.assunto, true); return fechar(op.aoQuestoes); }
     });
     document.addEventListener('keydown', aoTeclar, true);
     document.body.appendChild(el);

@@ -3,7 +3,7 @@
 // ============================================================
 
 import { carregarHistoricoIncremental, carregarFavoritosEAnotacoes, enviarFilaFavoritosPendente, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem } from './supabase.js';
-import { aplicarResposta, novoRegistro, normalizarRegistroAntigo, aplicarExclusoes } from './revisao.js';
+import { aplicarResposta, novoRegistro, normalizarRegistroAntigo, aplicarExclusoes, aplicarGuardadas } from './revisao.js';
 import { diaLocal } from './util.js';
 
 const CHAVE_HISTORICO = 'appEstudos_Historico';
@@ -223,6 +223,8 @@ export async function carregarHistorico({ semNuvem = false } = {}) {
 // Salva o histórico consolidado no LocalStorage instantaneamente
 export function salvarHistorico(historico) {
     if (!historico || typeof historico !== 'object') return;
+    // v287: resposta nova em assunto não estudado (ex.: erro de simulado) já sai da revisão ao salvar
+    try { aplicarGuardadas(historico); } catch (e) { /* a regra nunca impede salvar */ }
     try {
         localStorage.setItem(CHAVE_HISTORICO, JSON.stringify(historico));
     } catch (e) {

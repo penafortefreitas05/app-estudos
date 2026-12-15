@@ -4,7 +4,8 @@
 // Saiu do app.js na refatoração parte 3 (12/2026), sem reescrever o código.
 import { showToast } from './notifications.js';
 import { lerBloco, usarUsuarioRetestes } from './bloco.js';
-import { naFila } from './revisao.js';
+import { naFila, aplicarExclusoes } from './revisao.js';
+import { varreduraFeita } from './assuntos-estudados.js';
 import { salvarHistorico } from './storage.js';
 import { atualizarPlacar } from './ui.js';
 import { assuntosComCartoes } from './leitura.js';
@@ -48,7 +49,29 @@ async function abrirRevisoesApp() {
             const principal = document.querySelector(".main-content");
             if (principal) principal.scrollTo({ top: 0, behavior: "smooth" });
         },
-        aoMudar: () => { salvarHistorico(historico); atualizarPlacar(historico, questoes); }
+        aoMudar: () => { salvarHistorico(historico); atualizarPlacar(historico, questoes); },
+        // v287: limpar a revisão (só assuntos estudados)
+        limpeza: {
+            feita: varreduraFeita(),
+            guardadas: Object.values(historico).filter(h => h && h.guardadaEstudo).length,
+            aoLimpar: abrirLimparRevisaoApp
+        }
+    });
+}
+
+// v287: tela "Limpar a revisão". Ao salvar, reaplica a regra (o evento focopro:estudado faz isso) e volta às Revisões.
+export async function abrirLimparRevisaoApp() {
+    if (!usuarioAtual || !questoes.length) return;
+    const { abrirLimparRevisao } = await import('./limpar-revisao.js');
+    abrirLimparRevisao({
+        questoes, historico,
+        aoSalvar: (r) => {
+            aplicarExclusoes(historico);
+            salvarHistorico(historico);
+            atualizarPlacar(historico, questoes);
+            showToast(r.assuntos ? `Limpeza salva: ${r.guardar} ${r.guardar === 1 ? 'questão saiu' : 'questões saíram'} da revisão. Voltam quando você estudar o assunto.` : 'Limpeza salva: nada saiu da revisão.', 'sucesso', 5000);
+            abrirRevisoesApp();
+        }
     });
 }
 
