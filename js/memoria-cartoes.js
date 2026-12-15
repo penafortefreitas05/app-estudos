@@ -32,7 +32,7 @@ export function registrarLeitura(id, hoje = diaLocal()) {
     const t = lerMemoria();
     const k = String(id);
     if (t[k]) return t[k];
-    t[k] = { n: 0, prox: somarDias(hoje, INTERVALOS[0]), visto: hoje, hist: [] };
+    t[k] = { n: 0, prox: somarDias(hoje, INTERVALOS[0]), visto: hoje, hist: [], em: Date.now() };   // em: para a nuvem (v284)
     gravarLocal(CHAVE_MEMORIA, t);
     return t[k];
 }
@@ -56,7 +56,7 @@ export function responderCartao(id, resposta, hoje = diaLocal()) {
     else if (resposta === 'nao') n = 0;
     const dias = resposta === 'lembrei' ? INTERVALOS[n] : 1;
     hist.push({ d: hoje, r: resposta, nAntes });
-    t[k] = { n, prox: somarDias(hoje, dias), visto: atual.visto || hoje, hist: hist.slice(-MAX_HIST) };
+    t[k] = { n, prox: somarDias(hoje, dias), visto: atual.visto || hoje, hist: hist.slice(-MAX_HIST), em: Date.now() };
     gravarLocal(CHAVE_MEMORIA, t);
     return t[k];
 }

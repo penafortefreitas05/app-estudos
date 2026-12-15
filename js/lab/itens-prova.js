@@ -174,6 +174,7 @@ export function causaDoItem(itemId, causa, momento = Date.now()) {
     if (!r || !r.ultima || r.ultima.acertou) return null;
     registrarCausa(`lab:${itemId}`, causa, momento);
     r.voltaEm = somarDias(r.ultima.dia, CAUSAS[causa].dias);
+    r.em = momento;   // v284: a mudança da causa também vai para a nuvem
     gravarItens(t);
     return r;
 }

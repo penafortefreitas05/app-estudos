@@ -23,7 +23,7 @@ import { lerBloco, gravarBloco, limparBloco, suspenderBloco, resumoDoBloco, diag
 // ==================== FIM ====================
 
 // ---------- 1.2 Supabase (banco e cliente) ----------
-import { supabaseClient, salvarRespostaNoHistorico, enviarFilaPendente, enviarFilaFavoritosPendente, limparFilaPendente, carregarTodasQuestoes, apagarHistoricoDoUsuario, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem, apagarFavoritosDoUsuario, limparFilaFavoritosPendente, corrigirResposta, exportarBackupDoBanco, carregarRespostasRecentes, respostasPendentesNaFila, pedirExplicacaoIA, lerFilaDoDiaNuvem, gravarFilaDoDiaNuvem, lerPerfilNuvem, gravarPerfilNuvem, salvarSimuladoNuvem, listarSimuladosNuvem, baixarPacoteOffline, definirGabaritosOffline, definirUsuarioOffline, nuvemResponde, listarRetestesNuvem, listarAprendidosNuvem, gravarAprendidosNuvem, gravarRetesteNuvem, apagarRetesteNuvem, gravarRetratosNuvem } from './supabase.js';
+import { supabaseClient, salvarRespostaNoHistorico, enviarFilaPendente, enviarFilaFavoritosPendente, limparFilaPendente, carregarTodasQuestoes, apagarHistoricoDoUsuario, salvarFavoritoNaNuvem, salvarAnotacaoNaNuvem, apagarFavoritosDoUsuario, limparFilaFavoritosPendente, corrigirResposta, exportarBackupDoBanco, carregarRespostasRecentes, respostasPendentesNaFila, pedirExplicacaoIA, lerFilaDoDiaNuvem, gravarFilaDoDiaNuvem, lerPerfilNuvem, gravarPerfilNuvem, salvarSimuladoNuvem, listarSimuladosNuvem, baixarPacoteOffline, definirGabaritosOffline, definirUsuarioOffline, nuvemResponde, listarRetestesNuvem, listarAprendidosNuvem, gravarAprendidosNuvem, gravarRetesteNuvem, apagarRetesteNuvem, gravarRetratosNuvem, lerEstadoNuvem, enviarEstadoNuvem } from './supabase.js';
 
 // ---------- 1.3 Autenticação ----------
 import { criarConta, entrar, sair, enviarLinkRedefinicao, redefinirSenha } from './auth.js';
@@ -45,12 +45,13 @@ import { resumirPorDia, renderizarMeuDia, juntarComPendentes, dadosLocaisMeuDia 
 import { missoesPorDia } from './lab-feitas.js';
 import { registrarRespostaNoRetrato, fotografarDia, retratosPendentes, marcarEnviados, idDoAparelho } from './retrato.js';
 import { tipoPeloHistorico } from './medidas.js';
+import { sincronizar } from './sincronia.js';
 import { calcularAtributos } from './personagem.js';
 import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, focoPrioritario, totalRespondidas, htmlHomePainel, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
-import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas } from './revisao.js';
+import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, aplicarExclusoes } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
 import { iniciarCronometro, pararCronometro } from './simulado.js';
@@ -2522,6 +2523,7 @@ async function iniciarApp() {
         oferecerContinuarProva();
         sincronizarRetestes();
         sincronizarAprendidos();
+        sincronizarEstadoEstudo(true);
         desenharFaixaBloco();
     } catch (e) {
         console.warn("[FocoPro] Erro ao montar as questões:", e);
@@ -2711,8 +2713,27 @@ export function agendarRetrato(espera = 4000) {
             if (questoes.length) fotografarDia({ atributos: calcularAtributos(questoes, historico), missoes: missoesPorDia(1)[0] || null });
         } catch (e) { /* o retrato é medição: nunca atrapalha o estudo */ }
         enviarRetratos();
+        sincronizarEstadoEstudo();
     }, espera);
 }
+// v284: memória dos cartões, causas, itens do Laboratório e provas do mês na nuvem (js/sincronia.js)
+let sincroniaUltima = 0;
+async function sincronizarEstadoEstudo(forcar = false) {
+    if (!usuarioAtual || navigator.onLine === false) return;
+    if (!forcar && Date.now() - sincroniaUltima < 20000) return;   // no máximo a cada 20 s
+    sincroniaUltima = Date.now();
+    try {
+        const r = await sincronizar(usuarioAtual.id, { ler: lerEstadoNuvem, enviar: enviarEstadoNuvem });
+        if (r && r.recebidos) {   // chegou coisa de outro aparelho: as causas mudam a agenda da revisão
+            aplicarExclusoes(historico);
+            salvarHistorico(historico);
+            atualizarPlacar(historico, questoes);
+        }
+    } catch (e) { /* sincronia nunca atrapalha o estudo */ }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') sincronizarEstadoEstudo(true); });
+window.addEventListener('online', () => { sincronizarEstadoEstudo(true); });
+
 async function enviarRetratos() {
     if (enviandoRetratos || !usuarioAtual || navigator.onLine === false) return;
     const pendentes = retratosPendentes();
