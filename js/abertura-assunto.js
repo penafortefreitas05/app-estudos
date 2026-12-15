@@ -120,7 +120,7 @@ function htmlNumeros(d) {
     return `<ul class="ab-lista">${linhas.join('')}</ul>`;
 }
 
-export function htmlAbertura(d, { podePraticar = false, video = null } = {}) {
+export function htmlAbertura(d, { podePraticar = false, video = null, trilha = false } = {}) {
     const conceitos = d.conceitos.length ? `<section class="ab-sec" aria-labelledby="ab-h-conc">
         <h3 id="ab-h-conc" class="ab-h">Os conceitos em uma linha</h3>
         <ol class="ab-conceitos">${d.conceitos.map((x) => `<li><b>${esc(x.conceito)}</b><span>${esc(x.linha)}</span></li>`).join('')}</ol></section>` : '';
@@ -134,7 +134,9 @@ export function htmlAbertura(d, { podePraticar = false, video = null } = {}) {
     const n = d.cartoes.length;
     return `
         <header class="ab-topo">
-            <div><p class="ab-olho">${icone('livro')}Aprender · ${esc(d.materia)}</p><h2 id="ab-titulo" class="ab-titulo">${esc(d.assunto)}</h2></div>
+            <div>${trilha
+                ? `<nav class="ab-trilha" aria-label="Você está em"><button type="button" class="ab-trilha-btn" data-ab="trilha" data-nivel="inicio">Aprender</button><span aria-hidden="true">›</span><button type="button" class="ab-trilha-btn" data-ab="trilha" data-nivel="materia">${esc(d.materia)}</button></nav>`
+                : `<p class="ab-olho">${icone('livro')}Aprender · ${esc(d.materia)}</p>`}<h2 id="ab-titulo" class="ab-titulo">${esc(d.assunto)}</h2></div>
             <button type="button" class="ab-fechar" data-ab="fechar" aria-label="Fechar">${icone('fechar')}</button>
         </header>
         <div class="ab-corpo">
@@ -169,7 +171,7 @@ function equilibrioDa(materia) {
 
 /**
  * Abre a abertura por cima do Aprender. a: { materia, assunto, cartoes }.
- * op: { numeros, podePraticar, video, aoCartoes(), aoQuestoes(), aoFechar() }
+ * op: { numeros, podePraticar, video, aoCartoes(dados), aoQuestoes(), aoFechar(), aoTrilha('inicio'|'materia') }
  */
 export async function abrirAbertura(a, op = {}) {
     if (document.querySelector('.ab-tela')) return;
@@ -181,7 +183,7 @@ export async function abrirAbertura(a, op = {}) {
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'ab-titulo');
-    el.innerHTML = htmlAbertura(d, { podePraticar: Boolean(op.podePraticar), video: op.video || null });
+    el.innerHTML = htmlAbertura(d, { podePraticar: Boolean(op.podePraticar), video: op.video || null, trilha: typeof op.aoTrilha === 'function' });
     let fechada = false;
     const fechar = (depois) => {
         if (fechada) return;
@@ -198,7 +200,9 @@ export async function abrirAbertura(a, op = {}) {
         if (b.dataset.ab === 'fechar') return fechar();
         // v290 (pedido dele): ABRIR os cartões não conta como estudado; fica aberto e o Bloco pergunta no fim.
         // "Já sei: ir direto às questões" é ele dizendo que já estudou: conta na hora.
-        if (b.dataset.ab === 'cartoes') { abrirEstudo(a.materia, a.assunto); return fechar(op.aoCartoes); }
+        if (b.dataset.ab === 'cartoes') { abrirEstudo(a.materia, a.assunto); return fechar(() => { if (typeof op.aoCartoes === 'function') op.aoCartoes(d); }); }
+        // v292: trilha "Aprender › Matéria › Assunto" (voltar a um nível do Aprender)
+        if (b.dataset.ab === 'trilha' && typeof op.aoTrilha === 'function') return fechar(() => op.aoTrilha(b.dataset.nivel));
         if (b.dataset.ab === 'questoes') { marcarEstudado(a.materia, a.assunto, true); return fechar(op.aoQuestoes); }
     });
     document.addEventListener('keydown', aoTeclar, true);

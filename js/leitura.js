@@ -15,7 +15,8 @@ import { abrirVideo, formatarDuracao } from './video-aprenda.js';
 import { esc } from './ui.js';
 import { icone } from './icones.js';
 import { diaLocal } from './util.js';
-import { lerMemoria, registrarLeitura, responderCartao, RESPOSTAS, INTERVALOS } from './memoria-cartoes.js';
+import { lerMemoria, registrarLeitura, responderCartao, RESPOSTAS, INTERVALOS, estadoDoCartao } from './memoria-cartoes.js';
+import { htmlNaProva, htmlMapa, htmlFaixaEsquema } from './painel-prova.js';
 
 const ARQUIVO_CARTOES = './data/aprender-cartoes.json';
 const CHAVE_APRENDIDOS = 'appEstudos_AprenderAprendidos';
@@ -338,7 +339,9 @@ function faixaVideos(videos) {
 
 // videos (opcional): vídeos "Aprenda em 1 min" do assunto (data/videos.json); cada um ganha um botão no topo da leitura.
 // revisao (v280): "Cartões de hoje", cartões de vários assuntos, todos como pergunta, sem "Aprendi" no fim.
-export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender, nivelPraticar, avisoSemQuestoes, videos = [], revisao = false } = {}) {
+// painel (v292, D2): os dados da abertura do assunto (montarAbertura). Com ele, no computador a leitura vira três
+// colunas: Mapa do assunto · cartão · Na prova. No celular, o painel abre por um botão abaixo do cartão.
+export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender, nivelPraticar, avisoSemQuestoes, videos = [], revisao = false, painel = null } = {}) {
     if (!Array.isArray(cartoes) || !cartoes.length || document.querySelector('.leitura')) return;
     // Cartão "Agora compare" no fim, quando houver pares com os dois lados já lidos
     const aprendidos = lerAprendidos();
@@ -365,26 +368,50 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'leitura-titulo');
+    const d2 = Boolean(painel) && !revisao;
+    if (d2) el.classList.add('lv-d2');
+    const podePraticarJa = typeof aoPraticar === 'function';
     el.innerHTML = `
         <header class="leitura-topo">
             <div>
-                <p class="leitura-faixa">${icone("livro")}${revisao ? 'Cartões de hoje · puxe da memória' : 'Aprender · leitura'}</p>
+                <p class="leitura-faixa">${icone("livro")}${revisao ? 'Cartões de hoje · puxe da memória' : `Aprender · ${esc(materia)}`}</p>
                 <h2 id="leitura-titulo" class="leitura-titulo">${esc(assunto)}</h2>
             </div>
-            <button type="button" class="leitura-sair" data-acao="fechar" aria-label="Sair da leitura">${icone("fechar")}</button>
+            <div class="lv-topo-acoes">
+                ${d2 ? `<button type="button" class="lv-prova-btn" data-acao="painel" aria-expanded="false" aria-controls="lv-prova" aria-label="Na prova: peso, seus números e a pegadinha">${icone('alvo')}<span>Na prova</span></button>` : ''}
+                <button type="button" class="leitura-sair" data-acao="fechar" aria-label="Sair da leitura">${icone("fechar")}</button>
+            </div>
         </header>
-        ${faixaVideos(videos)}
-        <div class="leitura-bolas" aria-hidden="true"></div>
-        <p class="leitura-contagem" aria-live="polite"></p>
-        <div class="leitura-corpo"></div>
-        <div class="leitura-acoes"></div>
-        <p class="leitura-atalhos">Teclado: ← anterior · → próximo · espaço = virar · 1 2 3 = não lembrei, quase, lembrei · Esc = sair</p>`;
+        <div class="lv-grade">
+            ${d2 ? '<nav class="lv-mapa" aria-label="Mapa do assunto"></nav>' : ''}
+            <div class="lv-centro">
+                ${faixaVideos(videos)}
+                <div class="leitura-bolas" aria-hidden="true"></div>
+                <p class="leitura-contagem" aria-live="polite"></p>
+                ${d2 ? '<div class="lv-esq-area"></div>' : ''}
+                <div class="leitura-corpo"></div>
+                <div class="leitura-acoes"></div>
+                <p class="leitura-atalhos">Teclado: ← anterior · → próximo · espaço = virar · 1 2 3 = não lembrei, quase, lembrei · Esc = sair</p>
+            </div>
+            ${d2 ? `<aside class="lv-prova" id="lv-prova" aria-label="Na prova"><button type="button" class="lv-prova-fechar" data-acao="painel" aria-label="Fechar o painel Na prova">${icone('fechar')}</button>${htmlNaProva(painel, { podePraticar: podePraticarJa })}</aside>` : ''}
+        </div>`;
     const bolas = el.querySelector('.leitura-bolas');
     const contagem = el.querySelector('.leitura-contagem');
     const corpo = el.querySelector('.leitura-corpo');
     const acoes = el.querySelector('.leitura-acoes');
     const naFinal = () => sessao.indice >= cartoes.length;
 
+    // v292 (D2): mapa do assunto e faixa do esquema, redesenhados a cada cartão (o estado muda ao ler/responder)
+    function desenharLados() {
+        if (!d2) return;
+        const memoria = lerMemoria();
+        const itens = cartoes.map((c) => c && c.tipo === 'comparar'
+            ? { conceito: 'Agora compare (resumo)', estado: 'novo' }
+            : { conceito: c.conceito, estado: estadoDoCartao(c.id, memoria) });
+        el.querySelector('.lv-mapa').innerHTML = htmlMapa(itens, naFinal() ? -1 : sessao.indice);
+        const c = cartoes[sessao.indice];
+        el.querySelector('.lv-esq-area').innerHTML = !naFinal() && c && c.id ? htmlFaixaEsquema(painel.esquema, c.id) : '';
+    }
     function desenhar() {
         bolas.innerHTML = cartoes.map((c, i) => `<i class="leitura-bola${i < sessao.indice ? ' feita' : ''}${i === sessao.indice ? ' atual' : ''}${c && respostas[c.id] ? ` r-${respostas[c.id]}` : ''}"></i>`).join('');
         const nResp = Object.values(respostas);
@@ -439,6 +466,7 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
         }
         corpo.scrollTop = 0;
         requestAnimationFrame(() => { corpo.scrollTop = 0; }); // celular: garante o topo depois do layout
+        desenharLados();
         const tituloCartao = corpo.querySelector('.leitura-conceito');
         if (tituloCartao) tituloCartao.focus({ preventScroll: true });
     }
@@ -476,6 +504,17 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
             return aoPraticar();
         }
         if (acao === 'denovo') { sessao = novaSessao(cartoes.length); virados.clear(); return desenhar(); }
+        // v292 (D2): mapa leva ao cartão; botão do painel no celular; praticar direto do painel (não marca "Aprendi")
+        if (acao === 'ir') { const i = Number(botao && botao.dataset.i); if (i >= 0 && i < cartoes.length) { sessao = { ...sessao, indice: i }; desenhar(); } return; }
+        if (acao === 'painel') {
+            const aberto = el.classList.toggle('lv-prova-aberta');
+            const bt = el.querySelector('.lv-prova-btn');
+            if (bt) bt.setAttribute('aria-expanded', String(aberto));
+            const alvoFoco = aberto ? el.querySelector('.lv-prova-fechar') : bt;
+            if (alvoFoco) alvoFoco.focus({ preventScroll: true });
+            return;
+        }
+        if (acao === 'praticar-ja') { if (typeof aoPraticar !== 'function') return; fechar(); return aoPraticar(); }
         if (acao === 'virar') { if (!naFinal()) { virados.add(sessao.indice); desenhar(); } return; }
         if (acao === 'resp') {
             const c = cartoes[sessao.indice];
@@ -511,6 +550,7 @@ export function abrirLeitura(cartoes, { titulo, aoFechar, aoPraticar, aoAprender
             e.preventDefault();
             const lista = el.querySelector('.leitura-videos-lista');
             if (lista && !lista.hidden) return mostrarListaVideos(false); // Esc fecha a lista antes de fechar a leitura
+            if (el.classList.contains('lv-prova-aberta')) return agir('painel');   // v292: e a folha "Na prova" no celular
             agir('fechar');
         }
         else if (!naFinal() && ehPergunta(cartoes[sessao.indice]) && !virados.has(sessao.indice) && (e.key === ' ' || e.key === 'Enter') && !e.target.closest('button, summary, a')) { e.preventDefault(); agir('virar'); }

@@ -1,0 +1,22 @@
+// Checagens de js/painel-prova.js (v292, D2: Na prova, mapa, faixa do esquema) (node testes/e2e/painel.mjs)
+const P = await import(new URL('../../js/painel-prova.js', import.meta.url));
+let ok = 0, falha = 0; const t = (n, a, b) => (JSON.stringify(a) === JSON.stringify(b) ? ok++ : (falha++, console.log('FALHA', n, JSON.stringify(a), JSON.stringify(b))));
+t('sem questões no banco: sem números', P.numerosDoPainel({ total: 0, feitas: 0, respostas: 0, certas: 0 }), null);
+t('números', P.numerosDoPainel({ total: 7, feitas: 3, respostas: 14, certas: 13 }), { pct: 93, respostas: 14, feitas: 3, total: 7, nunca: 4, repete: true });
+t('sem respostas: pct null', P.numerosDoPainel({ total: 3, feitas: 0, respostas: 0, certas: 0 }).pct, null);
+const d = { eq: { peso: 0.05, faixa: 'atrasada', razao: 0.6, semBase: false }, numeros: { total: 7, feitas: 3, respostas: 14, certas: 13 }, palavras: 'quem pode → competência', pegadinha: 'Vício em qualquer requisito invalida.' };
+const h = P.htmlNaProva(d, { podePraticar: true });
+t('peso e faixa', /5%<\/b> da prova/.test(h) && /atrasada/.test(h), true);
+t('aviso de repetir', /vem de repetir/.test(h), true);
+t('botão das nunca feitas', /Fazer as 4 questões nunca feitas/.test(h), true);
+t('sem praticar: sem botão', /lv-p-btn/.test(P.htmlNaProva(d)), false);
+t('sem dado: diz que não há (nada inventado)', /Sem dados de prova/.test(P.htmlNaProva({})), true);
+t('texto escapado', /&lt;b&gt;/.test(P.htmlNaProva({ palavras: '<b>x</b>' })), true);
+const esq = { partes: [{ sigla: 'COM-FI', blocos: [{}], cartoes: ['a', 'b'] }, { ligacao: 'pronto' }, { sigla: 'PATI', blocos: [{}], cartoes: ['c'] }] };
+t('faixa: parte do cartão em destaque', (P.htmlFaixaEsquema(esq, 'c').match(/aqui">([^<]+)/) || [])[1], 'PATI');
+t('faixa: sem esquema, nada', P.htmlFaixaEsquema(null, 'c'), '');
+const m = P.htmlMapa([{ conceito: 'A', estado: 'firme' }, { conceito: 'B', estado: 'novo' }], 1);
+t('mapa: atual marcado', (m.match(/aria-current/g) || []).length, 1);
+t('mapa: estado acessível', /firme \(lembrou 3 vezes\)/.test(m), true);
+console.log(`painel: ${ok} ok, ${falha} falha(s)`);
+if (falha) process.exit(1);
