@@ -4159,3 +4159,14 @@ body.rel-aberta .dica-card { display: none; }
 .rel-agora-tit { margin: 0; font-size: var(--t-md); color: var(--c-texto); }
 .rel-agora-ia { margin: 0; display: flex; gap: var(--e-2); align-items: flex-start; font-size: var(--t-sm); color: var(--c-texto); line-height: 1.5; }
 .rel-agora-ia .ic { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--c-info); }
+
+/* v285: regra do simulado (matéria que caiu 10+ pontos) */
+.sm-queda { border: 1px solid color-mix(in srgb, var(--c-alerta) 40%, var(--c-borda)); background: color-mix(in srgb, var(--c-alerta) 6%, var(--c-superficie)); border-radius: var(--r-lg); padding: var(--e-3) var(--e-4); }
+.sm-queda .sm-sec-titulo { display: flex; align-items: center; gap: var(--e-2); }
+.sm-queda .sm-sec-titulo .ic { width: 18px; height: 18px; color: var(--c-alerta); }
+.sm-queda-lista { list-style: none; margin: var(--e-2) 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
+.sm-queda-l { display: grid; grid-template-columns: 1fr auto; gap: 2px var(--e-3); font-size: var(--t-sm); color: var(--c-texto-2); }
+.sm-queda-l b { color: var(--c-texto); }
+.sm-queda-l em { font-style: normal; font-weight: 700; color: var(--c-alerta); margin-left: var(--e-1); }
+.sm-queda-l small { grid-column: 1 / -1; color: var(--c-texto-3); font-size: var(--t-xs); }
+.sm-queda-txt { margin: 0; font-size: var(--t-sm); color: var(--c-texto-2); line-height: 1.5; }

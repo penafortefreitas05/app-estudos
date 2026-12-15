@@ -798,10 +798,11 @@ if (btnPainelSimulado) btnPainelSimulado.addEventListener("click", () => {
 document.addEventListener("focopro:simulado-finalizado", (e) => {
     const d = e.detail;
     if (!d || !d.total) return;
-    const anteriores = lerSimuladosLocais();
+    const anteriores = mesclarSimulados(lerSimuladosLocais(), homeSimulados || []);   // v285: os do outro aparelho contam na regra do simulado
     const reg = { id: novoId(), em: new Date().toISOString(), total: d.total, acertos: d.acertos, brancos: d.brancos,
         segundos: d.segundos, porTempo: d.porTempo, concurso: trilhaAtual(), porMateria: d.porMateria, certoErrado: d.certoErrado };
     guardarSimuladoLocal(reg);
+    if (homeSimulados) homeSimulados = mesclarSimulados([reg], homeSimulados);
     limparProvaGuardada();
     if (usuarioAtual) salvarSimuladoNuvem(reg);
     abrirResultado(d, anteriores, {
@@ -2108,6 +2109,14 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
             if (!ordem.length) return showToast('As questões de hoje não estão no banco carregado. Tente de novo com internet.', 'alerta');
             entrarFoco(ordem, { silencioso: true, titulo: 'Misturadas do dia' });
             showToast(`Misturadas do dia: ${ordem.length} questões de assuntos que você já estudou. Esc para sair.`, 'info', 3500);
+        },
+        // v285: regra do simulado (matéria que caiu 10+ pontos)
+        simulados: () => homeSimulados || lerSimuladosLocais(),
+        aoTreino: (ids, titulo) => {
+            const lista = ids.map((id) => porId.get(String(id))).filter(Boolean);
+            if (!lista.length) return showToast('As questões não estão no banco carregado. Tente de novo com internet.', 'alerta');
+            entrarFoco(lista, { silencioso: true, titulo });
+            showToast(`${titulo}: ${lista.length} questões, os assuntos mais fracos do simulado primeiro. Esc para sair.`, 'info', 3500);
         },
         // v253: motor do dia
         tipo: tipoHoje,

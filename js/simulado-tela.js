@@ -16,6 +16,7 @@ import { lerRetratos } from './retrato.js';
 import { sugerirSimulado, DIAS_PARADA } from './sugestao-simulado.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
+import { quedasDoUltimo, dataCurta as dcQueda, nomeCurto, DIAS_VALE, META_TREINO } from './regra-simulado.js';
 
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const CHAVE_CONFIG = 'appEstudos_SimuladoConfig';
@@ -818,6 +819,19 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
 // resultado: { total, acertos, brancos, segundos, porTempo, porMateria, erradas: [ids], semGabarito }
 // anteriores: simulados já guardados antes deste (para comparar com a média)
 // opcoes: { aoRefazer(ids), aoCaderno(), aoNovo() }
+// v285: regra do simulado. Matéria (8+ questões) que caiu 10+ pontos desde o simulado anterior entra nos próximos dias.
+function htmlQuedas(resultado, anteriores) {
+    const atual = { em: new Date().toISOString(), porMateria: resultado.porMateria || {} };
+    const q = quedasDoUltimo([atual, ...(anteriores || [])]);
+    if (!q.length) return '';
+    const linhas = q.map((x) => `<li class="sm-queda-l"><b>${esc(nomeCurto(x.materia))}</b><span>${x.antes}% → ${x.depois}% <em>−${x.queda} pontos</em></span>${x.assuntos.length ? `<small>Mais fraco: ${esc(x.assuntos.slice(0, 2).map((a) => a.assunto).join(', '))}</small>` : ''}</li>`).join('');
+    return `<section class="sm-sec sm-queda" aria-labelledby="sm-h-queda">
+        <h3 id="sm-h-queda" class="sm-sec-titulo">${icone('alerta')}Caiu desde o simulado de ${dcQueda(q[0].diaAntes)}</h3>
+        <ul class="sm-queda-lista">${linhas}</ul>
+        <p class="sm-queda-txt">Regra do simulado: ${q.length === 1 ? 'esta matéria entra' : 'estas matérias entram'} nos seus dias até ${dcQueda(q[0].ate)}, no "Agora" do Bloco do dia (${META_TREINO} questões cada, os assuntos mais fracos primeiro). Conta só matéria com 8+ questões nos dois simulados.</p>
+    </section>`;
+}
+
 export function abrirResultado(resultado, anteriores = [], { aoRefazer, aoCaderno, aoNovo } = {}) {
     if (document.querySelector('.sm-tela')) document.querySelector('.sm-tela').remove();
     const p = percentual(resultado);
@@ -852,6 +866,7 @@ export function abrirResultado(resultado, anteriores = [], { aoRefazer, aoCadern
                 <h3 class="sm-sec-titulo">Onde você foi pior</h3>
                 ${htmlPorMateria(resultado.porMateria)}
             </section>
+            ${htmlQuedas(resultado, anteriores)}
             <section class="sm-sec sm-acoes">
                 <button type="button" class="sm-comecar" data-sm="correcao">Ver a correção, questão a questão</button>
                 ${refazer.length ? `<button type="button" class="sm-sec-btn" data-sm="refazer">Refazer o que errei no Foco (${refazer.length})</button>` : ''}
