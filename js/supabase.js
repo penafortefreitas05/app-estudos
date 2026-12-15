@@ -1275,3 +1275,31 @@ export async function apagarRetesteNuvem(id) {
         return !error;
     } catch (e) { return false; }
 }
+
+// ---------- v284: estado de estudo na nuvem (js/sincronia.js) ----------
+// Lê o que mudou desde o cursor (relógio do servidor), com 5 min de folga: reler um item não faz mal.
+// Falha de rede = null.
+export async function lerEstadoNuvem(cursor) {
+    try {
+        const desde = cursor ? new Date(Date.parse(cursor) - 5 * 60 * 1000).toISOString() : null;
+        const todas = [];
+        for (let de = 0; de < 20000; de += 1000) {
+            let q = supabaseClient.from('estado_estudo').select('chave, item, dados, em, atualizado_em').order('atualizado_em').order('chave').order('item');
+            if (desde) q = q.gte('atualizado_em', desde);
+            const { data, error } = await q.range(de, de + 999);
+            if (error || !Array.isArray(data)) return null;
+            todas.push(...data);
+            if (data.length < 1000) break;
+        }
+        return todas;
+    } catch (e) { return null; }
+}
+
+// Envia itens { chave, item, dados (null = apagado), em }. A nuvem só grava se o em for igual ou mais novo.
+export async function enviarEstadoNuvem(itens) {
+    if (!Array.isArray(itens) || !itens.length) return true;
+    try {
+        const { error } = await supabaseClient.rpc('sincronizar_estado', { p_itens: itens });
+        return !error;
+    } catch (e) { return false; }
+}
