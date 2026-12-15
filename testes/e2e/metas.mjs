@@ -80,5 +80,31 @@ t('simulado 65% ≥ 63', [an.simulado.pct, an.simulado.ok], [65, true]);
 t('BD de sexta ficou para trás', an.novos[1].atrasado, true);
 t('Regra 3 já avançou e sem erros = feito', an.reforcar[1].feito, true);
 
+// ----- v289: como vai ser a semana -----
+const pc = M.proporSemana({ ...base, horasPerfil: 2, labVoltando: {} });
+t('padrão: casa e equilibrado, sem metas extras', [pc.contexto.onde, pc.contexto.foco, pc.extras.length, pc.horasDia], ['casa', 'equilibrado', 0, 2]);
+t('área sugerida pela matéria atrasada (sem lab: BD)', pc.base.area, 'bd');
+t('área: item voltando vence', M.proporSemana({ ...base, labVoltando: { es: 2 } }).base.area, 'es');
+t('área: matéria atrasada com lab', M.areaLabSugerida({}, [{ materia: 'RLM' }, { materia: 'Redes & Segurança da Informação' }]), 'redes');
+let cx = M.aplicarContexto(pc, { onde: 'navio', foco: 'equilibrado' });
+t('navio: 1 h e metade das questões', [cx.horasDia, cx.questoes.meta], [1, 30]);
+cx = M.aplicarContexto(pc, { onde: 'casa', foco: 'lab', area: 'so' });
+t('Laboratório: meta de missões da área', cx.extras, [{ tipo: 'lab', area: 'so', meta: 3 }]);
+cx = M.aplicarContexto(pc, { onde: 'celular', foco: 'lab' });
+t('celular não combina com Laboratório', [cx.contexto.foco, cx.extras.map(x => x.tipo)], ['equilibrado', ['bolso']]);
+t('celular: missões de bolso, uma por dia', cx.extras[0].meta, 6);
+cx = M.aplicarContexto(pc, { onde: 'casa', foco: 'cartoes' });
+t('cartões: 15 por dia', cx.extras, [{ tipo: 'cartoes', meta: 90 }]);
+cx = M.aplicarContexto(pc, { onde: 'casa', foco: 'questoes' });
+t('questões: +30% e +10 novas', [cx.questoes.meta, cx.questoes.novas], [80, 30]);
+const trocada = M.aplicarContexto(M.trocarNovo(pc, 0, 'BD', 'SGBD'), { onde: 'navio', foco: 'cartoes' });
+t('contexto mantém as trocas', trocada.novos[0].assunto, 'SGBD');
+t('ajuste do dia só com a semana confirmada', M.ajusteDoDia(trocada), null);
+t('ajuste do dia', M.ajusteDoDia({ ...trocada, confirmada: true }), { celular: false, horas: 1, foco: 'cartoes', area: 'bd', onde: 'navio' });
+const sx = { ...M.aplicarContexto(pc, { onde: 'celular', foco: 'cartoes' }), confirmada: true };
+const anx = M.andamento(sx, { hoje: '2026-12-17', dias: {}, missoes: () => ({ lab: 1, bolso: 4, porArea: { bd: 1, bolso: 3, jogo: 1 } }), cartoes: () => 95 });
+t('andamento das metas da prioridade', anx.extras.map(x => [x.tipo, x.feitas, x.feito]), [['cartoes', 95, true], ['bolso', 4, false]]);
+t('extras contam no total', anx.total, 2 + 3 + 1 + 1 + 2);
+
 console.log(`metas: ${ok} ok, ${falha} falha(s)`);
 if (falha) process.exit(1);

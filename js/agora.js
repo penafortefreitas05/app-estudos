@@ -23,7 +23,8 @@ export const MAX_EXTRAS = 3;
  *   teoria: [{ materia, assunto }], repetir: [{ materia, assunto }], atrasadas: [{ materia }],
  *   labVoltando: { bd: n, es: n }, labPorMateria: { 'Banco de Dados & Dados': 'bd', ... },
  *   provaDoMesFeita: bool, minutosFeitosHoje: número,
- *   quedas: [{ materia, antes, depois, queda, qDepois, dia, diaAntes, ate, falta, assuntos }] (js/regra-simulado.js)
+ *   quedas: [{ materia, antes, depois, queda, qDepois, dia, diaAntes, ate, falta, assuntos }] (js/regra-simulado.js),
+ *   v289 (semana confirmada): foco 'equilibrado'|'lab'|'cartoes'|'questoes', labArea, semanaCelular: bool
  * }
  * Devolve { principal, extras, tudoFeito, minutos } com ações { id, titulo, porque, botao, acao, minutos, onde }.
  * acao: { tipo: 'fila'|'passo'|'teoria'|'praticar'|'queda'|'misturadas'|'cartoes'|'lab'|'jogo'|'simulado'|'prova', ... }
@@ -72,24 +73,26 @@ export function montarAgora(e) {
         });
     }
 
+    // v289: a prioridade da semana confirmada (js/semana-metas.js: ajusteDoDia) pesa as opções
+    const foco = e.foco || 'equilibrado';
     const mist = e.misturadas || { total: 0, feitas: 0 };
     if (mist.total && mist.feitas < mist.total) add({
-        id: 'misturadas', peso: 80, minutos: min(mist.total - mist.feitas, 2.5),
+        id: 'misturadas', peso: foco === 'questoes' ? 88 : 80, minutos: min(mist.total - mist.feitas, 2.5),
         titulo: mist.feitas ? `Misturadas do dia: faltam ${mist.total - mist.feitas}` : `Misturadas do dia: ${mist.total} questões`,
         porque: 'Assuntos que você já estudou, sem avisar o assunto: o treino mais parecido com a prova.',
         botao: mist.feitas ? 'Continuar' : 'Começar', acao: { tipo: 'misturadas' },
     });
 
     if (e.cartoes > 0) add({
-        id: 'cartoes', peso: 76, minutos: min(Math.min(e.cartoes, 15), 0.35),
+        id: 'cartoes', peso: foco === 'cartoes' ? 91 : 76, minutos: min(Math.min(e.cartoes, 15), 0.35),
         titulo: `Cartões de hoje: ${e.cartoes}`,
-        porque: 'Cartões que você já leu, voltando no dia certo. Tente lembrar antes de virar.',
+        porque: `${foco === 'cartoes' ? 'Prioridade da semana. ' : ''}Cartões que você já leu, voltando no dia certo. Tente lembrar antes de virar.`,
         botao: 'Revisar os cartões', acao: { tipo: 'cartoes' },
     });
 
     const repetir = (e.repetir || [])[0];
     if (repetir) add({
-        id: 'repetir', peso: 60, minutos: 15,
+        id: 'repetir', peso: foco === 'questoes' ? 72 : 60, minutos: 15,
         titulo: `Repetir com questões novas: ${repetir.assunto}`,
         porque: `Regra 3: ${repetir.materia} ainda não chegou a 75% sem erro com certeza nas duas últimas sessões.`,
         botao: 'Praticar', acao: { tipo: 'praticar', materia: repetir.materia, assunto: repetir.assunto },
@@ -98,13 +101,14 @@ export function montarAgora(e) {
     // Laboratório (computador): item de prova voltando, ou laboratório da matéria atrasada
     const voltando = Object.entries(e.labVoltando || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])[0];
     const labAtrasada = (e.atrasadas || []).map((a) => a.materia).find((m) => (e.labPorMateria || {})[m]);
-    if (!e.celular && (voltando || labAtrasada)) {
-        const area = voltando ? voltando[0] : e.labPorMateria[labAtrasada];
-        const nome = { bd: 'Banco de Dados', tx: 'Banco de Dados', nf: 'Banco de Dados', es: 'Engenharia de Software' }[area] || 'Laboratório';
+    const focoLab = foco === 'lab' && e.labArea;
+    if (!e.celular && (voltando || labAtrasada || focoLab)) {
+        const area = voltando ? voltando[0] : focoLab ? e.labArea : e.labPorMateria[labAtrasada];
+        const nome = { bd: 'Banco de Dados', tx: 'Banco de Dados', nf: 'Banco de Dados', es: 'Engenharia de Software', redes: 'Redes', so: 'Sistemas Operacionais' }[area] || 'Laboratório';
         add({
-            id: 'lab', peso: voltando ? 55 : 45, minutos: 25,
+            id: 'lab', peso: focoLab ? 88 : voltando ? 55 : 45, minutos: 25,
             titulo: `Laboratório de ${nome}`,
-            porque: voltando ? `${voltando[1]} ${voltando[1] === 1 ? 'item de prova errado volta' : 'itens de prova errados voltam'} no fim da próxima missão.` : `${labAtrasada} está atrasada na prova: aprender fazendo ajuda a equilibrar.`,
+            porque: `${focoLab ? 'Prioridade da semana: Laboratório. ' : ''}${voltando ? `${voltando[1]} ${voltando[1] === 1 ? 'item de prova errado volta' : 'itens de prova errados voltam'} no fim da próxima missão.` : focoLab ? 'Uma missão por dia de estudo, no computador.' : `${labAtrasada} está atrasada na prova: aprender fazendo ajuda a equilibrar.`}`,
             botao: 'Abrir o Laboratório', acao: { tipo: 'lab', area }, onde: 'computador',
         });
     }
@@ -116,7 +120,13 @@ export function montarAgora(e) {
         botao: 'Registrar depois nos Relatórios', acao: { tipo: 'prova' }, longa: true,
     });
 
-    if (e.celular) add({
+    if (e.semanaCelular) add({   // v289: semana só no celular: as missões de bolso entram como estudo (BD e Redes)
+        id: 'bolso', peso: 58, minutos: 10,
+        titulo: 'Missões de bolso',
+        porque: 'Semana no celular: missões curtas de Banco de Dados e Redes, e o Plantão de TI. Contam na meta da semana.',
+        botao: 'Abrir as missões', acao: { tipo: 'bolso' }, onde: 'celular',
+    });
+    else if (e.celular) add({
         id: 'jogo', peso: 15, minutos: 10,
         titulo: 'Plantão de TI (jogo)',
         porque: 'Leve, para o celular. Redes já está adiantada na prova: use como pausa, não como estudo principal.',

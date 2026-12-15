@@ -4315,3 +4315,19 @@ body.rel-aberta .dica-card { display: none; }
 .ms-seta { display: inline-block; width: 8px; height: 8px; margin-left: var(--e-2); border-right: 2px solid var(--c-texto-3); border-bottom: 2px solid var(--c-texto-3); transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease; }
 .ms-det[open] .ms-seta { transform: translateY(1px) rotate(-135deg); }
 .ms-sum:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 4px; border-radius: var(--r-sm); }
+
+/* v289: como vai ser a semana (onde + prioridade) */
+.ms-contexto-perg { display: flex; flex-direction: column; gap: var(--e-3); margin: 0 0 var(--e-2); padding: var(--e-3); border-radius: var(--r-md); background: var(--c-superficie); border: 1px solid var(--c-borda); }
+.ms-pergunta { display: flex; flex-direction: column; gap: var(--e-2); }
+.ms-p-rot { font-size: var(--t-sm); font-weight: 700; color: var(--c-texto); }
+.ms-chips { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.ms-chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 6px var(--e-3); border-radius: var(--r-md); border: 1px solid var(--c-borda-forte); background: transparent; color: var(--c-texto); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; text-align: left; }
+.ms-chip span { font-size: var(--t-xs); font-weight: 400; color: var(--c-texto-3); }
+.ms-chip span:empty { display: none; }
+.ms-chip[aria-pressed="true"] { border-color: var(--c-primaria); background: color-mix(in srgb, var(--c-primaria) 16%, transparent); }
+.ms-chip[aria-pressed="true"] span { color: var(--c-texto-2); }
+.ms-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+.ms-chip:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 2px; }
+.ms-contexto { display: flex; align-items: center; gap: var(--e-2); margin: var(--e-2) 0 0; font-size: var(--t-sm); color: var(--c-texto-2); }
+.ms-contexto .ic { width: 16px; height: 16px; color: var(--c-texto-3); flex: none; }
+@media (max-width: 599px) { .ms-chip { flex: 1 1 calc(50% - var(--e-2)); } }
