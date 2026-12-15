@@ -368,7 +368,8 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         guardarUltimo(mat, nome);
         materia = mat;
         const podePraticar = temQuestoes(mat, nome) && typeof aoPraticar === 'function';
-        const abrirCartoes = () => abrirLeitura(a.cartoes, {
+        const abrirCartoes = (painel = null) => abrirLeitura(a.cartoes, {
+            painel,   // v292 (D2): mapa do assunto + "Na prova" ao lado dos cartões
             titulo: a.assunto,
             aoFechar: () => { if (!fechada) desenhar(); },
             aoPraticar: podePraticar ? () => { fechar(); aoPraticar(mat, nome); } : undefined,
@@ -380,9 +381,9 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
         // Sequência vídeo → cartões → questões: se o assunto tem vídeo que ainda não foi visto neste aparelho, ele abre primeiro.
         // Depois de visto (ou depois de tocar em "Ver os cartões"), o assunto abre direto nos cartões; o vídeo segue no topo da leitura.
         const novoVideo = videosDoAssunto(videos, mat, nome).find(v => !videoVisto(v));
-        const comecar = () => {
-            if (novoVideo) abrirVideo(novoVideo, { aoContinuar: abrirCartoes, aoFechar: () => { if (!fechada) desenhar(); } });
-            else abrirCartoes();
+        const comecar = (painel = null) => {
+            if (novoVideo) abrirVideo(novoVideo, { aoContinuar: () => abrirCartoes(painel), aoFechar: () => { if (!fechada) desenhar(); } });
+            else abrirCartoes(painel);
         };
         // v286 (Aprender 4.0): antes dos cartões, a abertura do assunto (em 1 minuto, esquema, confusões, números)
         let nums = null;
@@ -391,7 +392,8 @@ export async function abrirAprender({ ordemMaterias = [], temQuestoes = () => fa
             numeros: nums, podePraticar, video: novoVideo || null,
             aoCartoes: comecar,
             aoQuestoes: podePraticar ? () => { fechar(); aoPraticar(mat, nome); } : undefined,
-            aoFechar: () => { if (!fechada) desenhar(); }
+            aoFechar: () => { if (!fechada) desenhar(); },
+            aoTrilha: (nivel) => { if (!fechada) irPara(nivel === 'materia' ? 'materia' : 'inicio', mat); }
         });
     }
 

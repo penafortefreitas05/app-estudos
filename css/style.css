@@ -1660,83 +1660,14 @@ body.modo-foco .cartao-hoje { display: none; }
 
 /* ==================== APRENDER 2.0: MODO LEITURA (piloto, 01/11/2026) ==================== */
 /* Um cartão por tela, sem perguntas. Índigo é a cor do Aprender. */
-.leitura {
-    position: fixed; inset: 0; z-index: 1000;
-    display: flex; flex-direction: column;
-    background: #0b0a24;
-    background-image: radial-gradient(circle at top right, rgba(99, 102, 241, 0.22), transparent 55%), radial-gradient(circle at bottom left, rgba(79, 70, 229, 0.12), transparent 50%);
-    color: #e2e8f0;
-    opacity: 0; transition: opacity 0.18s ease;
-}
-.leitura.visivel { opacity: 1; }
-.leitura-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; width: 100%; max-width: 40rem; margin: 0 auto; padding: max(1rem, env(safe-area-inset-top)) 1rem 0.4rem; }
-.leitura-faixa { margin: 0; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #a5b4fc; }
-.leitura-titulo { margin: 0.15rem 0 0; font-size: 1.15rem; line-height: 1.3; color: #f8fafc; }
-.leitura-sair { all: unset; box-sizing: border-box; flex: none; width: 2.6rem; height: 2.6rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; color: #c7d2fe; font-size: 1.1rem; cursor: pointer; }
-.leitura-sair:hover { background: #1e1b4b; }
-.leitura-sair:focus-visible, .leitura-btn:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; }
-.leitura-bolas { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; padding: 0.3rem 1rem 0; }
-.leitura-bola { width: 10px; height: 10px; border-radius: 50%; background: #1e1b4b; border: 1px solid #3730a3; }
-.leitura-bola.feita { background: #6366f1; border-color: #6366f1; }
-.leitura-bola.adiada { border-color: #fbbf24; }
-.leitura-bola.atual { border: 2px solid #c7d2fe; box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3); }
-.leitura-contagem { margin: 0.35rem 0 0; text-align: center; font-size: 0.78rem; color: #a5b4fc; font-variant-numeric: tabular-nums; }
-.leitura-corpo { flex: 1; overflow-y: auto; padding: 0.9rem 1rem; }
-.leitura-cartao, .leitura-fim { max-width: 40rem; margin: 0 auto; padding: 1.4rem 1.25rem; background: #13123a; border: 1px solid #312e81; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35); }
-.leitura-meta { margin: 0 0 0.4rem; font-size: 0.75rem; color: #a5b4fc; }
-.leitura-conceito { margin: 0 0 0.6rem; font-size: 1.45rem; line-height: 1.25; color: #fff; }
-.leitura-conceito:focus { outline: none; }
-.leitura-termo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.4rem; margin: 0 0 1rem; font-size: 0.95rem; color: #c7d2fe; }
-.leitura-en { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.1rem 0.35rem; border-radius: 4px; background: #312e81; color: #e0e7ff; }
-.leitura-resumo { margin: 0 0 0.7rem; font-size: 1.15rem; line-height: 1.6; color: #f1f5f9; }
-.leitura-exemplo { margin: 0 0 1rem; padding: 0.6rem 0.8rem; border-left: 3px solid #6366f1; border-radius: 0 8px 8px 0; background: rgba(99, 102, 241, 0.08); font-size: 1rem; line-height: 1.55; color: #cbd5e1; }
-.leitura-bloco { margin-top: 1rem; }
-.leitura-bloco h4 { margin: 0 0 0.3rem; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #a5b4fc; }
-.leitura-bloco.atencao h4 { color: #fbbf24; }
-.leitura-bloco p, .leitura-bloco ul { margin: 0; font-size: 1rem; line-height: 1.55; color: #e2e8f0; }
-.leitura-bloco ul { padding-left: 1.1rem; }
-.leitura-bloco li + li { margin-top: 0.3rem; }
-.leitura-cartao.v2 .leitura-conceito { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.6rem; }
-.lv-conc { color: #7cb8ff; font-weight: 800; }
-.lv-viz { color: #ffa65c; font-weight: 800; }
-.lv-x { color: #a5b4fc; font-weight: 400; }
-.lv-extenso { font-size: 0.8rem; font-weight: 400; color: #9d9bd6; }
-.leitura-cartao.v2 .leitura-conceito .lv-extenso { font-size: 0.85rem; }
-.leitura-cartao.v2 .leitura-exemplo { border-left-color: #a78bfa; background: rgba(167, 139, 250, 0.10); color: #ddd6fe; }
-.lv-pares { list-style: none; padding-left: 0 !important; display: grid; gap: 0.4rem; }
-.lv-par { padding: 0.35rem 0.7rem; border-radius: 0; border-left: 3px solid; margin: 0 !important; }
 
-.lv-par-viz { border-color: #d8782f; background: rgba(216, 120, 48, 0.06); color: #f1e4d6; }
-.lv-par-viz > span { display: block; }
-.lv-comp .lv-par > b { display: block; }
-.lv-comp .lv-par > span { display: block; }
-.lv-comp .lv-par:not(.lv-par-viz) { border-color: #6f8cff; background: rgba(111, 140, 255, 0.06); }
-.leitura-cartao.v2 .leitura-bloco.atencao p { color: #fbe7b0; }
-.leitura-fonte { margin: 1.2rem 0 0; font-size: 0.75rem; line-height: 1.4; color: #818cf8; }
-
-.leitura-acoes { display: flex; gap: 0.75rem; width: 100%; max-width: 40rem; margin: 0 auto; padding: 0.8rem 1rem 0.4rem; }
-.leitura-btn { flex: 1; min-height: 3rem; border-radius: 12px; border: 1px solid transparent; font-size: 1rem; font-weight: 700; cursor: pointer; }
-.leitura-btn.ainda { background: transparent; border-color: #4338ca; color: #c7d2fe; }
-.leitura-btn.ainda:hover { background: #1e1b4b; }
-.leitura-btn.entendi { background: #6366f1; color: #fff; }
-.leitura-btn.entendi:hover { background: #4f46e5; }
-.leitura-atalhos { margin: 0; padding: 0 1rem max(0.8rem, env(safe-area-inset-bottom)); text-align: center; font-size: 0.72rem; color: #6366f1; }
-@media (hover: none) { .leitura-atalhos { visibility: hidden; } }
-.leitura-fim { text-align: center; }
-.leitura-fim p { margin: 0 0 0.5rem; line-height: 1.5; }
-.leitura-fim-icone { font-size: 2rem; color: #a5b4fc; }
-.leitura-fim-dica { color: #a5b4fc; font-size: 0.9rem; }
-
-@media (prefers-reduced-motion: reduce) { .leitura { transition: none; } }
 /* Modais de escolha com lista longa (boas-vindas, escolha do Aprender): no celular o cartão é
    mais alto que a tela. Centralizado sem rolagem, o topo e o fim ficavam cortados e inacessíveis.
    Agora o fundo rola e o cartão começa do topo quando não cabe (margin auto centraliza quando cabe). */
 .modal-overlay.boas-vindas { align-items: flex-start; overflow-y: auto; padding: 1rem; }
 .modal-overlay.boas-vindas .modal-card { margin: auto 0; }
-.leitura-corpo { min-height: 0; }
 
 /* No computador os botões ficam logo abaixo do cartão, e não no pé da tela */
-@media (min-width: 769px) { .leitura-corpo { flex: 0 1 auto; } }
 
 /* ==================== APRENDER: TELA (matérias → assuntos), 05/11/2026 ==================== */
 
@@ -1816,20 +1747,8 @@ body.modo-foco .cartao-hoje { display: none; }
 /* Correções do celular (05/11/2026): fonte recolhida e sem estourar a largura; telas cheias sem transição de
    opacidade (no Android a transição deixava pedaços da tela sem desenhar até o primeiro toque). */
 .leitura, .aprender-tela, .ft-tela { opacity: 1; transition: none; }
-.leitura { height: 100vh; height: 100dvh; }
-.leitura-corpo { overflow-x: hidden; }
-.leitura-cartao, .leitura-fim { min-width: 0; overflow-wrap: anywhere; }
-.leitura-fonte { margin: 1.2rem 0 0; font-size: 0.78rem; line-height: 1.4; color: #818cf8; }
-.leitura-fonte summary { cursor: pointer; padding: 0.3rem 0; }
-.leitura-fonte ul { margin: 0.3rem 0 0; padding-left: 1.1rem; }
-.leitura-fonte li + li { margin-top: 0.3rem; }
-.leitura-fonte a { color: #a5b4fc; text-decoration: underline; }
 
 /* Leitura sem controle por cartão (05/11/2026): ← Anterior / Próximo →; no fim, Ler novamente / Aprendi / Praticar */
-.leitura-btn:disabled { opacity: 0.35; cursor: default; }
-.leitura-acoes { flex-wrap: wrap; }
-.leitura-btn.praticar { flex: 1 1 100%; background: transparent; border-color: #4338ca; color: #c7d2fe; }
-.leitura-btn.praticar:hover { background: #1e1b4b; }
 
 /* ---------- Caderno de erros (js/caderno-erros.js) ---------- */
 .ce-tela { position: fixed; inset: 0; z-index: 950; height: 100dvh; display: flex; flex-direction: column; background: #0b1220; color: #e2e8f0; overflow-x: hidden; }
@@ -2081,11 +2000,7 @@ body.modo-foco.foco-simulado #display-cronometro { display: block !important; wi
 /* Plano em ciclos (08/11/2026): atalhos dos dias de recuperação e comprovação */
 
 /* ---- Aprenda em 1 min: vídeo dentro do assunto (11/11/2026) ---- */
-.leitura-videos { width: 100%; max-width: 40rem; margin: 0 auto; padding: 0 1rem 0.4rem; display: flex; flex-direction: column; gap: 0.4rem; }
-.leitura-video { min-height: 2.75rem; border-radius: 12px; border: 1px solid #4338ca; background: #1e1b4b; color: #e0e7ff; font-size: 0.95rem; font-weight: 700; text-align: left; padding: 0.55rem 0.9rem; cursor: pointer; }
-.leitura-video span { color: #a5b4fc; font-weight: 600; margin-left: 0.35rem; }
-.leitura-video:hover { background: #312e81; }
-.leitura-video:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; }
+
 .video-tela { position: fixed; inset: 0; z-index: 1300; display: flex; flex-direction: column; align-items: center; background: #020617; color: #e2e8f0; opacity: 0; transition: opacity 0.18s; overflow-y: auto; }
 .video-tela.visivel { opacity: 1; }
 .video-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; width: 100%; max-width: 40rem; padding: max(1rem, env(safe-area-inset-top)) 1rem 0.4rem; }
@@ -2326,16 +2241,7 @@ body.modo-foco.foco-simulado #display-cronometro { display: block !important; wi
    v154 · leitura dos cartões, Simulado e dicas no estilo novo (ícones de traço + pílulas)
    ============================================================ */
 /* Leitura */
-.leitura-faixa { display: flex; align-items: center; gap: 0.4rem; }
-.leitura-sair .ic { width: 1.2rem; height: 1.2rem; }
-.leitura-sair { border: 1px solid #312e81; }
-.leitura-bloco h4 { display: flex; align-items: center; gap: 0.4rem; }
-.leitura-bloco h4 .ic { width: 1rem; height: 1rem; }
-.leitura-btn { border-radius: 999px; }
-.leitura-video { border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
-.leitura-video .ic { width: 0.9rem; height: 0.9rem; }
-.leitura-fim-icone .ic { width: 2.6rem; height: 2.6rem; color: #a5b4fc; stroke-width: 1.6; }
-.leitura-fonte summary { border-radius: 999px; }
+
 /* Resumo e exemplo do Foco */
 .resumo-rotulo { display: flex; align-items: center; gap: 0.4rem; }
 .resumo-rotulo .ic { width: 1rem; height: 1rem; }
@@ -2393,14 +2299,6 @@ body.modo-foco.foco-simulado #display-cronometro { display: block !important; wi
 }
 
 /* v166: leitura em tela cheia. Com 2+ vídeos, um botão só abre a lista por cima do cartão; título do assunto em até 2 linhas */
-.leitura-videos.multi { position: relative; padding-bottom: 0.3rem; }
-.leitura-videos-abrir { min-height: 2.4rem; width: 100%; font-size: 0.9rem; }
-.leitura-videos-abrir .seta { margin-left: auto; padding-left: 0.4rem; color: #a5b4fc; font-weight: 700; transition: transform .15s; }
-.leitura-videos-abrir[aria-expanded="true"] .seta { transform: rotate(180deg); }
-.leitura-videos-lista { position: absolute; left: 1rem; right: 1rem; top: calc(100% - 0.1rem); z-index: 6; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.6rem; border-radius: 16px; border: 1px solid #4338ca; background: #0f0d2e; box-shadow: 0 18px 40px rgba(2, 6, 23, 0.7); }
-.leitura-videos-lista[hidden] { display: none; }
-.leitura-videos-lista .leitura-video { justify-content: flex-start; }
-.leitura-titulo { display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* ---------- Simulado pela receita (v171) ---------- */
 .sm-rc-guardadas { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 0.2rem; }
@@ -2569,7 +2467,6 @@ body.prova-ativa .card-foco .tentativas { display: none !important; }
 @keyframes feedSobe { from { transform: translateY(14%); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @keyframes feedDesce { from { transform: translateY(-14%); opacity: 0.3; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .feed-tela, .feed-tela .feed-video { transition: none; animation: none !important; } }
-.feed-aviso .leitura-btn { max-width: 18rem; }
 
 .feed-info { position: relative; padding-top: 0.55rem; }
 .feed-progresso { margin: 0 0.2rem; }
@@ -2582,7 +2479,6 @@ body.prova-ativa .card-foco .tentativas { display: none !important; }
 .feed-menu[hidden] { display: none; }
 .feed-menu-item { all: unset; box-sizing: border-box; cursor: pointer; display: block; padding: 0.65rem 0.9rem; border-radius: 8px; color: #e2e8f0; font-size: 0.92rem; white-space: nowrap; }
 .feed-menu-item:hover, .feed-menu-item:focus-visible { background: #1e293b; outline: none; }
-.feed-fim .leitura-btn, .feed-aviso .leitura-btn { flex: none; width: 100%; height: auto; min-height: 2.9rem; margin: 0; }
 
 /* ===== Bloco do dia (v178) ===== */
 .faixa-bloco { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; margin: 0.5rem 0; padding: 0.5rem 0.7rem; border: 1px solid #1e3a8a; border-radius: 10px; background: #0f1b3a; color: #dbeafe; font-size: 0.88rem; }
@@ -2635,8 +2531,6 @@ body.prova-ativa .card-foco .tentativas { display: none !important; }
 
 /* v181: no Android o corpo da leitura às vezes pintava só uma faixa (resto da tela vazio, com a barra de rolagem
    do tamanho certo). Camada própria para a rolagem e sombra do cartão mais leve, para o Chrome repintar tudo. */
-.leitura-corpo { transform: translateZ(0); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
-.leitura-cartao, .leitura-fim { box-shadow: none; }
 
 /* v182: Sequência do dia em linha do tempo (bolinhas ligadas, progresso, próximo passo em destaque) */
 .bd-seq-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
@@ -2668,8 +2562,6 @@ body.prova-ativa .card-foco .tentativas { display: none !important; }
 
 /* v183: a v181 não resolveu (cartão ainda pintava só uma faixa até tocar na tela). Tiro a camada extra da v181,
    o fundo em degradê da leitura (fica sólido) e a altura em dvh (a tela fixa já ocupa tudo com inset: 0). */
-.leitura-corpo { transform: none; -webkit-overflow-scrolling: auto; overscroll-behavior: auto; }
-.leitura { background-image: none; background-color: #0b0a24; height: auto; }
 
 /* v184: "Refazer" com texto (antes só o ícone ↻ no canto) */
 .cq-ic.cq-ic-txt { width: auto; padding: 0 0.85rem 0 0.7rem; gap: 0.4rem; border-radius: 99px; font-size: 0.85rem; font-weight: 600; color: #c7d2fe; border-color: #3730a3; }
@@ -3964,31 +3856,6 @@ body.rel-aberta .dica-card { display: none; }
 .sa-r3-avanca { color: var(--c-ok); }
 
 /* v280: Aprender 3.0, cartão como pergunta e "Cartões de hoje" */
-.lv-frente { display: flex; flex-direction: column; gap: var(--e-3); min-height: 15rem; justify-content: center; }
-.lv-frente .leitura-conceito { font-size: var(--t-2xl); justify-content: center; text-align: center; }
-.lv-pergunta-rot { margin: 0; display: flex; align-items: center; justify-content: center; gap: var(--e-2); font-size: var(--t-sm); font-weight: 700; color: var(--c-alerta); text-transform: uppercase; letter-spacing: .05em; }
-.lv-pergunta-rot .ic { width: 18px; height: 18px; }
-.lv-pergunta-dica { margin: 0; text-align: center; font-size: var(--t-sm); color: var(--c-texto-3); }
-.lv-nivel { margin: 0; display: flex; align-items: center; justify-content: center; gap: 4px; font-size: var(--t-xs); color: var(--c-texto-3); }
-.lv-nivel i { width: 18px; height: 6px; border-radius: var(--r-pill); background: var(--c-borda); }
-.lv-nivel i.on { background: var(--c-ok); }
-.lv-nivel span { margin-left: var(--e-2); }
-.leitura-acoes:has(.lv-como) { flex-wrap: wrap; }
-.lv-como { flex: 1 1 100%; margin: 0; text-align: center; font-size: var(--t-sm); color: var(--c-texto-3); }
-.leitura-btn.lv-resp { background: transparent; color: var(--c-texto); border-color: var(--c-borda-forte); }
-.leitura-btn.lv-resp-nao { border-color: var(--c-erro); color: var(--c-erro); }
-.leitura-btn.lv-resp-quase { border-color: var(--c-alerta); color: var(--c-alerta); }
-.leitura-btn.lv-resp-lembrei { background: var(--c-ok); border-color: var(--c-ok); color: #052e16; }
-.leitura-btn.lv-resp:hover { filter: brightness(1.15); }
-.leitura-btn.lv-resp.marcada { box-shadow: 0 0 0 3px color-mix(in srgb, currentColor 35%, transparent); }
-.leitura-btn.lv-resp-lembrei.marcada { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-ok) 45%, transparent); }
-.leitura-btn:focus-visible { outline: 2px solid var(--c-info); outline-offset: 2px; }
-.leitura-bola.r-lembrei { background: var(--c-ok); border-color: var(--c-ok); }
-.leitura-bola.r-quase { background: var(--c-alerta); border-color: var(--c-alerta); }
-.leitura-bola.r-nao { background: var(--c-erro); border-color: var(--c-erro); }
-.leitura-fim-placar { font-weight: 700; color: var(--c-texto); }
-
-@media (max-width: 420px) { .leitura-btn.lv-resp { font-size: var(--t-sm); padding: 0 var(--e-1); } .lv-frente .leitura-conceito { font-size: var(--t-xl); } }
 
 /* v281: Misturadas do dia no Bloco do dia */
 .bd-mist.feita { border-color: color-mix(in srgb, var(--c-ok) 45%, var(--c-borda)); }
@@ -4036,66 +3903,12 @@ body.rel-aberta .dica-card { display: none; }
 /* ============================================================
    v286: Aprender 4.0, parte 1 — abertura do assunto (js/abertura-assunto.js)
    ============================================================ */
-.ab-tela { position: fixed; inset: 0; z-index: 950; overflow-y: auto; background: var(--c-fundo); color: var(--c-texto); padding: var(--e-5) var(--e-6) var(--e-6); box-sizing: border-box; }
-.ab-topo { max-width: 1240px; margin: 0 auto var(--e-5); display: flex; justify-content: space-between; align-items: center; gap: var(--e-4); }
-.ab-olho { margin: 0 0 var(--e-1); display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-xs); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--c-primaria-2); }
-.ab-olho .ic { width: 15px; height: 15px; }
-.ab-titulo { margin: 0; font-size: var(--t-xl); font-weight: 700; line-height: 1.2; }
-.ab-fechar { flex: none; width: 44px; height: 44px; border-radius: var(--r-pill); border: 1px solid var(--c-borda-forte); background: transparent; color: var(--c-texto-2); display: grid; place-items: center; cursor: pointer; }
-.ab-fechar .ic { width: 18px; height: 18px; }
-.ab-corpo { max-width: 1240px; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--e-5); align-items: start; }
-.ab-principal, .ab-lado { display: flex; flex-direction: column; gap: var(--e-4); min-width: 0; }
-.ab-lado { position: sticky; top: 0; }
-.ab-sec { background: var(--c-superficie); border: 1px solid var(--c-borda); border-radius: var(--r-lg); padding: var(--e-4) var(--e-5); display: flex; flex-direction: column; gap: var(--e-3); }
-.ab-h { margin: 0; font-size: var(--t-md); font-weight: 600; color: var(--c-texto-2); }
-.ab-h-acento { color: var(--c-primaria-2); }
-.ab-minuto { margin: 0; font-size: var(--t-lg); line-height: 1.6; color: var(--c-texto); }
-.ab-esquema { border-color: color-mix(in srgb, var(--c-primaria) 45%, var(--c-borda)); gap: var(--e-4); }
-.ab-parte { display: flex; flex-direction: column; gap: var(--e-3); --cor: var(--c-primaria-2); }
-.ab-cor-verde { --cor: var(--c-ok); } .ab-cor-ambar { --cor: var(--c-alerta); }
-.ab-parte-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--e-2); }
-.ab-sigla { color: var(--cor); }
-.ab-fonte { font-size: var(--t-xs); color: var(--c-texto-4); }
-.ab-blocos { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: var(--e-2); }
-.ab-bloco { background: color-mix(in srgb, var(--cor) 14%, var(--c-superficie)); border-radius: var(--r-md); padding: var(--e-3); display: flex; flex-direction: column; gap: var(--e-1); text-align: center; }
-.ab-bloco b { font-size: var(--t-xl); color: var(--cor); line-height: 1.1; }
-.ab-bloco-nome { font-size: var(--t-sm); font-weight: 600; color: var(--c-texto); }
-.ab-bloco-dica { font-size: var(--t-xs); color: var(--c-texto-3); }
-.ab-nota { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--c-alerta); }
-.ab-ligacao { margin: 0; display: flex; align-items: center; gap: var(--e-3); font-size: var(--t-sm); color: var(--c-texto-4); }
-.ab-ligacao span { flex: 1; height: 1px; background: var(--c-borda-forte); }
-.ab-conceitos { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--e-2); counter-reset: ab; }
-.ab-conceitos li { background: var(--c-superficie-2); border-radius: var(--r-md); padding: var(--e-3); display: flex; flex-direction: column; gap: var(--e-1); font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-2); }
-.ab-conceitos b { color: var(--c-texto); font-size: var(--t-md); }
-.ab-confusoes { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: var(--e-2); }
-.ab-confusoes p { margin: 0; background: var(--c-superficie-2); border-radius: var(--r-md); padding: var(--e-3); font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-2); }
-.ab-confusoes b, .ab-txt b { color: var(--c-texto); }
-.ab-txt { margin: 0; font-size: var(--t-sm); line-height: 1.55; color: var(--c-texto-2); }
-.ab-peg b { color: var(--c-alerta); }
-.ab-cartoes { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-1); }
-.ab-cartoes li { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-2) var(--e-1); font-size: var(--t-md); color: var(--c-texto-2); }
-.ab-dot { display: inline-block; width: 10px; height: 10px; border-radius: var(--r-pill); flex: none; vertical-align: middle; box-sizing: border-box; }
-.ab-dot-novo { border: 2px solid var(--c-texto-4); } .ab-dot-aprendendo { background: var(--c-alerta); } .ab-dot-firme { background: var(--c-ok); }
-.ab-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.ab-legenda { margin: 0; font-size: var(--t-xs); color: var(--c-texto-3); }
-.ab-legenda .ab-dot { width: 8px; height: 8px; }
-.ab-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-2); font-size: var(--t-md); color: var(--c-texto-2); line-height: 1.45; }
-.ab-lista b { color: var(--c-texto); }
-.ab-aviso { color: var(--c-alerta); font-size: var(--t-sm); }
-.ab-atrasada { color: var(--c-erros); } .ab-ritmo { color: var(--c-ok); } .ab-adiantada { color: var(--c-info); }
-.ab-acoes { display: flex; flex-direction: column; gap: var(--e-2); }
-.ab-btn { min-height: 48px; border-radius: var(--r-md); border: 1px solid var(--c-borda-forte); background: transparent; color: var(--c-texto-2); font: inherit; font-size: var(--t-md); font-weight: 600; cursor: pointer; padding: 0 var(--e-4); }
-.ab-btn-principal { background: var(--c-primaria); border-color: var(--c-primaria); color: #fff; font-weight: 700; min-height: 52px; }
-.ab-btn:focus-visible, .ab-fechar:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 2px; }
-@media (max-width: 899px) {
-    .ab-tela { padding: var(--e-4) var(--e-3) 150px; }
-    .ab-corpo { grid-template-columns: minmax(0, 1fr); }
-    .ab-lado { position: static; }
-    .ab-acoes { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2; padding: var(--e-3) var(--e-3) max(var(--e-3), env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--c-fundo) 94%, transparent); border-top: 1px solid var(--c-borda); }
-    .ab-blocos { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
-    .ab-confusoes { grid-template-columns: minmax(0, 1fr); }
-    .ab-sec { padding: var(--e-3) var(--e-4); }
-}
+
+ 
+
+  
+
+  
 
 /* ============================================================
    v287: limpar a revisão (js/limpar-revisao.js) e avisos ligados
