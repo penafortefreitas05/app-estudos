@@ -34,6 +34,7 @@ def abrir(pg):
 def assunto(pg, mat, nome):
     if not pg.locator('.aprender-tela').count():
         pg.evaluate("document.getElementById('btn-aprender-barra').click()"); pg.wait_for_timeout(2500)
+    if pg.evaluate("(document.querySelector('.aprender-tela') || {dataset: {}}).dataset.vista === 'materia'"): pg.click('.at-voltar'); pg.wait_for_timeout(300)   # v291: dentro de uma matéria, volta ao início
     pg.locator('.at-materia, [data-acao="materia"]').filter(has_text=mat.split(' ')[0]).first.click(); pg.wait_for_timeout(400)
     pg.locator('.at-assunto').filter(has_text=nome).first.click(); pg.wait_for_timeout(1200)
 try:
