@@ -22,10 +22,11 @@ export const MAX_EXTRAS = 3;
  *   fila: nº de revisões de hoje, cartoes: nº vencidos, misturadas: { total, feitas },
  *   teoria: [{ materia, assunto }], repetir: [{ materia, assunto }], atrasadas: [{ materia }],
  *   labVoltando: { bd: n, es: n }, labPorMateria: { 'Banco de Dados & Dados': 'bd', ... },
- *   provaDoMesFeita: bool, minutosFeitosHoje: número
+ *   provaDoMesFeita: bool, minutosFeitosHoje: número,
+ *   quedas: [{ materia, antes, depois, queda, qDepois, dia, diaAntes, ate, falta, assuntos }] (js/regra-simulado.js)
  * }
  * Devolve { principal, extras, tudoFeito, minutos } com ações { id, titulo, porque, botao, acao, minutos, onde }.
- * acao: { tipo: 'fila'|'passo'|'teoria'|'praticar'|'misturadas'|'cartoes'|'lab'|'jogo'|'simulado'|'prova', ... }
+ * acao: { tipo: 'fila'|'passo'|'teoria'|'praticar'|'queda'|'misturadas'|'cartoes'|'lab'|'jogo'|'simulado'|'prova', ... }
  */
 export function montarAgora(e) {
     const op = [];
@@ -54,6 +55,20 @@ export function montarAgora(e) {
             titulo: p.titulo,
             porque: `Próximo passo do Bloco do dia (${e.passosFeitos} de ${e.passosTotal} feitos). O tipo do dia e a matéria já seguem o seu equilíbrio pela prova.`,
             botao: p.botao || 'Ir para o passo', acao: { tipo: 'passo', id: p.id, bd: p.acao },
+        });
+    }
+
+    // v285: regra do simulado (Protocolo): matéria que caiu 10+ pontos entra nos dias da semana seguinte
+    const queda = (e.quedas || [])[0];
+    if (queda) {
+        const nome = String(queda.materia).replace(/ &.*$/, '').replace(/,.*$/, '');
+        const dc = (d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+        const fr = (queda.assuntos || []).slice(0, 2).map((x) => x.assunto);
+        add({
+            id: 'simulado-queda', peso: 86, minutos: min(queda.falta, 2.5),
+            titulo: `Recuperar ${nome}: caiu ${queda.queda} pontos no simulado`,
+            porque: `Simulado de ${dc(queda.dia)}: ${queda.depois}% (${queda.qDepois[0]} de ${queda.qDepois[1]}); no de ${dc(queda.diaAntes)}: ${queda.antes}%. Regra do simulado: treinar a matéria nesta semana (faltam ${queda.falta} respostas, até ${dc(queda.ate)}).${fr.length ? ` Começa por: ${fr.join(', ')}.` : ''}`,
+            botao: `Treinar ${nome}`, acao: { tipo: 'queda', materia: queda.materia },
         });
     }
 

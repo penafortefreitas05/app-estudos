@@ -28,6 +28,7 @@ import { provaDoPeriodo } from './medidas.js';
 import { lerRetratos } from './retrato.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
+import { quedasValendo, treinoDaQueda, nomeCurto } from './regra-simulado.js';
 
 
 // ctx: {
@@ -310,7 +311,15 @@ export function abrirBlocoDoDia(ctx) {
             repetir: r3.filter((x) => x.estado === 'repete' && x.novas > 0).sort(porAtr),
             atrasadas: atrasadasPelaProva(), labVoltando, labPorMateria, regra3Lista: r3,
             provaDoMesFeita: provaDoPeriodo(diaLocal()).doMes,
+            quedas: quedasDeHoje(),
         };
+    }
+    // v285: regra do simulado. Dias = nuvem + aparelho (o treino depois do simulado, de qualquer aparelho)
+    function quedasDeHoje() {
+        try {
+            if (!ctx.simulados) return [];
+            return quedasValendo(ctx.simulados() || [], montarDias(lerCache(null), lerRetratos()), diaLocal());
+        } catch (e) { return []; }
     }
     const estadoHoras = () => { try { return String(Number(ctx.horas && ctx.horas()) || 2).replace('.', ','); } catch (e) { return '2'; } };
     function botaoAgora(o, i, principal) {
@@ -552,6 +561,12 @@ export function abrirBlocoDoDia(ctx) {
             if (a.tipo === 'fila') { fechar(); return ctx.aoAbrirRevisao(); }
             if (a.tipo === 'teoria') { fechar(); return ctx.aoRever({ materia: a.materia, assunto: a.assunto }); }
             if (a.tipo === 'praticar') { fechar(); return ctx.aoPraticar({ materia: a.materia, assunto: a.assunto }); }
+            if (a.tipo === 'queda' && ctx.aoTreino) {
+                const q = quedasDeHoje().find((x) => x.materia === a.materia); if (!q) return desenhar();
+                const ids = treinoDaQueda(q, ctx.questoes(), ctx.historico(), q.falta);
+                if (!ids.length) return desenhar();
+                fechar(); return ctx.aoTreino(ids, `Recuperar ${nomeCurto(q.materia)}`);
+            }
             if (a.tipo === 'lab' && ctx.aoLab) { fechar(); return ctx.aoLab(a.area); }
             if (a.tipo === 'jogo' && ctx.aoJogo) { fechar(); return ctx.aoJogo(); }
             if (a.tipo === 'prova') { fechar(); return document.querySelector('.menu-item[data-acao="relatorios"]')?.click(); }
