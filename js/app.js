@@ -46,12 +46,14 @@ import { missoesPorDia } from './lab-feitas.js';
 import { registrarRespostaNoRetrato, fotografarDia, retratosPendentes, marcarEnviados, idDoAparelho } from './retrato.js';
 import { tipoPeloHistorico } from './medidas.js';
 import { sincronizar } from './sincronia.js';
+import { criarFiltroGuarda, ehEstudado, lerEstudados, idDoAssunto } from './assuntos-estudados.js';
+import { lerMemoria } from './memoria-cartoes.js';
 import { calcularAtributos } from './personagem.js';
 import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultadoDoDia, TIPOS, icTipo, MODELO_SEMANA, NOMES_DIA } from './dia.js';
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, focoPrioritario, totalRespondidas, htmlHomePainel, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
-import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, aplicarExclusoes } from './revisao.js';
+import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, aplicarExclusoes, definirGuarda, aplicarGuardadas, liberarPorEstudo } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
 import { iniciarCronometro, pararCronometro } from './simulado.js';
@@ -805,7 +807,10 @@ document.addEventListener("focopro:simulado-finalizado", (e) => {
     if (homeSimulados) homeSimulados = mesclarSimulados([reg], homeSimulados);
     limparProvaGuardada();
     if (usuarioAtual) salvarSimuladoNuvem(reg);
+    // v287: erros em assunto ainda não estudado ficam guardados (a tela do resultado avisa)
+    const guardadosSim = (d.erradas || []).filter(id => { const q = porId.get(String(id)); return q && !ehEstudado(q.materia, q.assunto); }).length;
     abrirResultado(d, anteriores, {
+        guardados: guardadosSim,
         aoRefazer: (ids) => {
             const lista = ids.map(id => porId.get(String(id))).filter(Boolean);
             encerrarProva();
@@ -2128,7 +2133,7 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         aoFechamento: () => registrarResultadoDoDia(resultadoDoDia()),
         // v255: semana e travadas (o "Onde focar" virou a Regra 3 na v279, js/progressao.js)
         aoMudarTipo: () => colocarCartaoHoje(),
-        reestudar: () => assuntosParaReestudar(questoes, historico),
+        reestudar: () => { liberarTravadasPorEstudo(); return assuntosParaReestudar(questoes, historico); },
         aoLiberar: (ids) => {
             const n = liberarTravadas(historico, ids);
             salvarHistorico(historico);
@@ -2340,6 +2345,10 @@ export async function carregarBancoDeQuestoes(questoesChegando = null) {
 
     porId = new Map(questoes.map(q => [String(q.id), q]));
     guardarAssuntosDaTrilha(trilha);
+    // v287: limpeza da revisão — questão de assunto não estudado fica guardada (antes da fila do dia)
+    definirGuarda(criarFiltroGuarda(todas));
+    { const g = aplicarGuardadas(historico); if (g.guardadas || g.voltaram) salvarHistorico(historico); }
+    await prepararCartoesDoAssunto();   // v287: estudou o assunto depois do erro -> libera as travadas
     await sincronizarFilaDoDia(semNuvem);
 
     // U9: o front não traz mais o gabarito de quem ainda não respondeu. Pra quem já respondeu
@@ -2696,7 +2705,7 @@ function autoDoDia() {
         retestes: totalRetestesVencidos(retestes) === 0,
         simulado: simuladoHoje,
         // v255: questões travadas viram o passo "Reestudar" (nos dias de assunto novo e de erros)
-        __reestudar: (() => { const l = assuntosParaReestudar(questoes, historico); return l.length ? { n: l.reduce((a, x) => a + x.n, 0), assunto: l[0].assunto, nAssunto: l[0].n } : null; })()
+        __reestudar: (() => { liberarTravadasPorEstudo(); const l = assuntosParaReestudar(questoes, historico); return l.length ? { n: l.reduce((a, x) => a + x.n, 0), assunto: l[0].assunto, nAssunto: l[0].n } : null; })()
     };
 }
 function resultadoDoDia() {
@@ -2725,6 +2734,44 @@ export function agendarRetrato(espera = 4000) {
         sincronizarEstadoEstudo();
     }, espera);
 }
+// v287: um assunto virou estudado (ou deixou de ser): as questões dele voltam (ou saem) da revisão na hora
+window.addEventListener('focopro:estudado', () => {
+    const g = aplicarGuardadas(historico);
+    const n = liberarTravadasPorEstudo(false);
+    if (g.guardadas || g.voltaram || n) { salvarHistorico(historico); atualizarPlacar(historico, questoes); }
+});
+
+// v287: "Reestudar o assunto travado" some sozinho quando o assunto foi estudado depois do último erro
+// (Aprendi, abertura do assunto ou cartões do assunto revisados). Antes, só o "Estudei" do Bloco liberava.
+let idsCartoesDoAssunto = null;   // 'materia|assunto' -> [ids dos cartões]
+async function prepararCartoesDoAssunto() {
+    try {
+        const lista = await assuntosComCartoes();
+        idsCartoesDoAssunto = new Map(lista.map(x => [`${x.materia}|${x.assunto}`, x.cartoes.map(c => String(c.id))]));
+    } catch (e) { idsCartoesDoAssunto = new Map(); }
+    if (liberarTravadasPorEstudo(false)) { salvarHistorico(historico); atualizarPlacar(historico, questoes); }
+}
+function quandoEstudouAssunto(materia, assunto, apr = lerAprendidos(), est = lerEstudados(), mem = lerMemoria()) {
+    const k = `${materia}|${assunto}`;
+    let ms = 0, dia = '';
+    const a = apr[k]; if (a && a.data) dia = a.data;
+    const e = est[idDoAssunto(k)]; if (e && e.sim) ms = Math.max(ms, Number(e.em) || 0);
+    ((idsCartoesDoAssunto && idsCartoesDoAssunto.get(k)) || []).forEach((id) => {
+        const c = mem[id]; if (!c) return;
+        ms = Math.max(ms, Number(c.em) || 0);
+        const ult = Array.isArray(c.hist) && c.hist.length ? c.hist[c.hist.length - 1].d : c.visto;
+        if (ult && ult > dia) dia = ult;
+    });
+    return { ms, dia };
+}
+function liberarTravadasPorEstudo(salvar = true) {
+    if (!questoes.length) return 0;
+    const apr = lerAprendidos(), est = lerEstudados(), mem = lerMemoria();
+    const n = liberarPorEstudo(historico, questoes, (m, a) => quandoEstudouAssunto(m, a, apr, est, mem));
+    if (n && salvar) { salvarHistorico(historico); atualizarFilaDoDia(questoes, historico); atualizarPlacar(historico, questoes); }
+    return n;
+}
+
 // v284: memória dos cartões, causas, itens do Laboratório e provas do mês na nuvem (js/sincronia.js)
 let sincroniaUltima = 0;
 async function sincronizarEstadoEstudo(forcar = false) {

@@ -65,7 +65,7 @@ export function aplicarCausas(historico, causas = lerCausas()) {
         if (!h || !u || !CAUSAS[u.causa]) return;
         if (h.ultimaResposta !== 'errado' || !h.ultimaData || diaLocal(h.ultimaData) !== u.dia) return;
         h.causaErro = u.causa;
-        if (h.travada || h.excluidaRevisao) return;
+        if (h.travada || h.excluidaRevisao || h.guardadaEstudo) return;
         const alvo = somarDias(u.dia, CAUSAS[u.causa].dias);
         if (h.revisaoEm !== alvo) { h.revisaoEm = alvo; n++; }
     });

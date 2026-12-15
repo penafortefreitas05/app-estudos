@@ -194,12 +194,30 @@ export function liberarTravadas(historico, ids, agora = Date.now()) {
     try { localStorage.setItem(CHAVE_LIBERADAS, JSON.stringify(lib)); } catch (e) { /* vale até fechar o app */ }
     return n;
 }
+/**
+ * v287 (15/12, pedido do Nathan): estudou o assunto DEPOIS do último erro (Aprendi, abertura do assunto ou
+ * cartões revisados) = mesmo efeito do "Estudei" do Bloco. Antes, só o botão do Bloco liberava.
+ * quandoEstudou(materia, assunto) -> { ms, dia } (ms: momento exato; dia: 'AAAA-MM-DD' quando só se sabe o dia).
+ */
+export function liberarPorEstudo(historico, questoes, quandoEstudou, agora = Date.now()) {
+    if (!historico || typeof quandoEstudou !== 'function') return 0;
+    const ids = [], memo = new Map();
+    (questoes || []).forEach((q) => {
+        const h = historico[String(q.id)];
+        if (!h || !h.travada || h.guardadaEstudo) return;
+        const k = chaveDoAssunto(q);
+        if (!memo.has(k)) memo.set(k, quandoEstudou(q.materia, q.assunto) || {});
+        const e = memo.get(k), ult = Number(h.ultimaData) || 0;
+        if ((e.ms && e.ms > ult) || (e.dia && e.dia > diaLocal(ult))) ids.push(String(q.id));
+    });
+    return ids.length ? liberarTravadas(historico, ids, agora) : 0;
+}
 /** Assuntos com questões travadas: [{ materia, assunto, ids, n }], o que tem mais primeiro. */
 export function assuntosParaReestudar(questoes, historico) {
     const g = new Map();
     (questoes || []).forEach((q) => {
         const h = historico[String(q.id)];
-        if (!h || !h.travada) return;
+        if (!h || !h.travada || h.guardadaEstudo) return;   // v287: assunto nunca estudado não pede reestudo
         const k = chaveDoAssunto(q);
         if (!g.has(k)) g.set(k, { materia: q.materia || 'Geral', assunto: q.assunto || 'Geral', ids: [], n: 0 });
         const x = g.get(k); x.ids.push(String(q.id)); x.n++;
@@ -266,7 +284,42 @@ export function aplicarExclusoes(historico) {
     aplicarAdiadas(historico);
     aplicarTravadas(historico); // v255
     aplicarCausas(historico);   // Protocolo FocoPro (12/12): a causa do erro decide quando a questão volta
+    aplicarGuardadas(historico); // v287: assunto não estudado fica fora (por último: vale sobre as outras regras)
     return historico;
+}
+
+// v287: QUESTÕES GUARDADAS ATÉ ESTUDAR O ASSUNTO (js/assuntos-estudados.js). O app.js define a fábrica do filtro
+// quando o banco carrega. Guardada: fora da revisão (como as excluídas), lembrando como estava; quando o assunto
+// vira estudado, volta: erro volta hoje; o resto no dia que estava marcado (ou amanhã); dominada continua dominada.
+let fabricaGuarda = null;
+export function definirGuarda(fabrica) { fabricaGuarda = typeof fabrica === 'function' ? fabrica : null; }
+export function aplicarGuardadas(historico, hoje = diaLocal()) {
+    if (!historico || typeof historico !== 'object') return { guardadas: 0, voltaram: 0 };
+    const guardar = fabricaGuarda ? fabricaGuarda() : null;
+    let guardadas = 0, voltaram = 0;
+    Object.keys(historico).forEach((id) => {
+        const h = historico[id];
+        if (!h || typeof h !== 'object') return;
+        if (guardar && guardar(id)) {
+            if (h.excluidaRevisao && !h.guardadaEstudo) return;   // já está fora pela exclusão dele
+            // resposta nova numa questão já guardada (ex.: simulado): o retrato passa a ser o da resposta nova
+            if (!h.guardadaEstudo || h.revisaoEm || (h.status && h.status !== 'excluida' && h.status !== h.guardadaEstudo.status && h.status !== statusFora(h.guardadaEstudo.status)))
+                h.guardadaEstudo = { status: h.status || 'novo', revisaoEm: h.revisaoEm || null };
+            h.revisaoEm = null;
+            h.status = statusFora(h.status);
+            guardadas++;
+        } else if (h.guardadaEstudo) {
+            const a = h.guardadaEstudo;
+            delete h.guardadaEstudo;
+            voltaram++;
+            if (h.excluidaRevisao) return;
+            if (h.ultimaResposta === 'errado') { h.status = 'erro'; h.revisaoEm = hoje; h.nivel = 0; }
+            else if (a.status === 'dominada' || a.status === 'superado') { h.status = a.status; h.revisaoEm = a.revisaoEm || null; }
+            else if (a.status && a.status !== 'excluida') { h.status = a.status; h.revisaoEm = a.revisaoEm && a.revisaoEm > hoje ? a.revisaoEm : somarDias(hoje, 1); }
+            else { h.status = h.tentativas ? 'acerto' : 'novo'; h.revisaoEm = somarDias(hoje, 1); }
+        }
+    });
+    return { guardadas, voltaram };
 }
 
 /** Tira a questão da revisão. Guarda como ela estava para poder devolver. */

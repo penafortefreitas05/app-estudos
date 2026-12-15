@@ -19,7 +19,7 @@ export const LOJAS = {
     cartoes: 'focopro_cartoes_memoria',
     causas: 'focopro_causas_erro',
     lab_itens: 'focopro_lab_itens_prova',
-    provas: 'focopro_provas_mes',
+    provas: 'focopro_provas_mes', estudados: 'focopro_assuntos_estudados',
 };
 export const CHAVE_ESPELHO = 'focopro_sync_espelho';   // { userId, cursor, itens: { 'chave|item': marca } }
 const LOTE = 200;

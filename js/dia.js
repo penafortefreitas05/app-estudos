@@ -70,7 +70,7 @@ export function passosDoTipo(tipo, reestudar = null, anotacoes = null) {
         miolo.unshift({ id: 'anotacoes', titulo: `Revisar ${anotacoes.lote === 1 ? 'a anotação' : `as ${anotacoes.lote} anotações`} do dia`, ajuda: 'Responda de cabeça antes de abrir cada resumo.' });
     }
     if (reestudar && reestudar.n > 0 && (tipo === 'novo' || tipo === 'erros')) {
-        miolo.splice(miolo[0] && miolo[0].id === 'anotacoes' ? 1 : 0, 0, { id: 'reestudar', titulo: 'Reestudar o assunto travado', ajuda: `${reestudar.assunto}: ${reestudar.nAssunto} ${reestudar.nAssunto === 1 ? 'questão errada' : 'questões erradas'} 3 vezes. Leia os cartões e toque em "Estudei".` });
+        miolo.splice(miolo[0] && miolo[0].id === 'anotacoes' ? 1 : 0, 0, { id: 'reestudar', titulo: 'Reestudar o assunto travado', ajuda: `${reestudar.assunto}: ${reestudar.nAssunto} ${reestudar.nAssunto === 1 ? 'questão errada' : 'questões erradas'} 3 vezes. Leia os cartões do assunto: o passo some sozinho.` });
     }
     return [ESPINHA_INICIO, ...miolo, ESPINHA_FIM];
 }
@@ -85,7 +85,7 @@ export function numerosDoDia({ historico = {}, retestesVencidos = 0, anotacoesVe
     let cadernoAberto = 0, errosCerteza3d = 0, travadas = 0;
     const limite3d = agora - 3 * 86400000;
     Object.values(historico || {}).forEach((h) => {
-        if (!h || h.excluidaRevisao) return;
+        if (!h || h.excluidaRevisao || h.guardadaEstudo) return;
         const errou = h.ultimaResposta === 'errado';
         if (h.travada) travadas++;
         else if (errou && (h.erros || 0) > 0) cadernoAberto++; // travadas vão para o Reestudar, não pesam no Caderno

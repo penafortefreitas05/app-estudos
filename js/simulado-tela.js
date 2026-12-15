@@ -832,7 +832,7 @@ function htmlQuedas(resultado, anteriores) {
     </section>`;
 }
 
-export function abrirResultado(resultado, anteriores = [], { aoRefazer, aoCaderno, aoNovo } = {}) {
+export function abrirResultado(resultado, anteriores = [], { aoRefazer, aoCaderno, aoNovo, guardados = 0 } = {}) {
     if (document.querySelector('.sm-tela')) document.querySelector('.sm-tela').remove();
     const p = percentual(resultado);
     const comparacao = textoComparacao(p, anteriores);
@@ -867,6 +867,7 @@ export function abrirResultado(resultado, anteriores = [], { aoRefazer, aoCadern
                 ${htmlPorMateria(resultado.porMateria)}
             </section>
             ${htmlQuedas(resultado, anteriores)}
+            ${guardados ? `<p class="sm-guardados">${icone('anotacao')}${guardados === 1 ? '1 erro é de assunto que você ainda não estudou: fica guardado' : `${guardados} erros são de assuntos que você ainda não estudou: ficam guardados`} e entra na revisão quando você estudar o assunto.</p>` : ''}
             <section class="sm-sec sm-acoes">
                 <button type="button" class="sm-comecar" data-sm="correcao">Ver a correção, questão a questão</button>
                 ${refazer.length ? `<button type="button" class="sm-sec-btn" data-sm="refazer">Refazer o que errei no Foco (${refazer.length})</button>` : ''}

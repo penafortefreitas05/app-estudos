@@ -69,7 +69,7 @@ const nomeTipo = (id) => (TIPOS_ERRO.find((t) => t.id === id) || {}).nome || '';
  * opcoes.aoMudar(): chamada depois de tirar/devolver (o app salva o histórico e atualiza os números)
  * opcoes.naFila(id): a questão está na fila de hoje?
  */
-export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => {}, naFila = () => false, bloco = null, aoBloco = () => {} }) {
+export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => {}, naFila = () => false, bloco = null, aoBloco = () => {}, limpeza = null }) {
     if (document.querySelector('.rv-tela')) return;
     const focoAntes = document.activeElement;
     let aba = 'hoje', materia = '', tipo = '', busca = '', mostrando = PAGINA;
@@ -96,6 +96,12 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
             <button type="button" class="ce-sair" data-rv="fechar" aria-label="Fechar as revisões">${icone('fechar')}</button>
         </header>
         <div class="ce-corpo">
+            ${limpeza ? `<section class="rv-limpeza${limpeza.feita ? ' rv-limpeza-feita' : ''}" aria-label="Limpar a revisão">
+                <p class="rv-limpeza-txt">${limpeza.feita
+                    ? `${limpeza.guardadas ? `<b>${plural(limpeza.guardadas, 'questão guardada', 'questões guardadas')}</b> até você estudar o assunto.` : '<b>Revisão limpa:</b> só assuntos que você estudou.'} Elas voltam quando você abre os cartões do assunto ou marca "Aprendi".`
+                    : '<b>Tem questão de assunto que você nunca estudou na revisão?</b> Marque o que você já estudou e o resto fica guardado até você estudar.'}</p>
+                <button type="button" class="rv-limpeza-btn" data-rv="limpar">${limpeza.feita ? 'Rever a limpeza' : 'Limpar a revisão'}</button>
+            </section>` : ''}
             <section class="rv-hero" hidden></section>
             ${bloco ? `<section class="rv-bloco" aria-label="Bloco do dia">
                 <p class="rv-bloco-rotulo">Bloco do dia</p>
@@ -343,6 +349,7 @@ export function abrirRevisoes({ questoes, historico, aoRefazer, aoMudar = () => 
         if (!alvo) return;
         const acao = alvo.dataset.rv;
         if (acao === 'fechar') return fechar();
+        if (acao === 'limpar' && limpeza) { fechar(); return limpeza.aoLimpar(); }   // v287
         if (acao === 'aba') { aba = alvo.dataset.v; materia = ''; tipo = ''; mostrando = PAGINA; editando = confirmando = null; aviso = ''; return desenhar(); }
         if (acao === 'materia') { materia = alvo.dataset.v; mostrando = PAGINA; return desenhar(); }
         if (acao === 'mais') { mostrando += PAGINA; return desenhar(); }
