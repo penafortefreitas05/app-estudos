@@ -106,5 +106,15 @@ const anx = M.andamento(sx, { hoje: '2026-12-17', dias: {}, missoes: () => ({ la
 t('andamento das metas da prioridade', anx.extras.map(x => [x.tipo, x.feitas, x.feito]), [['cartoes', 95, true], ['bolso', 4, false]]);
 t('extras contam no total', anx.total, 2 + 3 + 1 + 1 + 2);
 
+// ----- v290: assuntos dentro da matéria no reforço -----
+const f1 = M.focoDaMateria('ES', { fracos: [{ assunto: 'Scrum', a: 1, t: 4 }], regra3: [{ materia: 'ES', assunto: 'Testes', estado: 'repete' }, { materia: 'ES', assunto: 'Scrum', estado: 'teoria' }, { materia: 'BD', assunto: 'SQL', estado: 'repete' }], errosPorAssunto: [{ materia: 'ES', assunto: 'UML', n: 2 }, { materia: 'ES', assunto: 'Kanban', n: 1 }] });
+t('foco: simulado, Regra 3, Caderno (3 no máximo, sem repetir)', f1, [{ assunto: 'Scrum', porque: 'acertou 1 de 4 no simulado' }, { assunto: 'Testes', porque: 'Regra 3: repetir com questões novas' }, { assunto: 'UML', porque: '2 erros abertos no Caderno' }]);
+const f2 = M.focoDaMateria('Redes', { assuntos, ordem, estudado: (m, a) => a === 'Fundamentos', usados: new Set(['Redes|Roteamento']) });
+t('foco sem sinais: próximo não estudado (fora os novos da semana)', f2, [{ assunto: 'Protocolos', porque: 'próximo assunto que você ainda não estudou', estudar: true }]);
+const pq = M.proporSemana({ ...base, quedas: [{ materia: 'Redes', queda: 30, assuntos: [{ assunto: 'Roteamento', a: 0, t: 3 }] }] });
+t('reforço da queda traz o foco', pq.reforcar[0].foco, [{ assunto: 'Roteamento', porque: 'acertou 0 de 3 no simulado' }, { assunto: 'Fundamentos', porque: 'Regra 3: repetir com questões novas' }]);
+t('item com assunto não ganha foco', pq.reforcar.filter(x => x.assunto).every(x => !x.foco), true);
+t('o campo fracos não fica guardado', 'fracos' in pq.reforcar[0], false);
+
 console.log(`metas: ${ok} ok, ${falha} falha(s)`);
 if (falha) process.exit(1);

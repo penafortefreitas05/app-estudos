@@ -128,3 +128,30 @@ export function criarFiltroGuarda(questoes) {
         };
     };
 }
+
+// ---------- v290: estudo aberto, confirmado no fim ----------
+// Abrir os cartões de um assunto não é estudar. O app guarda o que ele abriu hoje e o Bloco do dia pergunta
+// "Terminou de estudar X?". Só o "Sim, estudei" (ou o "Aprendi" no fim da leitura) conta.
+export const CHAVE_ABERTO = 'focopro_estudo_aberto';
+const hojeDia = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+export function abrirEstudo(materia, assunto, agora = new Date()) {
+    try { localStorage.setItem(CHAVE_ABERTO, JSON.stringify({ materia, assunto, dia: hojeDia(agora), em: agora.getTime() })); } catch (e) { /* segue */ }
+}
+/** O estudo aberto hoje e ainda não confirmado (ou null). */
+export function estudoAberto(agora = new Date()) {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem(CHAVE_ABERTO) || 'null'); } catch (e) { v = null; }
+    if (!v || v.dia !== hojeDia(agora) || !v.materia) return null;
+    const d = lerEstudados()[idDoAssunto(chave(v.materia, v.assunto))];
+    if (d && d.sim && Number(d.em) >= Number(v.em)) return null;   // já confirmou depois de abrir
+    return v;
+}
+export function fecharEstudo() { try { localStorage.removeItem(CHAVE_ABERTO); } catch (e) { /* segue */ } }
+/** "Sim, estudei": conta como estudado agora (libera as travadas e as guardadas do assunto). */
+export function confirmarEstudo(materia, assunto, agora = Date.now()) {
+    if (!materia || !assunto) return;
+    fecharEstudo();
+    const v = lerEstudados(), k = chave(materia, assunto);
+    v[idDoAssunto(k)] = { k, sim: true, em: agora };   // sempre com o momento de agora (vale depois do último erro)
+    gravar(v);                                          // avisa o app (focopro:estudado): travadas e guardadas voltam
+}

@@ -97,5 +97,16 @@ t('estudou no mesmo dia do erro (só o dia): segue travada', ht[3].travada, true
 t('com o momento exato depois do erro: libera', R.liberarPorEstudo(ht, questoes, () => ({ ms: ontemMs + 60000 })), 1);
 t('Reestudar ignora guardada', R.assuntosParaReestudar(questoes, { 5: { travada: true, guardadaEstudo: { status: 'erro' } } }).length, 0);
 
+// 10. v290: estudo aberto só conta com a confirmação
+E.abrirEstudo('ES', 'Scrum', new Date('2026-12-15T18:00:00'));
+t('aberto hoje', E.estudoAberto(new Date('2026-12-15T18:10:00')).assunto, 'Scrum');
+t('aberto não vale amanhã', E.estudoAberto(new Date('2026-12-16T09:00:00')), null);
+t('abrir não marca estudado', E.decisao('ES', 'Scrum'), undefined);
+E.confirmarEstudo('ES', 'Scrum', Date.parse('2026-12-15T18:20:00'));
+t('confirmado: some o aberto', E.estudoAberto(new Date('2026-12-15T18:21:00')), null);
+t('confirmado: estudado com o momento', [E.decisao('ES', 'Scrum'), E.lerEstudados()[E.idDoAssunto('ES|Scrum')].em], [true, Date.parse('2026-12-15T18:20:00')]);
+E.confirmarEstudo('ES', 'Scrum', Date.parse('2026-12-15T19:00:00'));
+t('confirmar de novo renova o momento', E.lerEstudados()[E.idDoAssunto('ES|Scrum')].em, Date.parse('2026-12-15T19:00:00'));
+
 console.log(`estudados: ${ok} ok, ${falha} falha(s)`);
 if (falha) process.exit(1);

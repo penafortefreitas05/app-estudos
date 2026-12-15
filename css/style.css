@@ -4331,3 +4331,14 @@ body.rel-aberta .dica-card { display: none; }
 .ms-contexto { display: flex; align-items: center; gap: var(--e-2); margin: var(--e-2) 0 0; font-size: var(--t-sm); color: var(--c-texto-2); }
 .ms-contexto .ic { width: 16px; height: 16px; color: var(--c-texto-3); flex: none; }
 @media (max-width: 599px) { .ms-chip { flex: 1 1 calc(50% - var(--e-2)); } }
+
+/* v290: confirmação do estudo no fim e assuntos dentro da matéria no reforço */
+.bd-confirmar { border-color: color-mix(in srgb, var(--c-alerta) 50%, var(--c-borda)); background: color-mix(in srgb, var(--c-alerta) 6%, var(--c-superficie)); }
+.bd-confirmar .bd-h { display: flex; align-items: center; gap: var(--e-2); }
+.bd-confirmar .bd-h .ic { width: 18px; height: 18px; color: var(--c-alerta); }
+.bd-confirmar .bd-acoes { flex-wrap: wrap; align-items: center; }
+.ms-foco { margin: var(--e-2) 0 0; padding: var(--e-2) 0 0; border-top: 1px dashed var(--c-borda); }
+.ms-foco-rot { display: block; margin-bottom: var(--e-1); font-size: var(--t-xs); font-weight: 700; color: var(--c-texto-3); }
+.ms-foco ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-1); }
+.ms-foco li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); flex-wrap: wrap; font-size: var(--t-sm); line-height: 1.4; color: var(--c-texto-2); }
+.ms-foco li b { color: var(--c-texto); font-weight: 600; }

@@ -144,8 +144,15 @@ export function proporSemana(e) {
 
     // reforçar: queda do simulado → Regra 3 → atrasada; matérias diferentes
     const reforcar = [], matRef = new Set();
-    const por = (x) => { if (reforcar.length >= MAX_REFORCAR || matRef.has(x.materia)) return; matRef.add(x.materia); reforcar.push({ ...x, erros: erros(x.materia, x.assunto || null) }); };
-    (e.quedas || []).slice().sort((a, b) => b.queda - a.queda).forEach((q) => por({ materia: q.materia, assunto: null, motivo: 'queda', texto: `caiu ${q.queda} pontos no último simulado` }));
+    const por = (x) => {
+        if (reforcar.length >= MAX_REFORCAR || matRef.has(x.materia)) return;
+        matRef.add(x.materia);
+        // v290: matéria inteira (queda, atrasada) diz QUAIS assuntos treinar dentro dela
+        const foco = x.assunto ? undefined : focoDaMateria(x.materia, { fracos: x.fracos, regra3: e.regra3, errosPorAssunto: e.errosPorAssunto, assuntos: e.assuntos, ordem: e.ordem, estudado, usados });
+        const { fracos, ...resto } = x;
+        reforcar.push({ ...resto, erros: erros(x.materia, x.assunto || null), ...(foco ? { foco } : {}) });
+    };
+    (e.quedas || []).slice().sort((a, b) => b.queda - a.queda).forEach((q) => por({ materia: q.materia, assunto: null, motivo: 'queda', texto: `caiu ${q.queda} pontos no último simulado`, fracos: q.assuntos }));
     (e.regra3 || []).filter((x) => R3_REFORCAR[x.estado])
         .sort((a, b) => (posAtr.has(a.materia) ? posAtr.get(a.materia) : 99) - (posAtr.has(b.materia) ? posAtr.get(b.materia) : 99))
         .forEach((x) => por({ materia: x.materia, assunto: x.assunto, motivo: x.estado, texto: `a Regra 3 manda ${R3_REFORCAR[x.estado]}` }));
@@ -184,6 +191,30 @@ export function aplicarContexto(s, contexto) {
     if (c.foco === 'cartoes') extras.push({ tipo: 'cartoes', meta: Math.max(15, arred5(b.dias * CARTOES_POR_DIA * fator)) });
     if (c.onde === 'celular') extras.push({ tipo: 'bolso', meta: Math.max(3, b.dias) });
     return { ...s, contexto: c, horasDia, questoes: { meta, novas }, extras };
+}
+
+/**
+ * v290: dentro de uma matéria, quais assuntos treinar (até 3), na ordem: os que mais erraram no último simulado,
+ * os que a Regra 3 manda voltar à teoria/repetir, os com erros abertos no Caderno; sem nada disso, o próximo
+ * assunto da ordem didática que ele ainda não estudou (fora os já escolhidos como novos da semana).
+ * Devolve [{ assunto, porque }].
+ */
+export function focoDaMateria(materia, d = {}) {
+    const r = [], vistos = new Set();
+    const add = (assunto, porque) => { if (!assunto || vistos.has(assunto) || r.length >= 3) return; vistos.add(assunto); r.push({ assunto, porque }); };
+    (d.fracos || []).forEach((x) => add(x.assunto, `acertou ${x.a} de ${x.t} no simulado`));
+    (d.regra3 || []).filter((x) => x.materia === materia && R3_REFORCAR[x.estado]).forEach((x) => add(x.assunto, `Regra 3: ${R3_REFORCAR[x.estado]}`));
+    (d.errosPorAssunto || []).filter((x) => x.materia === materia && x.n > 0).sort((a, b) => b.n - a.n)
+        .forEach((x) => add(x.assunto, `${x.n} ${x.n === 1 ? 'erro aberto' : 'erros abertos'} no Caderno`));
+    if (!r.length) {
+        const ordem = (d.ordem && d.ordem[materia]) || [];
+        const pos = (a) => { const i = ordem.indexOf(a.assunto); return i < 0 ? 999 : i; };
+        const est = typeof d.estudado === 'function' ? d.estudado : () => false;
+        const prox = (d.assuntos || []).filter((a) => a.materia === materia && (a.nCartoes > 0 || a.nQuestoes > 0) && !(d.usados && d.usados.has(`${a.materia}|${a.assunto}`)))
+            .map((a, i) => ({ a, i })).sort((x, y) => pos(x.a) - pos(y.a) || x.i - y.i).map((x) => x.a).find((a) => !est(a.materia, a.assunto));
+        if (prox) { add(prox.assunto, 'próximo assunto que você ainda não estudou'); r[r.length - 1].estudar = true; }
+    }
+    return r;
 }
 
 /**

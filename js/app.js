@@ -2099,6 +2099,7 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         aoRever: (b) => abrirEscolhaAprender({ materia: b.materia, assunto: b.assunto }),
         // v288: metas da semana (quando estudou o assunto; mudou a semana → nuvem)
         quandoEstudou: (m, a) => quandoEstudouAssunto(m, a),
+        jaViu: (m, a) => { const q = quandoEstudouAssunto(m, a, lerAprendidos(), lerEstudados(), lerMemoria(), true); return Boolean(q.ms || q.dia); },
         aoMudarMetas: () => { sincronizarEstadoEstudo(true); },
         aoPraticar: (b) => praticarAssunto(b.materia, b.assunto),
         // v282 ("Agora"): horas do perfil, Laboratório da área e o jogo
@@ -2756,12 +2757,14 @@ async function prepararCartoesDoAssunto() {
     } catch (e) { idsCartoesDoAssunto = new Map(); }
     if (liberarTravadasPorEstudo(false)) { salvarHistorico(historico); atualizarPlacar(historico, questoes); }
 }
-function quandoEstudouAssunto(materia, assunto, apr = lerAprendidos(), est = lerEstudados(), mem = lerMemoria()) {
+// v290 (pedido dele): estudado = CONFIRMADO ("Aprendi" no fim da leitura, "Sim, estudei" no Bloco, "Já sei" na abertura,
+// limpeza da revisão). Abrir ou ver cartões não conta mais. comCartoes: só para "já viu o assunto" (proposta da semana).
+function quandoEstudouAssunto(materia, assunto, apr = lerAprendidos(), est = lerEstudados(), mem = lerMemoria(), comCartoes = false) {
     const k = `${materia}|${assunto}`;
     let ms = 0, dia = '';
-    const a = apr[k]; if (a && a.data) dia = a.data;
+    const a = apr[k]; if (a && a.data) { dia = a.data; ms = Math.max(ms, Number(a.em) || 0); }
     const e = est[idDoAssunto(k)]; if (e && e.sim) ms = Math.max(ms, Number(e.em) || 0);
-    ((idsCartoesDoAssunto && idsCartoesDoAssunto.get(k)) || []).forEach((id) => {
+    if (comCartoes) ((idsCartoesDoAssunto && idsCartoesDoAssunto.get(k)) || []).forEach((id) => {
         const c = mem[id]; if (!c) return;
         ms = Math.max(ms, Number(c.em) || 0);
         const ult = Array.isArray(c.hist) && c.hist.length ? c.hist[c.hist.length - 1].d : c.visto;
