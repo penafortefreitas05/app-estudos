@@ -71,11 +71,12 @@ export function abrirBlocoDoDia(ctx) {
     el.setAttribute('aria-modal', 'true');
     el.setAttribute('aria-labelledby', 'bd-titulo');
     el.innerHTML = `
-        <header class="ce-topo">
-            <div>
+        <header class="ce-topo bd-topo">
+            <div class="bd-topo-txt">
                 <h2 id="bd-titulo" class="ce-titulo">${icone('alvo', 'ic-azul')}Bloco do dia</h2>
-                <p class="ce-sub" aria-live="polite">O plano de hoje: o tipo do dia e os passos, na ordem.</p>
+                <p class="ce-sub bd-topo-sub" aria-live="polite">O plano de hoje: o tipo do dia e os passos, na ordem.</p>
             </div>
+            <div class="bd-topo-metas"></div>
             <button type="button" class="ce-sair" data-bd="fechar" aria-label="Fechar o bloco do dia">${icone('fechar')}</button>
         </header>
         <div class="ce-corpo bd-corpo"></div>`;
@@ -146,27 +147,35 @@ export function abrirBlocoDoDia(ctx) {
     }
 
     // ----- Partes da tela -----
-    function htmlRetestes() {
-        const hoje = diaDeHoje();
-        const d = retestesDoDia(ctx.retestes(), hoje);
+    function partesRetestes() {
+        const d = retestesDoDia(ctx.retestes(), diaDeHoje());
         const linha = (r, tipo) => `
             <div class="bd-reteste ${tipo}">
                 <div class="bd-reteste-txt"><b>${esc(r.assunto)}</b><span>${esc(r.materia)} · ${tipo === 'atrasado' ? 'atrasado, era ' : (tipo === 'hoje' ? 'hoje, ' : 'em ')}${formatarDiaBR(r.data)}${r.pendente ? ' · aguardando sinal' : ''}</span></div>
                 <div class="bd-reteste-acoes">
-                    <button type="button" class="ce-btn principal" data-bd="abrir-reteste" data-id="${esc(r.id)}">Abrir bloco</button>
+                    <button type="button" class="ce-btn${tipo === 'proximo' ? '' : ' principal'}" data-bd="abrir-reteste" data-id="${esc(r.id)}">Abrir bloco</button>
                     <button type="button" class="ce-btn" data-bd="feito-reteste" data-id="${esc(r.id)}">Feito</button>
                     <button type="button" class="ce-btn" data-bd="apagar-reteste" data-id="${esc(r.id)}" aria-label="Apagar o reteste de ${esc(r.assunto)}" title="Apagar">${icone('fechar')}</button>
                 </div>
             </div>`;
-        const vencidos = d.atrasados.length + d.hoje.length;
-        const fila = Number(ctx.filaDeHoje()) || 0;
-        const partes = [
-            ...d.atrasados.map((r) => linha(r, 'atrasado')),
-            ...d.hoje.map((r) => linha(r, 'hoje'))
-        ];
-        const proximos = d.proximos.length
-            ? `<p class="bd-sub">Próximos 7 dias</p>${d.proximos.map((r) => linha(r, 'proximo')).join('')}` : '';
-        const vazio = !partes.length ? '<p class="bd-vazio">Nenhum reteste para hoje.</p>' : '';
+        return { d, linha };
+    }
+    // v293: retestes vencidos (atrasados e de hoje) são uma decisão: ficam no alto da coluna principal, só quando existem
+    function htmlRetestesHoje() {
+        const { d, linha } = partesRetestes();
+        const partes = [...d.atrasados.map((r) => linha(r, 'atrasado')), ...d.hoje.map((r) => linha(r, 'hoje'))];
+        if (!partes.length) return '';
+        return `
+            <section class="bd-sec bd-decisao bd-ret-hoje" aria-labelledby="bd-h-revisar">
+                <h3 id="bd-h-revisar" class="bd-h">${partes.length === 1 ? 'Reteste para hoje' : `${partes.length} retestes para hoje`}</h3>
+                ${partes.join('')}
+            </section>`;
+    }
+    // v293: os próximos retestes e o "Marcar reteste" ficam no rodapé da coluna de contexto
+    function htmlRetestes() {
+        const hoje = diaDeHoje();
+        const { d, linha } = partesRetestes();
+        const proximos = d.proximos.map((r) => linha(r, 'proximo')).join('');
         const form = formAberto ? `
             <div class="bd-form">
                 <button type="button" class="ce-btn" data-bd="escolher-reteste">${novoReteste.assunto ? esc(novoReteste.assunto) : 'Escolher o assunto'}</button>
@@ -180,13 +189,12 @@ export function abrirBlocoDoDia(ctx) {
                     <button type="button" class="ce-btn principal" data-bd="salvar-reteste">Salvar reteste</button>
                     <button type="button" class="ce-btn" data-bd="cancelar-reteste">Cancelar</button>
                 </div>
-            </div>` : `<button type="button" class="ce-btn" data-bd="novo-reteste">+ Marcar reteste</button>`;
+            </div>` : `<button type="button" class="bd-link" data-bd="novo-reteste">+ Marcar reteste</button>`;
+        if (!proximos && !formAberto) return `<p class="bd-rodape">${form}</p>`;
         return `
-            <section class="bd-sec" aria-labelledby="bd-h-revisar">
-                <h3 id="bd-h-revisar" class="bd-h">Revisar hoje e retestes</h3>
-                <p class="bd-linha">${fila ? `<b>${fila}</b> ${fila === 1 ? 'questão vence' : 'questões vencem'} na fila de hoje` : 'Nenhuma questão vencida na fila de hoje'}${fila ? ` <button type="button" class="bd-link" data-bd="fila">Abrir a fila</button>` : ''}</p>
-                <p class="bd-linha">${vencidos ? `<b>${vencidos}</b> ${vencidos === 1 ? 'reteste' : 'retestes'} para hoje ou atrasados` : 'Sem retestes vencidos'}</p>
-                ${partes.join('')}${vazio}${proximos}
+            <section class="bd-sec bd-retestes" aria-labelledby="bd-h-ret">
+                <h3 id="bd-h-ret" class="bd-h">${formAberto ? 'Marcar reteste' : 'Próximos retestes'}</h3>
+                ${proximos}
                 ${form}
             </section>`;
     }
@@ -195,48 +203,73 @@ export function abrirBlocoDoDia(ctx) {
         const b = ctx.bloco();
         if (!b) {
             return `
-            <section class="bd-sec" aria-labelledby="bd-h-bloco">
-                <h3 id="bd-h-bloco" class="bd-h">Bloco de hoje</h3>
-                <p class="bd-linha">Você ainda não escolheu o assunto de hoje. O app mostra só ele no Caderno, no Aprender e nas questões.</p>
-                ${(() => { const a = atrasadasPelaProva(); return a.length ? `<p class="bd-linha bd-prioridade">${icone('alvo')}<span>Pelo peso da prova, a prioridade é <b>${esc(a[0].materia)}</b> (${razaoTexto(a[0].razao)} do que a prova pede). As atrasadas aparecem primeiro na lista.</span></p>` : ''; })()}
-                <button type="button" class="ce-btn principal" data-bd="escolher-bloco">Escolher o bloco</button>
+            <section class="bd-sec bd-assunto" aria-labelledby="bd-h-bloco">
+                <h3 id="bd-h-bloco" class="bd-rot">Assunto do bloco</h3>
+                <p class="bd-linha">Nenhum assunto escolhido. Escolhido, o app mostra só ele no Caderno, no Aprender e nas questões.</p>
+                ${(() => { const a = atrasadasPelaProva(); return a.length ? `<p class="bd-linha bd-prioridade">${icone('alvo')}<span>Pela prova, a prioridade é <b>${esc(nomeCurto(a[0].materia))}</b> (${razaoTexto(a[0].razao)} do que a prova pede).</span></p>` : ''; })()}
+                <div class="bd-links"><button type="button" class="ce-btn" data-bd="escolher-bloco">Escolher o assunto</button></div>
             </section>`;
         }
         const r = resumoDoBloco(ctx.questoes(), ctx.historico(), b);
-        // v253 (R2 da auditoria): bloco escolhido em outro dia não vale em silêncio
-        const deOutroDia = b.dia && b.dia < diaDeHoje();
+        const n = (x, um, varios) => `${x} ${x === 1 ? um : varios}`;
         return `
-            <section class="bd-sec" aria-labelledby="bd-h-bloco">
-                <h3 id="bd-h-bloco" class="bd-h">Assunto do bloco${b.suspenso ? ' (suspenso)' : ''}</h3>
-                ${deOutroDia ? `<div class="bd-ontem"><p>Este assunto foi escolhido em <b>${formatarDiaBR(b.dia)}</b>. Continua nele hoje ou troca?</p><div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="continuar-bloco">Continuar hoje</button><button type="button" class="ce-btn" data-bd="escolher-bloco">Trocar</button></div></div>` : ''}
+            <section class="bd-sec bd-assunto" aria-labelledby="bd-h-bloco">
+                <h3 id="bd-h-bloco" class="bd-rot">Assunto do bloco${b.suspenso ? ' · suspenso' : ''}</h3>
                 <p class="bd-bloco-nome">${esc(b.assunto)}</p>
-                <p class="bd-linha">${esc(b.materia)}</p>
-                <p class="bd-linha"><b>${r.erros}</b> ${r.erros === 1 ? 'erro em aberto' : 'erros em aberto'}${r.erros > TETO_ERROS_BLOCO ? ` (começa pelos ${TETO_ERROS_BLOCO} primeiros)` : ''} · <b>${r.novas}</b> ${r.novas === 1 ? 'questão nova' : 'questões novas'} · ${r.total} no assunto</p>
-                <div class="bd-acoes">
+                <p class="bd-linha bd-assunto-num">${esc(nomeCurto(b.materia))} · ${n(r.erros, 'erro aberto', 'erros abertos')}${r.erros > TETO_ERROS_BLOCO ? ` (começa pelos ${TETO_ERROS_BLOCO})` : ''} · ${n(r.novas, 'nova', 'novas')} · ${r.total} no assunto</p>
+                <div class="bd-links">
                     ${b.suspenso
-        ? '<button type="button" class="ce-btn principal" data-bd="voltar">Voltar ao bloco</button>'
-        : '<button type="button" class="ce-btn" data-bd="ver-tudo">Ver tudo</button>'}
-                    <button type="button" class="ce-btn" data-bd="escolher-bloco">Trocar de bloco</button>
-                    <button type="button" class="ce-btn" data-bd="encerrar">Encerrar bloco</button>
+        ? '<button type="button" class="ce-btn" data-bd="voltar">Voltar ao bloco</button>'
+        : '<button type="button" class="bd-link" data-bd="ver-tudo">Ver tudo</button>'}
+                    <button type="button" class="bd-link" data-bd="escolher-bloco">Trocar de bloco</button>
+                    <button type="button" class="bd-link" data-bd="encerrar">Encerrar bloco</button>
                 </div>
+            </section>`;
+    }
+    // v253 (R2 da auditoria): bloco escolhido em outro dia não vale em silêncio. v293: é decisão, vai para o alto.
+    function htmlBlocoOntem() {
+        const b = ctx.bloco();
+        if (!b || !b.dia || b.dia >= diaDeHoje()) return '';
+        return `
+            <section class="bd-sec bd-decisao bd-ontem" aria-label="Assunto escolhido em outro dia">
+                <p><b>${esc(b.assunto)}</b> foi escolhido em <b>${formatarDiaBR(b.dia)}</b>. Continua nele hoje ou troca?</p>
+                <div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="continuar-bloco">Continuar hoje</button><button type="button" class="ce-btn" data-bd="escolher-bloco">Trocar</button></div>
             </section>`;
     }
 
     // v253: o tipo do dia (motor em js/dia.js) e os passos dele. Marcação: à mão ou automática (o app sabe).
+    // v293: a pendência de ontem é decisão (alto da coluna principal); os passos ficam atrás de "Ver passos".
+    function htmlPendencia() {
+        const t = ctx.tipo();
+        const pend = pendenciaDeOntem();
+        if (!pend || pend.tipo === t.tipo) return '';
+        return `
+            <section class="bd-sec bd-decisao bd-pend" aria-label="O dia de ontem">
+                <p><b>${esc(pend.nomeDia)}</b> (${esc(TIPOS[pend.tipo].dia)}) ${esc(pend.motivo)}. Hoje você mantém a sequência ou segue a semana?</p>
+                <div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="pend" data-v="manter" data-tipo="${pend.tipo}">Manter: hoje ${esc(TIPOS[pend.tipo].nome.toLowerCase())}</button><button type="button" class="ce-btn" data-bd="pend" data-v="seguir" data-tipo="${pend.tipo}">Seguir: hoje ${esc(TIPOS[t.tipo].nome.toLowerCase())}</button></div>
+            </section>`;
+    }
+    let passosAbertos = false, trocarAberto = false;
     function htmlTipo() {
         const t = ctx.tipo();
         const info = TIPOS[t.tipo];
-        const pend = pendenciaDeOntem();
-        const htmlPend = pend && pend.tipo !== t.tipo ? `
-                <div class="bd-ontem bd-pend"><p><b>${esc(pend.nomeDia)}</b> (${esc(TIPOS[pend.tipo].dia)}) ${esc(pend.motivo)}. Hoje você mantém a sequência ou segue a semana?</p>
-                    <div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="pend" data-v="manter" data-tipo="${pend.tipo}">Manter: hoje ${esc(TIPOS[pend.tipo].nome.toLowerCase())}</button><button type="button" class="ce-btn" data-bd="pend" data-v="seguir" data-tipo="${pend.tipo}">Seguir: hoje ${esc(info.nome.toLowerCase())}</button></div></div>` : '';
+        const sit = situacaoDoDia(t.tipo, ctx.auto(t.tipo));
+        const n = sit.passos.length;
+        const estado = sit.feitos === n
+            ? `<p class="bd-ok bd-tipo-estado">${icone('certo')}Concluído · ${n} de ${n}</p>`
+            : `<p class="bd-tipo-estado"><b>${sit.feitos} de ${n}</b> passos feitos</p>`;
         return `
-            <section class="bd-sec bd-tipo" aria-labelledby="bd-h-tipo">${htmlPend}
+            <section class="bd-sec bd-tipo" aria-labelledby="bd-h-tipo">
                 <p class="bd-tipo-rot">Hoje é dia de</p>
                 <h3 id="bd-h-tipo" class="bd-tipo-nome">${icTipo(t.tipo)} ${esc(info.nome)}</h3>
                 <p class="bd-linha">${esc(info.resumo[0].toUpperCase() + info.resumo.slice(1))}.</p>
-                <p class="bd-tipo-motivo">${t.trocado ? `Você trocou. O app tinha sugerido <b>${esc(TIPOS[t.sugerido].nome)}</b>: ${esc(t.motivo)}` : `Por quê: ${esc(t.motivo)}`}</p>
-                <details class="bd-trocar"><summary>Trocar o tipo de hoje</summary>
+                ${estado}
+                ${t.trocado ? `<p class="bd-tipo-motivo">Trocado por você (o app sugeria ${esc(TIPOS[t.sugerido].nome.toLowerCase())}).</p>` : ''}
+                <details class="bd-det bd-passos-det"${passosAbertos ? ' open' : ''}><summary>Ver passos</summary>
+                    ${htmlSequencia(sit)}
+                </details>
+                <details class="bd-det bd-trocar"${trocarAberto ? ' open' : ''}><summary>Trocar o tipo de hoje</summary>
+                    <p class="bd-tipo-motivo">${t.trocado ? `O app tinha sugerido <b>${esc(TIPOS[t.sugerido].nome)}</b>: ${esc(t.motivo)}` : `Por que ${esc(info.nome.toLowerCase())}: ${esc(t.motivo)}`}</p>
                     <div class="bd-trocar-op">${ORDEM_TIPOS.map((k) => `<button type="button" class="ce-chip${k === t.tipo ? ' ativo' : ''}" data-bd="tipo" data-tipo="${k}" aria-pressed="${k === t.tipo}">${icTipo(k)} ${esc(TIPOS[k].nome)}</button>`).join('')}</div>
                 </details>
             </section>`;
@@ -355,6 +388,7 @@ export function abrirBlocoDoDia(ctx) {
             linhaPassada = `<p class="ms-passada">Semana passada: ${ap.cumpridas} de ${ap.total} metas cumpridas.</p>`;
         }
         if (!sem.confirmada) {
+            resumoMetas = { confirmada: false, periodo };
             return `
             <section class="bd-sec bd-metas ms-proposta" aria-labelledby="bd-h-metas">
                 <h3 id="bd-h-metas" class="bd-h">${icone('alvo')}Metas da semana · ${periodo}</h3>
@@ -381,11 +415,12 @@ export function abrirBlocoDoDia(ctx) {
         const pct = ap.total ? Math.round((ap.cumpridas * 100) / ap.total) : 0;
         const marca = (ok) => `<span class="ms-marca${ok ? ' ok' : ''}" aria-hidden="true">${ok ? icone('certo') : ''}</span>`;
         const q = ap.questoes;
-        let fechadaHoje = false; try { fechadaHoje = localStorage.getItem(CHAVE_METAS_FECHADA) === dd.hoje; } catch (e) { /* aberta */ }
+        // v293: recolhida por padrão (o cabeçalho mostra a barra); aberta, fica aberta no resto do dia
+        let abertaHoje = false; try { abertaHoje = localStorage.getItem(CHAVE_METAS_ABERTA) === dd.hoje; } catch (e) { /* recolhida */ }
+        resumoMetas = { confirmada: true, periodo, cumpridas: ap.cumpridas, total: ap.total, pct };
         return `
-            <details class="bd-sec bd-metas ms-det"${fechadaHoje ? '' : ' open'}>
-                <summary class="ms-sum"><div class="ms-cab"><h3 id="bd-h-metas" class="bd-h">${icone('alvo')}Metas da semana · ${periodo}</h3><span class="ms-conta">${ap.cumpridas} de ${ap.total}<span class="ms-seta" aria-hidden="true"></span></span></div>
-                <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${ap.total}" aria-valuenow="${ap.cumpridas}" aria-label="Metas cumpridas"><i style="width:${pct}%"></i></div></summary>
+            <details class="bd-sec bd-metas ms-det"${abertaHoje ? ' open' : ''}>
+                <summary class="ms-sum"><div class="ms-cab"><h3 id="bd-h-metas" class="bd-h">Metas da semana<span class="ms-periodo"> · ${periodo}</span></h3><span class="ms-conta">${ap.cumpridas} de ${ap.total}<span class="ms-seta" aria-hidden="true"></span></span></div></summary>
                 ${sem.contexto ? `<p class="ms-contexto">${icone('calendario')}${esc(ONDE[sem.contexto.onde].rotulo)}${sem.contexto.onde === 'navio' ? ' · 1 h por dia' : ''} · prioridade: ${esc(FOCO[sem.contexto.foco].rotulo)}${sem.contexto.foco === 'lab' ? ` (${esc(AREAS_LAB[sem.contexto.area].nome)})` : ''}</p>` : ''}
                 ${ap.extras && ap.extras.length ? `<h4 class="ms-h">Prioridade da semana</h4>
                 <ul class="ms-lista">${ap.extras.map((x) => `
@@ -473,10 +508,17 @@ export function abrirBlocoDoDia(ctx) {
                 </div>
             </section>`;
     }
-    const CHAVE_METAS_FECHADA = 'focopro_metas_fechada';   // dia em que ele recolheu a seção (volta aberta no dia seguinte)
+    const CHAVE_METAS_ABERTA = 'focopro_metas_aberta';   // v293: dia em que ele abriu a seção (volta recolhida no dia seguinte)
+    let resumoMetas = null;
     el.addEventListener('toggle', (e) => {
-        if (!e.target.classList || !e.target.classList.contains('ms-det')) return;
-        try { if (e.target.open) localStorage.removeItem(CHAVE_METAS_FECHADA); else localStorage.setItem(CHAVE_METAS_FECHADA, diaDeHoje()); } catch (x) { /* só na tela */ }
+        const c = e.target.classList;
+        if (!c) return;
+        if (c.contains('bd-passos-det')) passosAbertos = e.target.open;
+        else if (c.contains('bd-trocar')) trocarAberto = e.target.open;
+        else if (c.contains('bd-r3-todos')) r3Aberto = e.target.open;
+        else if (c.contains('ms-det')) {
+            try { if (e.target.open) localStorage.setItem(CHAVE_METAS_ABERTA, diaDeHoje()); else localStorage.removeItem(CHAVE_METAS_ABERTA); } catch (x) { /* só na tela */ }
+        }
     }, true);
     function mudarSemana(fn) {
         const dd = dadosDaSemana();
@@ -571,10 +613,32 @@ export function abrirBlocoDoDia(ctx) {
     function htmlIAAgora(ia) {
         if (ia) return `<p class="bd-agora-ia"><span class="bd-agora-ia-rot">${icone('ia')}Por que nesta ordem</span>${esc(ia.texto)}</p>`;
         if (iaAgora.carregando) return `<p class="bd-agora-ia carregando" role="status">${icone('ia')}A IA está lendo os seus números…</p>`;
-        const erro = iaAgora.erro ? `<p class="bd-agora-ia-erro" role="alert">${esc(iaAgora.erro)}</p>` : '';
-        if (navigator.onLine === false) return `${erro}<p class="bd-linha bd-agora-ia-off">Com internet, a IA explica esta ordem.</p>`;
-        return `${erro}<button type="button" class="ce-btn bd-agora-ia-btn" data-bd="agora-ia">${icone('ia')}Por que nesta ordem? Perguntar à IA</button>`;
+        return iaAgora.erro ? `<p class="bd-agora-ia-erro" role="alert">${esc(iaAgora.erro)}</p>` : '';
     }
+    // v293: o link "Por que nesta ordem?" fica ao lado do botão do Agora
+    function linkIAAgora(ia) {
+        if (ia || iaAgora.carregando) return '';
+        if (navigator.onLine === false) return '<span class="bd-agora-ia-off">Com internet, a IA explica esta ordem.</span>';
+        return `<button type="button" class="bd-link bd-agora-ia-btn" data-bd="agora-ia">${icone('ia')}Por que nesta ordem?</button>`;
+    }
+    // v293: no "Depois, se der tempo", uma linha curta por item (o porquê inteiro fica no item principal)
+    function curto(o, e) {
+        const a = o.acao || {};
+        const mist = e.misturadas || { total: 0, feitas: 0 };
+        switch (o.id) {
+        case 'fila': return 'Erros e questões no dia certo de voltar';
+        case 'teoria': return `${nomeCurto(a.materia)} · menos de 60% na última sessão`;
+        case 'repetir': return `${nomeCurto(a.materia)} · ainda abaixo de 75% nas duas últimas sessões`;
+        case 'misturadas': return mist.feitas ? `${mist.feitas} de ${mist.total} feitas · faltam ${mist.total - mist.feitas}` : `${mist.total} questões de assuntos já estudados, sem avisar o assunto`;
+        case 'cartoes': return `${e.cartoes} para revisar${e.cartoes > LIMITE_HOJE ? ` · ${LIMITE_HOJE} por vez` : ' · poucos minutos'}`;
+        case 'simulado-queda': return 'Regra do simulado: treinar a matéria nesta semana';
+        case 'prova': return 'Prova anterior inteira, com tempo';
+        case 'bolso': return 'Banco de Dados, Redes e o Plantão de TI, no celular';
+        case 'jogo': return 'Leve, como pausa';
+        default: return String(o.id).startsWith('passo-') ? `Passo ${Math.min(e.passosFeitos + 1, e.passosTotal)} de ${e.passosTotal} de hoje` : o.porque;
+        }
+    }
+    let minutosAgora = null;
     function htmlAgora() {
         let a, e;
         try { e = estadoDoAgora(); a = montarAgora(e); } catch (err) { return ''; }
@@ -589,23 +653,31 @@ export function abrirBlocoDoDia(ctx) {
         }
         guardarUltimoAgora(e.hoje, a, ia ? ia.texto : '');
         agoraLista = [a.principal, ...a.extras].filter(Boolean);
-        const cab = '<h3 id="bd-h-agora" class="bd-h">Agora</h3>';
+        minutosAgora = a.tudoFeito ? 0 : a.minutos;
+        const cab = '<h3 id="bd-h-agora" class="sr-only">Agora</h3>';
         if (a.tudoFeito) {
-            return `<section class="bd-sec bd-agora" aria-labelledby="bd-h-agora">${cab}<p class="bd-ok">${icone('certo')}Tudo o que o app tinha para hoje está feito. Descanse ou faça um extra leve.</p></section>`;
+            return `<section class="bd-sec bd-agora" aria-labelledby="bd-h-agora">${cab}<div class="bd-agora-principal bd-agora-fim"><p class="bd-ok">${icone('certo')}Tudo o que o app tinha para hoje está feito. Descanse ou faça um extra leve.</p></div></section>`;
         }
         const p = a.principal;
-        const extras = a.extras.map((o, i) => `<li class="bd-agora-extra"><div><b>${esc(o.titulo)}</b><span>${esc(o.porque)}${o.onde ? ` (${o.onde})` : ''}</span></div>${botaoAgora(o, i + 1, false)}</li>`).join('');
+        // Misturadas e Cartões não somem: se o tempo do dia cortou, entram no fim da lista
+        const ids = new Set(agoraLista.map((o) => o.id));
+        const mist = e.misturadas || { total: 0, feitas: 0 };
+        const tambem = [];
+        if (mist.total && mist.feitas < mist.total && !ids.has('misturadas')) tambem.push({ id: 'misturadas', titulo: 'Misturadas do dia', botao: mist.feitas ? 'Continuar' : 'Começar', acao: { tipo: 'misturadas' } });
+        if (e.cartoes > 0 && !ids.has('cartoes')) tambem.push({ id: 'cartoes', titulo: 'Cartões de hoje', botao: 'Revisar', acao: { tipo: 'cartoes' } });
+        const linha = (o, i, cl = '') => `<li class="bd-agora-extra${cl}"><div><b>${esc(o.titulo)}</b><span>${esc(curto(o, e))}${o.onde ? ` · ${esc(o.onde)}` : ''}</span></div>${botaoAgora(o, i, false)}</li>`;
+        const extras = a.extras.map((o, i) => linha(o, i + 1)).join('') + tambem.map((o) => linha(o, -1, ' bd-agora-tambem')).join('');
         return `
             <section class="bd-sec bd-agora" aria-labelledby="bd-h-agora">${cab}
                 <div class="bd-agora-principal">
-                    <p class="bd-agora-rot">Faça agora · cerca de ${p.minutos} min</p>
+                    <p class="bd-agora-rot">Agora · cerca de ${p.minutos} min</p>
                     <p class="bd-agora-tit">${esc(p.titulo)}</p>
                     <p class="bd-agora-pq">${esc(p.porque)}</p>
-                    ${botaoAgora(p, 0, true)}
+                    <div class="bd-agora-linha">${botaoAgora(p, 0, true)}${linkIAAgora(ia)}</div>
+                    ${htmlIAAgora(ia)}
                 </div>
-                ${htmlIAAgora(ia)}
-                ${extras ? `<p class="bd-sem-rot">Depois, se der tempo</p><ul class="bd-agora-lista">${extras}</ul>` : ''}
-                <p class="bd-linha bd-agora-rodape">${ia ? 'Opções escolhidas pelo app com os seus dados; a ordem foi ajustada pela IA, só entre elas.' : 'Escolhido pelos seus dados, na ordem do Protocolo: revisão de hoje, assunto do dia, misturadas, cartões.'} Somando, cerca de ${a.minutos} min (seu perfil: ${estadoHoras()} h por dia).</p>
+                ${extras ? `<h3 class="bd-h bd-depois-h">Depois, se der tempo</h3><ul class="bd-agora-lista">${extras}</ul>` : ''}
+                <p class="bd-agora-rodape">Escolhido pelos seus dados${ia ? ', na ordem ajustada pela IA (só entre as opções do app)' : ', na ordem do Protocolo'} · seu perfil: ${estadoHoras()} h por dia</p>
             </section>`;
     }
 
@@ -615,56 +687,23 @@ export function abrirBlocoDoDia(ctx) {
             return misturadasDeHoje({ questoes: ctx.questoes(), historico: ctx.historico(), bloco: ctx.bloco(), atrasadas: atrasadasPelaProva().map((m) => m.materia), estudado: (m, a) => ehEstudado(m, a) });
         } catch (e) { return { ids: [] }; }
     }
-    function htmlMisturadas() {
-        if (!ctx.aoMisturadas || !(ctx.questoes() || []).length) return '';
-        const l = listaMisturadas();
-        const cab = '<h3 id="bd-h-mist" class="bd-h">Misturadas do dia</h3>';
-        if (!l.ids.length) {
-            return `<section class="bd-sec bd-mist" aria-labelledby="bd-h-mist">${cab}
-                <p class="bd-linha">Ainda não há questões novas nos assuntos que você já estudou. Elas aparecem conforme você estuda assuntos novos.</p></section>`;
-        }
-        const p = progressoMisturadas(l, ctx.historico());
-        const origem = [l.ineditas ? `${l.ineditas} ${l.ineditas === 1 ? 'nova' : 'novas'}` : '', l.retencao ? `${l.retencao} que ${l.retencao === 1 ? 'voltou' : 'voltaram'} depois de 7 dias` : ''].filter(Boolean).join(' e ');
-        return `
-            <section class="bd-sec bd-mist${p.completo ? ' feita' : ''}" aria-labelledby="bd-h-mist">
-                <div class="bd-seq-topo">${cab}<span class="bd-seq-conta">${p.feitas} de ${p.total}</span></div>
-                <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${p.total}" aria-valuenow="${p.feitas}" aria-label="Misturadas feitas"><i style="width:${Math.round((p.feitas * 100) / p.total)}%"></i></div>
-                <p class="bd-linha">${p.total} questões de ${l.assuntos} ${l.assuntos === 1 ? 'assunto' : 'assuntos'} que você já estudou (${origem}), embaralhadas e com as matérias atrasadas na prova primeiro. É o treino mais parecido com a prova: o assunto não é avisado.</p>
-                ${p.completo
-                    ? `<p class="bd-ok">${icone('certo')}Misturadas de hoje feitas.</p>`
-                    : `<div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="misturadas">${icone('repetir')}${p.feitas ? `Continuar (faltam ${p.total - p.feitas})` : `Fazer as ${p.total} misturadas`}</button></div>`}
-            </section>`;
-    }
-
-    // v280 (Aprender 3.0): cartões já lidos que venceram hoje, como pergunta (carregados depois de abrir)
+    // v280 (Aprender 3.0): cartões já lidos que venceram hoje (carregados depois de abrir). v293: entram só pelo Agora.
     let todosCartoes = null;
-    function htmlCartoesHoje() {
-        if (!todosCartoes) return '';
-        const memoria = lerMemoria();
-        if (!Object.keys(memoria).length) return '';
-        const { total } = cartoesDeHoje(todosCartoes, undefined, memoria);
-        return `
-            <section class="bd-sec bd-cartoes" aria-labelledby="bd-h-cartoes">
-                <h3 id="bd-h-cartoes" class="bd-h">Cartões de hoje</h3>
-                ${total
-                    ? `<p class="bd-linha"><b>${total}</b> ${total === 1 ? 'cartão voltou' : 'cartões voltaram'} para você puxar da memória${total > LIMITE_HOJE ? ` (${LIMITE_HOJE} por vez, cerca de 5 minutos)` : ' (poucos minutos)'}. Tente lembrar antes de virar.</p>
-                       <div class="bd-acoes"><button type="button" class="ce-btn principal" data-bd="cartoes-hoje">${icone('repetir')}Revisar ${Math.min(total, LIMITE_HOJE)} ${Math.min(total, LIMITE_HOJE) === 1 ? 'cartão' : 'cartões'}</button></div>`
-                    : '<p class="bd-linha">Nenhum cartão para hoje. Os que você lê no Aprender voltam aqui como pergunta no dia certo.</p>'}
-            </section>`;
-    }
 
     // v279: Regra 3 do Protocolo (substitui o "Onde focar" da v255): os dados decidem avançar ou repetir
-    let lista3 = [];
+    let lista3 = [], r3Aberto = false;
+    const PONTOS_R3 = [['teoria', 'voltar à teoria'], ['debate', 'para a Sala de Aula'], ['repete', 'repetir'], ['confirma', 'confirmar'], ['avanca', 'avançar']];
     function htmlRegra3() {
         const { r, velho } = dadosRegra3(ctx);
         const cab = '<h3 id="bd-h-focar" class="bd-h">Avançar ou repetir</h3>';
+        const REGRA = 'Regra 3: nas duas últimas sessões do assunto, 75% ou mais e nenhum erro com certeza → avança; 60 a 74% ou erro com certeza → repete com questões novas; abaixo de 60% → volta à teoria. Sessão = dia com 3 ou mais questões novas ou que voltaram depois de 7 dias.';
         if (velho && !r.lista.length) {
             return `<section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">${cab}
-                <p class="bd-linha">Para decidir por assunto, o app precisa ler o seu histórico na nuvem uma vez. Com internet, isso acontece sozinho ao abrir esta tela ou os Relatórios.</p></section>`;
+                <p class="bd-linha">Com internet, o app lê o seu histórico uma vez e decide por assunto.</p></section>`;
         }
         if (!r.lista.length) {
             return `<section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">${cab}
-                <p class="bd-linha">Ainda nenhum assunto com sessão: uma sessão é um dia com 3 ou mais questões novas (ou que voltaram depois de 7 dias) no mesmo assunto.</p></section>`;
+                <p class="bd-linha">Ainda nenhum assunto com sessão (3 ou mais questões novas no mesmo dia e assunto).</p></section>`;
         }
         const posAtr = new Map(atrasadasPelaProva().map((m, i) => [m.materia, i]));
         const pa = (x) => (posAtr.has(x.materia) ? posAtr.get(x.materia) : 99);
@@ -675,26 +714,28 @@ export function abrirBlocoDoDia(ctx) {
         lista3 = [...acao.slice(0, 6), ...confirma.slice(0, 4)];
         const botao = (x, i) => {
             if (x.estado === 'teoria' || x.estado === 'debate') return `<button type="button" class="bd-mini" data-bd="r3-ir" data-i="${i}">${icone('livro')}Teoria</button>`;
-            return x.novas ? `<button type="button" class="bd-mini principal" data-bd="r3-praticar" data-i="${i}">${icone('repetir')}Praticar</button>` : '';
+            return x.novas ? `<button type="button" class="bd-mini" data-bd="r3-praticar" data-i="${i}">${icone('repetir')}Praticar</button>` : '';
         };
         const extra = (x) => {
             if (x.estado === 'debate') return ' Leve este assunto para a Sala de Aula: explique sem olhar e deixe a Sala cobrar.';
             if ((x.estado === 'repete' || x.estado === 'confirma') && !x.novas) return ' Sem questões novas no banco: a próxima sessão vem das que voltarem depois de 7 dias.';
-            if (x.estado === 'teoria') return ' Releia a teoria antes de fazer mais questões.';
             return '';
         };
-        const linha = (x, i) => `<li class="bd-focar-li bd-r3-${x.estado}"><div><b>${esc(x.assunto)}</b><em class="bd-r3-tag">${esc(ESTADOS[x.estado].rotulo)}</em>
-            <span>${esc(x.materia)}${posAtr.has(x.materia) ? ' · matéria atrasada na prova' : ''} · ${esc(x.motivo)}.${esc(extra(x))}${x.novas ? ` ${x.novas} ${x.novas === 1 ? 'questão nova' : 'questões novas'} no banco.` : ''}</span></div>${botao(x, i)}</li>`;
+        const ponto = (k) => `<i class="bd-ponto bd-ponto-${k}" aria-hidden="true"></i>`;
+        const linha = (x, i) => `<li class="bd-focar-li bd-r3-${x.estado}"><div><b>${ponto(x.estado)}${esc(x.assunto)}</b>
+            <span>${esc(ESTADOS[x.estado].rotulo)} · ${esc(nomeCurto(x.materia))}${posAtr.has(x.materia) ? ' (atrasada na prova)' : ''} · ${esc(x.motivo)}.${esc(extra(x))}${x.novas ? ` ${x.novas} ${x.novas === 1 ? 'questão nova' : 'questões novas'} no banco.` : ''}</span></div>${botao(x, i)}</li>`;
         const c = r.contagem;
-        const resumo = [['teoria', 'voltar à teoria'], ['debate', 'para a Sala de Aula'], ['repete', 'repetir'], ['confirma', 'confirmar'], ['avanca', 'avançar']]
-            .filter(([k]) => c[k]).map(([k, t]) => `<span class="bd-r3-n bd-r3-${k}"><b>${c[k]}</b> ${t}</span>`).join('');
+        const resumo = PONTOS_R3.filter(([k]) => k !== 'debate' || c[k])
+            .map(([k, t]) => `<span class="bd-r3-n bd-r3-${k}">${ponto(k)}<b>${c[k] || 0}</b> ${t}</span>`).join('');
         return `
             <section class="bd-sec bd-focar" aria-labelledby="bd-h-focar">${cab}
                 <p class="bd-r3-resumo">${resumo}</p>
-                ${acao.length ? `<p class="bd-sem-rot">Antes de assunto novo</p><ul class="bd-reest-lista">${acao.slice(0, 6).map((x, i) => linha(x, i)).join('')}</ul>${acao.length > 6 ? `<p class="bd-linha">E mais ${acao.length - 6}.</p>` : ''}` : '<p class="bd-linha">Nenhum assunto precisa voltar: pode seguir com assunto novo.</p>'}
-                ${confirma.length ? `<p class="bd-sem-rot">Falta 1 sessão para avançar</p><ul class="bd-reest-lista">${confirma.slice(0, 4).map((x, i) => linha(x, acao.slice(0, 6).length + i)).join('')}</ul>` : ''}
-                ${avanca.length ? `<details class="bd-r3-ok"><summary>${avanca.length} ${avanca.length === 1 ? 'assunto pode' : 'assuntos podem'} avançar</summary><ul class="bd-reest-lista">${avanca.map((x) => `<li class="bd-focar-li"><div><b>${esc(x.assunto)}</b><span>${esc(x.materia)} · ${esc(x.motivo)}.</span></div></li>`).join('')}</ul></details>` : ''}
-                <p class="bd-linha">Regra 3: nas duas últimas sessões do assunto, 75% ou mais e nenhum erro com certeza → avança; 60 a 74% ou erro com certeza → repete com questões novas; abaixo de 60% → volta à teoria. Sessão = dia com 3 ou mais questões novas ou que voltaram depois de 7 dias.</p>
+                <details class="bd-det bd-r3-todos"${r3Aberto ? ' open' : ''}><summary>Ver todos (${r.lista.length})</summary>
+                    ${acao.length ? `<p class="bd-sem-rot">Antes de assunto novo</p><ul class="bd-reest-lista">${acao.slice(0, 6).map((x, i) => linha(x, i)).join('')}</ul>${acao.length > 6 ? `<p class="bd-linha">E mais ${acao.length - 6}.</p>` : ''}` : '<p class="bd-linha">Nenhum assunto precisa voltar: pode seguir com assunto novo.</p>'}
+                    ${confirma.length ? `<p class="bd-sem-rot">Falta 1 sessão para avançar</p><ul class="bd-reest-lista">${confirma.slice(0, 4).map((x, i) => linha(x, acao.slice(0, 6).length + i)).join('')}</ul>` : ''}
+                    ${avanca.length ? `<p class="bd-sem-rot">Podem avançar</p><ul class="bd-reest-lista">${avanca.map((x) => `<li class="bd-focar-li"><div><b>${ponto('avanca')}${esc(x.assunto)}</b><span>${esc(nomeCurto(x.materia))} · ${esc(x.motivo)}.</span></div></li>`).join('')}</ul>` : ''}
+                    <p class="bd-regra">${esc(REGRA)}</p>
+                </details>
             </section>`;
     }
     const ACAO_PASSO = {
@@ -703,11 +744,8 @@ export function abrirBlocoDoDia(ctx) {
         anotacoes: ['anotacoes', 'Abrir as anotações'], simulado: ['simulado', 'Abrir o Simulado'], analise: ['caderno-geral', 'Abrir o Caderno'],
         cartao: ['aprender', 'Abrir o Aprender'], reestudar: ['reestudar-ir', 'Ler no Aprender']
     };
-    function htmlSequencia() {
-        const t = ctx.tipo();
+    function htmlSequencia(sit) {
         const b = ctx.bloco();
-        const auto = ctx.auto(t.tipo);
-        const sit = situacaoDoDia(t.tipo, auto);
         const r = b ? resumoDoBloco(ctx.questoes(), ctx.historico(), b) : null;
         const itens = sit.passos.map((p, i) => {
             let ajuda = p.ajuda;
@@ -721,29 +759,37 @@ export function abrirBlocoDoDia(ctx) {
             <li class="bd-passo${p.feito ? ' feito' : ''}${atual ? ' atual' : ''}">
                 <button type="button" class="bd-check" data-bd="passo" data-id="${p.id}" aria-pressed="${p.feito}" aria-label="${p.feito ? 'Desmarcar' : 'Marcar como feito'}: ${esc(p.titulo)}" ${p.auto ? 'disabled' : ''}><span class="bd-check-bola">${p.feito ? '✓' : i + 1}</span></button>
                 <div class="bd-passo-txt">${atual ? '<em class="bd-passo-tag">Próximo passo</em>' : ''}<b>${esc(p.titulo)}</b><span>${esc(ajuda)}</span>
-                    ${acao && !p.feito ? `<button type="button" class="ce-btn bd-passo-btn${atual ? ' principal' : ''}" data-bd="${acao[0]}">${acao[1]}</button>` : ''}
+                    ${acao && !p.feito ? `<button type="button" class="ce-btn bd-passo-btn" data-bd="${acao[0]}">${acao[1]}</button>` : ''}
                 </div>
             </li>`;
         });
-        const n = sit.passos.length;
-        const pct = Math.round((sit.feitos / n) * 100);
-        return `
-            <section class="bd-sec" aria-labelledby="bd-h-seq">
-                <div class="bd-seq-topo">
-                    <h3 id="bd-h-seq" class="bd-h">Passos de hoje</h3>
-                    <span class="bd-seq-conta">${sit.feitos} de ${n}</span>
-                </div>
-                <div class="bd-barra" role="progressbar" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${sit.feitos}" aria-label="Passos feitos"><i style="width:${pct}%"></i></div>
-                <ol class="bd-passos">${itens.join('')}</ol>
-                ${sit.feitos === n ? `<p class="bd-ok">${icone('certo')}Dia concluído. Bom trabalho.</p>` : ''}
-            </section>`;
+        return `<ol class="bd-passos" aria-label="Passos de hoje">${itens.join('')}</ol>`;
     }
 
     function desenhar() {
         const t = ctx.tipo();
         const b = ctx.bloco();
         // Assunto do bloco: obrigatório no dia de assunto novo; nos outros, só aparece se já existe
-        corpo.innerHTML = htmlConfirmar() + htmlMetas() + htmlAgora() + htmlTipo() + htmlSequencia() + htmlMisturadas() + htmlCartoesHoje() + htmlReestudar() + htmlSemana() + htmlRegra3() + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        // v293: duas colunas. A: decisões (só quando existem), Agora e Depois, Reestudar, Avançar ou repetir.
+        // B (contexto): Hoje é dia de (com os passos), Minha semana e as metas, Assunto do bloco, retestes.
+        resumoMetas = null;
+        const metas = htmlMetas();
+        const decisoes = htmlConfirmar() + htmlPendencia() + htmlBlocoOntem() + htmlRetestesHoje() + (resumoMetas && !resumoMetas.confirmada ? metas : '');
+        const colA = decisoes + htmlAgora() + htmlReestudar() + htmlRegra3();
+        const colB = htmlTipo() + htmlSemana() + (resumoMetas && resumoMetas.confirmada ? metas : '') + (t.tipo === 'novo' || b ? htmlBloco() : '') + htmlRetestes();
+        corpo.innerHTML = `<div class="bd-grade"><div class="bd-col bd-col-a">${colA}</div><div class="bd-col bd-col-b">${colB}</div></div>`;
+        desenharTopo(t);
+    }
+    function desenharTopo(t) {
+        const info = TIPOS[t.tipo];
+        const partes = [NOMES_DIA[new Date().getDay()], info.dia, minutosAgora ? `cerca de ${minutosAgora} min` : minutosAgora === 0 ? 'tudo feito' : ''].filter(Boolean);
+        el.querySelector('.bd-topo-sub').textContent = partes.join(' · ');
+        const m = resumoMetas;
+        el.querySelector('.bd-topo-metas').innerHTML = !m ? '' : m.confirmada
+            ? `<button type="button" class="bd-topo-btn" data-bd="ms-ir" aria-label="Metas da semana, ${m.periodo}: ${m.cumpridas} de ${m.total} cumpridas. Ver as metas">
+                <span class="bd-topo-rot">Metas da semana · ${m.periodo}</span>
+                <span class="bd-topo-barra"><span class="bd-barra" aria-hidden="true"><i style="width:${m.pct}%"></i></span><b>${m.cumpridas} de ${m.total}</b></span></button>`
+            : `<button type="button" class="bd-topo-btn" data-bd="ms-ir"><span class="bd-topo-rot">Metas da semana · ${m.periodo}</span><span class="bd-topo-barra"><b>a confirmar</b></span></button>`;
     }
 
     // ----- Eventos -----
@@ -786,7 +832,13 @@ export function abrirBlocoDoDia(ctx) {
             if (b && b.materia === v.materia && b.assunto === v.assunto && ctx.tipo().tipo === 'novo') marcarFeito('rever');
             return desenhar();
         }
-        // v288: metas da semana
+        // v288: metas da semana. v293: o atalho do cabeçalho abre as metas e rola até elas
+        if (acao === 'ms-ir') {
+            const det = el.querySelector('.ms-det');
+            if (det && !det.open) det.open = true;
+            el.querySelector('.bd-metas')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            return;
+        }
         if (acao === 'ms-ctx') return mudarSemana((x) => aplicarContexto(x, { ...(x.contexto || {}), [alvo.dataset.campo]: alvo.dataset.valor }));
         if (acao === 'ms-extra') {
             const tipo = alvo.dataset.tipo;
@@ -826,7 +878,7 @@ export function abrirBlocoDoDia(ctx) {
             if (a.tipo === 'jogo' && ctx.aoJogo) { fechar(); return ctx.aoJogo(); }
             if (a.tipo === 'bolso' && ctx.aoBolso) { fechar(); return ctx.aoBolso(); }
             if (a.tipo === 'prova') { fechar(); return document.querySelector('.menu-item[data-acao="relatorios"]')?.click(); }
-            if (a.tipo === 'passo') { el.querySelector('.bd-passo.atual')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+            if (a.tipo === 'passo') { passosAbertos = true; desenhar(); el.querySelector('.bd-passo.atual')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
             return;
         }
         if (acao === 'misturadas') {

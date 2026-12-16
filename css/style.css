@@ -2486,20 +2486,7 @@ body.prova-ativa .card-foco .tentativas { display: none !important; }
 .faixa-bloco-txt { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 .faixa-bloco-btn { all: unset; box-sizing: border-box; padding: 0.4rem 0.7rem; min-height: 2.2rem; display: inline-flex; align-items: center; border: 1px solid #334155; border-radius: 8px; font-size: 0.82rem; font-weight: 600; color: #e2e8f0; cursor: pointer; }
 .faixa-bloco-btn:focus-visible { outline: 2px solid #93c5fd; outline-offset: 2px; }
-.bd-corpo { display: flex; flex-direction: column; gap: 0.9rem; }
-.bd-sec { border: 1px solid #1e293b; border-radius: 12px; background: #0f172a; padding: 0.8rem 0.9rem; }
-.bd-h { margin: 0 0 0.45rem; font-size: 0.95rem; font-weight: 700; color: #f1f5f9; }
-.bd-sub, .bd-vazio { margin: 0.2rem 0; font-size: 0.84rem; color: #94a3b8; line-height: 1.4; }
-.bd-bloco-nome { margin: 0 0 0.3rem; font-size: 1.05rem; font-weight: 700; color: #bfdbfe; overflow-wrap: anywhere; }
-.bd-linha, .bd-reteste, .bd-passo { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0; flex-wrap: wrap; }
-.bd-reteste-txt, .bd-passo-txt { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; font-size: 0.9rem; }
-.bd-reteste-acoes, .bd-acoes, .bd-form-acoes, .bd-datas { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.bd-form { display: flex; flex-direction: column; gap: 0.5rem; margin-top: 0.5rem; }
-.bd-data-input { box-sizing: border-box; min-height: 2.6rem; padding: 0.4rem 0.6rem; border: 1px solid #334155; border-radius: 8px; background: #0b1220; color: #e2e8f0; font-size: 0.9rem; }
-.bd-passos { list-style: none; margin: 0; padding: 0; }
-.bd-check { width: 1.3rem; height: 1.3rem; flex: none; }
-.bd-link { all: unset; cursor: pointer; color: #93c5fd; text-decoration: underline; font-size: 0.85rem; }
-.bd-n { font-weight: 700; color: #f1f5f9; }
+
 .ce-bloco { margin: 0 0 0.6rem; padding: 0.5rem 0.7rem; border: 1px solid #1e3a8a; border-radius: 10px; background: #0f1b3a; color: #dbeafe; font-size: 0.85rem; }
 
 /* Bloco no Meu dia (v179) */
@@ -2533,32 +2520,6 @@ body.prova-ativa .card-foco .tentativas { display: none !important; }
    do tamanho certo). Camada própria para a rolagem e sombra do cartão mais leve, para o Chrome repintar tudo. */
 
 /* v182: Sequência do dia em linha do tempo (bolinhas ligadas, progresso, próximo passo em destaque) */
-.bd-seq-topo { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; }
-.bd-seq-topo .bd-h { margin: 0; }
-.bd-seq-conta { font-size: 0.8rem; font-weight: 700; color: #a5b4fc; font-variant-numeric: tabular-nums; }
-.bd-barra { height: 6px; margin: 0.5rem 0 0.8rem; border-radius: 99px; background: #1e293b; overflow: hidden; }
-.bd-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #6366f1, #22c55e); transition: width 0.25s ease; }
-.bd-passos { position: relative; }
-.bd-passo { position: relative; flex-wrap: nowrap; align-items: flex-start; gap: 0.75rem; padding: 0 0 1.1rem; }
-.bd-passo:last-child { padding-bottom: 0.2rem; }
-.bd-passo::before { content: ''; position: absolute; left: 1.1rem; top: 2.3rem; bottom: 0.1rem; width: 2px; margin-left: -1px; background: #1e293b; }
-.bd-passo:last-child::before { display: none; }
-.bd-passo.feito::before { background: #22c55e; opacity: 0.55; }
-.bd-check { all: unset; box-sizing: border-box; flex: none; width: 2.2rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border-radius: 50%; }
-.bd-check:focus-visible { outline: 2px solid #c7d2fe; outline-offset: 2px; }
-.bd-check:disabled { cursor: default; }
-.bd-check-bola { width: 2.2rem; height: 2.2rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid #334155; background: #0b1220; color: #94a3b8; font-size: 0.95rem; font-weight: 800; }
-.bd-passo.atual .bd-check-bola { border-color: #818cf8; color: #e0e7ff; background: #1e1b4b; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25); }
-.bd-passo.feito .bd-check-bola { border-color: #22c55e; background: #16a34a; color: #fff; font-size: 1.05rem; }
-.bd-passo.travado .bd-check-bola { opacity: 0.55; }
-.bd-passo-txt { flex: 1 1 auto; padding-top: 0.15rem; display: flex; flex-direction: column; gap: 0.15rem; }
-.bd-passo-txt b { font-size: 0.98rem; color: #f1f5f9; }
-.bd-passo-txt span { font-size: 0.84rem; line-height: 1.4; color: #94a3b8; }
-.bd-passo.feito .bd-passo-txt b { color: #86efac; }
-.bd-passo.feito .bd-passo-txt span { color: #64748b; }
-.bd-passo-tag { align-self: flex-start; font-style: normal; font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.1rem 0.45rem; border-radius: 99px; background: #312e81; color: #c7d2fe; }
-.bd-passo-btn { align-self: flex-start; margin-top: 0.35rem; min-height: 2.4rem; }
-@media (prefers-reduced-motion: reduce) { .bd-barra i { transition: none; } }
 
 /* v183: a v181 não resolveu (cartão ainda pintava só uma faixa até tocar na tela). Tiro a camada extra da v181,
    o fundo em degradê da leitura (fica sólido) e a altura em dvh (a tela fixa já ocupa tudo com inset: 0). */
@@ -2887,6 +2848,7 @@ body.modo-bancada { overflow: hidden; }
 .so-dl-svg { width: 100%; height: auto; background: #111c33; border: 1px solid #1e293b; border-radius: 10px; }
 .so-dl-svg text { fill: #e2e8f0; font-size: 17px; font-weight: 700; text-anchor: middle; font-family: inherit; }
 .so-dl-svg .so-dl-tag { font-size: 13px; font-weight: 500; fill: #fbbf24; }
+
 .so-dl-p circle { fill: #1d4ed8; stroke: #93c5fd; stroke-width: 2; }
 .so-dl-p.espera circle { fill: #78350f; stroke: #f59e0b; }
 .so-dl-p.ciclo circle { fill: #7f1d1d; stroke: #ef4444; stroke-width: 3; }
@@ -3363,17 +3325,7 @@ body.anot-aberta { overflow: hidden; }
 .an-solto { margin-top: 0.2rem; }
 .an-resp { padding-top: 0.3rem; border-top: 1px dashed #334155; }
 /* v253: motor do dia (tipo de dia no Bloco do dia, no cartão de hoje e no Meu dia) */
-.bd-tipo { border-color: #1e3a8a; background: linear-gradient(135deg, #0b1a3a, #0f172a 80%); }
-.bd-tipo-rot { margin: 0; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #93c5fd; }
-.bd-tipo-nome { margin: 0.15rem 0 0.3rem; font-size: 1.35rem; color: #fff; }
-.bd-tipo-motivo { margin: 0.35rem 0 0; font-size: 0.85rem; color: #cbd5e1; }
-.bd-trocar { margin-top: 0.6rem; }
-.bd-trocar > summary { cursor: pointer; font-size: 0.85rem; color: #93c5fd; font-weight: 600; }
-.bd-trocar-op { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
-.bd-ontem { margin: 0.4rem 0 0.6rem; padding: 0.6rem 0.75rem; border-radius: 10px; border: 1px solid #a16207; background: #1c160b; font-size: 0.88rem; color: #fde68a; }
-.bd-ontem p { margin: 0 0 0.5rem; }
-.bd-ok { margin: 0.6rem 0 0; padding: 0.5rem 0.75rem; border-radius: 10px; background: #052e16; color: #bbf7d0; font-weight: 600; }
-.bd-passo-btn.principal { background: #2563eb; border-color: #2563eb; color: #fff; }
+
 .hoje-tipo { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 0.55rem; width: 100%; margin: 0.15rem 0 0.75rem; padding: 0.55rem 0.75rem; border-radius: 10px; background: #0b1a3a; border: 1px solid #1e3a8a; color: #cbd5e1; font-size: 0.88rem; }
 .hoje-tipo b { color: #fff; }
 .hoje-tipo-ver { margin-left: auto; color: #93c5fd; font-weight: 700; }
@@ -3384,29 +3336,6 @@ body.anot-aberta { overflow: hidden; }
 .md-tipo > span:last-child { margin-left: auto; color: #93c5fd; font-weight: 700; }
 
 /* v255: Minha semana, Reestudar (questões travadas) e Onde focar no Bloco do dia */
-.bd-pend { margin-top: 0; }
-.bd-sem-grade { list-style: none; margin: 0.2rem 0 0.4rem; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.bd-sem-dia { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 0.35rem 0.1rem; border-radius: 9px; background: #0f172a; border: 1px solid #1e293b; min-width: 0; }
-.bd-sem-nome { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.03em; color: #94a3b8; }
-.bd-sem-ic { font-size: 1.05rem; line-height: 1.2; }
-.bd-sem-tipo { font-size: 0.66rem; color: #cbd5e1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.bd-sem-marca { font-size: 0.78rem; font-weight: 700; min-height: 1em; color: #64748b; }
-.bd-sem-dia.hoje { border-color: #818cf8; background: #1e1b4b; }
-.bd-sem-dia.hoje .bd-sem-nome { color: #c7d2fe; font-weight: 700; }
-.bd-sem-dia.hoje .bd-sem-marca { color: #a5b4fc; }
-.bd-sem-dia.passado.feito .bd-sem-marca { color: #4ade80; }
-.bd-sem-dia.passado.metade .bd-sem-marca { color: #fbbf24; }
-.bd-sem-dia.passado { opacity: 0.85; }
-.bd-sem-leg { margin: 0 0 0.3rem; font-size: 0.75rem; color: #94a3b8; }
-.bd-sem-mais summary { cursor: pointer; color: #a5b4fc; font-size: 0.85rem; font-weight: 600; padding: 0.25rem 0; }
-.bd-sem-rot { margin: 0.6rem 0 0.15rem; font-size: 0.78rem; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.03em; }
-.bd-reest-lista { list-style: none; margin: 0.3rem 0 0.4rem; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.bd-reest-lista li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0.6rem; border-radius: 10px; background: #0f172a; border: 1px solid #1e293b; }
-.bd-reest-lista li > div:first-child { display: flex; flex-direction: column; min-width: 0; flex: 1 1 10rem; }
-.bd-reest-lista b { color: #f1f5f9; font-size: 0.9rem; }
-.bd-reest-lista span { color: #94a3b8; font-size: 0.78rem; }
-.bd-reest-lista .bd-acoes { margin: 0; }
-.bd-reest { border-color: #a16207; }
 
 /* v256: lista de missões do Laboratório com "Fechar" sempre visível no topo */
 .bc-caixa-topo { position: sticky; top: -16px; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -16px -16px 8px; padding: 12px 16px 8px; background: #111c33; border-bottom: 1px solid #1e293b; }
@@ -3449,8 +3378,6 @@ body.anot-aberta { overflow: hidden; }
 .ic-tipo .ic { width: 1em; height: 1em; }
 .ic-tipo-novo { color: var(--c-novo); } .ic-tipo-erros { color: var(--c-erros); } .ic-tipo-reteste { color: var(--c-reteste); }
 .ic-tipo-simulado { color: var(--c-simulado); } .ic-tipo-leve { color: var(--c-leve); }
-.bd-sem-ic .ic-tipo { font-size: 0.95rem; }
-.bd-trocar-op .ic-tipo { width: 1.4em; height: 1.4em; margin-right: 2px; }
 
 /* tela inicial: só o que importa hoje. Na Home, a barra de busca, filtros, Por matéria e números saem;
    voltam em "Explorar questões" ou em qualquer lista. */
@@ -3526,20 +3453,8 @@ body.anot-aberta { overflow: hidden; }
 .dia-como-ler .ic { width: 12px; height: 12px; vertical-align: -1px; }
 .md-pendentes { display: inline-block; padding: 4px 10px !important; border-radius: var(--r-pill) !important; font-size: var(--t-xs) !important; }
 /* Bloco: títulos com ícone, botões pequenos, barra de acerto */
-.bd-h-ic { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin-right: 6px; border-radius: var(--r-sm); background: rgba(251, 191, 36, 0.14); color: var(--c-alerta); vertical-align: -3px; }
-.bd-h-ic .ic { width: 0.95em; height: 0.95em; }
-.bd-reest-lista li { align-items: center; flex-wrap: nowrap; }
-.bd-acoes-mini { display: flex; gap: 6px; flex: none; }
-.bd-mini { display: inline-flex; align-items: center; gap: 5px; min-height: 2.1rem; padding: 0 0.75rem; border: 1px solid var(--c-borda-forte); border-radius: var(--r-pill); background: transparent; color: var(--c-texto-2); font-size: var(--t-sm); font-weight: 600; cursor: pointer; transition: background var(--mov), transform 90ms ease; }
-.bd-mini .ic { width: 14px; height: 14px; }
-.bd-mini:hover { background: rgba(148, 163, 184, 0.08); }
-.bd-mini:active { transform: scale(0.97); }
-.bd-mini.principal { background: var(--c-acao); border-color: var(--c-acao); color: #fff; }
-.bd-focar-li { flex-wrap: nowrap !important; }
-.bd-barra-pct { display: block; height: 4px; margin: 5px 0 3px; border-radius: var(--r-pill); background: var(--c-borda); overflow: hidden; max-width: 14rem; }
-.bd-barra-pct i { display: block; height: 100%; border-radius: inherit; }
-.bd-barra-pct.alta i { background: var(--c-ok); } .bd-barra-pct.media i { background: var(--c-alerta); } .bd-barra-pct.baixa i { background: var(--c-erro); }
-.bd-sec { border-radius: var(--r-lg); }
+
+  
 
 /* ============================================================
    v263: acabamento premium 4 — Revisões, Caderno e Anotações
@@ -3551,7 +3466,7 @@ body.anot-aberta { overflow: hidden; }
 .rv-item { border-radius: var(--r-lg); }
 .rv-selo { display: inline-block; margin-right: 4px; padding: 1px 8px; border-radius: var(--r-pill); background: rgba(129, 140, 248, 0.14); color: #c7d2fe; font-size: var(--t-xs); font-weight: 600; }
 .rv-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--e-2); }
-.rv-acoes .bd-mini span { margin: 0; }
+
 .rv-acoes .rv-tirar { color: var(--c-texto-3); }
 .rv-ordem { margin-top: var(--e-2); font-size: var(--t-xs); color: var(--c-texto-3); }
 .rv-ordem summary { cursor: pointer; color: var(--c-texto-3); }
@@ -3593,8 +3508,7 @@ body.anot-aberta { overflow: hidden; }
 .hoje-concluido .hoje-ok-selo .ic { width: 32px; height: 32px; stroke-width: 2.4; }
 .hoje-concluido .hoje-texto { margin: var(--e-2) auto var(--e-4); max-width: 28rem; }
 .hoje-concluido .hoje-tipo { text-align: left; }
-.bd-ok { display: flex; align-items: center; gap: 8px; color: var(--c-ok); font-weight: 600; }
-.bd-ok .ic { width: 18px; height: 18px; }
+
 @media (prefers-reduced-motion: reduce) { .carregando-logo, .hoje-concluido .hoje-ok-selo { animation: none; } }
 
 /* ===== Plantão de TI: entrada na lista das Missões de bolso (12/2026) ===== */
@@ -3774,8 +3688,6 @@ body.rel-aberta .dica-card { display: none; }
 .sm-sug-puxada b { color: var(--c-erros); }
 .sa-grupo-atrasada { color: var(--c-erros); }
 .sa-atrasada { font-weight: 500; text-transform: none; letter-spacing: 0; }
-.bd-prioridade { display: flex; gap: var(--e-2); align-items: flex-start; }
-.bd-prioridade .ic { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--c-erros); }
 
 /* v276: Laboratório ligado à prova (itens C/E no fim das missões) */
 .lp-bloco { margin: var(--e-3) 0; padding: var(--e-3); border-radius: var(--r-md); border: 1px solid color-mix(in srgb, var(--c-info) 35%, var(--c-borda)); background: color-mix(in srgb, var(--c-info) 5%, var(--c-superficie)); display: flex; flex-direction: column; gap: var(--e-2); text-align: left; }
@@ -3838,17 +3750,7 @@ body.rel-aberta .dica-card { display: none; }
 .rel-provas li .rel-link { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
 
 /* v279: Regra 3 do Protocolo no Bloco do dia (avançar ou repetir) */
-.bd-r3-resumo { margin: 0; display: flex; flex-wrap: wrap; gap: var(--e-2); }
-.bd-r3-n { font-size: var(--t-xs); padding: 2px var(--e-2); border-radius: var(--r-pill); background: var(--c-superficie-2); border: 1px solid var(--c-borda); color: var(--c-texto-2); }
-.bd-r3-n b { font-variant-numeric: tabular-nums; }
-.bd-r3-tag { display: inline-block; margin: 1px 0 2px; font-style: normal; font-size: var(--t-xs); font-weight: 700; color: var(--c-texto-3); }
-.bd-r3-teoria .bd-r3-tag, .bd-r3-n.bd-r3-teoria b { color: var(--c-erro); }
-.bd-r3-debate .bd-r3-tag, .bd-r3-n.bd-r3-debate b { color: var(--c-erro); }
-.bd-r3-repete .bd-r3-tag, .bd-r3-n.bd-r3-repete b { color: var(--c-erros); }
-.bd-r3-confirma .bd-r3-tag, .bd-r3-n.bd-r3-confirma b { color: var(--c-alerta); }
-.bd-r3-n.bd-r3-avanca b { color: var(--c-ok); }
-.bd-r3-ok summary { cursor: pointer; font-size: var(--t-sm); font-weight: 700; color: var(--c-ok); }
-.bd-r3-ok .bd-reest-lista { margin-top: var(--e-2); }
+
 .sa-r3 { margin-left: var(--e-2); font-size: var(--t-xs); font-weight: 700; padding: 0 var(--e-2); border-radius: var(--r-pill); border: 1px solid currentColor; }
 .sa-r3-teoria, .sa-r3-debate { color: var(--c-erro); }
 .sa-r3-repete { color: var(--c-erros); }
@@ -3858,33 +3760,11 @@ body.rel-aberta .dica-card { display: none; }
 /* v280: Aprender 3.0, cartão como pergunta e "Cartões de hoje" */
 
 /* v281: Misturadas do dia no Bloco do dia */
-.bd-mist.feita { border-color: color-mix(in srgb, var(--c-ok) 45%, var(--c-borda)); }
 
 /* v282: "Agora" no topo do Bloco do dia */
-.bd-agora { border-color: color-mix(in srgb, var(--c-primaria) 45%, var(--c-borda)); }
-.bd-agora-principal { display: flex; flex-direction: column; gap: var(--e-1); padding: var(--e-3) var(--e-4); border-radius: var(--r-md); background: color-mix(in srgb, var(--c-primaria) 10%, var(--c-superficie-2)); border: 1px solid color-mix(in srgb, var(--c-primaria) 35%, var(--c-borda)); }
-.bd-agora-rot { margin: 0; font-size: var(--t-xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--c-primaria); }
-.bd-agora-tit { margin: 0; font-size: var(--t-lg); font-weight: 700; color: var(--c-texto); }
-.bd-agora-pq { margin: 0 0 var(--e-2); font-size: var(--t-sm); color: var(--c-texto-2); }
-.bd-agora-principal .bd-agora-btn { align-self: flex-start; }
-.bd-agora-lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--e-2); }
-.bd-agora-extra { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-2) 0; border-top: 1px solid var(--c-borda); }
-.bd-agora-extra > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.bd-agora-extra b { font-size: var(--t-sm); color: var(--c-texto); }
-.bd-agora-extra span { font-size: var(--t-xs); color: var(--c-texto-3); }
-.bd-agora-extra .bd-agora-btn { flex: none; }
-@media (max-width: 480px) { .bd-agora-extra { flex-direction: column; align-items: stretch; } .bd-agora-extra .bd-agora-btn { align-self: flex-start; } }
-.bd-agora-rodape { font-size: var(--t-xs); color: var(--c-texto-3); }
 
 /* v283: a IA explica o "Agora" (Bloco do dia e Relatórios) */
-.bd-agora-ia { margin: var(--e-2) 0 0; display: flex; flex-direction: column; gap: 4px; padding: var(--e-3); border-radius: var(--r-md); background: var(--c-superficie-2); border: 1px dashed color-mix(in srgb, var(--c-info) 45%, var(--c-borda)); font-size: var(--t-sm); color: var(--c-texto); line-height: 1.5; }
-.bd-agora-ia.carregando { flex-direction: row; align-items: center; gap: var(--e-2); color: var(--c-texto-3); }
-.bd-agora-ia-rot { display: inline-flex; align-items: center; gap: var(--e-1); font-size: var(--t-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: var(--c-info); }
-.bd-agora-ia .ic { width: 16px; height: 16px; color: var(--c-info); }
-.bd-agora-ia-btn { margin-top: var(--e-2); align-self: flex-start; }
-.bd-agora-ia-btn .ic { color: var(--c-info); }
-.bd-agora-ia-erro { margin: var(--e-2) 0 0; font-size: var(--t-xs); color: var(--c-erro); }
-.bd-agora-ia-off { font-size: var(--t-xs); color: var(--c-texto-3); }
+
 .rel-agora-tit { margin: 0; font-size: var(--t-md); color: var(--c-texto); }
 .rel-agora-ia { margin: 0; display: flex; gap: var(--e-2); align-items: flex-start; font-size: var(--t-sm); color: var(--c-texto); line-height: 1.5; }
 .rel-agora-ia .ic { flex: none; width: 16px; height: 16px; margin-top: 3px; color: var(--c-info); }
@@ -3950,70 +3830,10 @@ body.rel-aberta .dica-card { display: none; }
 /* ============================================================
    v288: Metas da semana no Bloco do dia (js/semana-metas.js)
    ============================================================ */
-.bd-metas { border-color: color-mix(in srgb, var(--c-primaria) 40%, var(--c-borda)); }
-.bd-metas .bd-h { display: flex; align-items: center; gap: var(--e-2); }
-.bd-metas .bd-h .ic { width: 18px; height: 18px; color: var(--c-primaria-2); }
-.ms-cab { display: flex; align-items: baseline; justify-content: space-between; gap: var(--e-3); }
-.ms-cab .bd-h { margin: 0; }
-.ms-conta { font-size: var(--t-sm); font-weight: 700; color: var(--c-texto-2); white-space: nowrap; }
-.ms-intro, .ms-passada { margin: 0 0 var(--e-3); font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-2); }
-.ms-passada { color: var(--c-texto); font-weight: 600; }
-.ms-h { margin: var(--e-4) 0 var(--e-2); font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-texto-3); }
-.ms-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-2); }
-.ms-item { padding: var(--e-2) var(--e-3); border: 1px solid var(--c-borda); border-radius: var(--r-md); background: var(--c-superficie); }
-.ms-linha { display: flex; align-items: center; gap: var(--e-2) var(--e-3); flex-wrap: wrap; }
-.ms-dia { flex: none; min-width: 4.6rem; font-size: var(--t-xs); font-weight: 700; color: var(--c-primaria-2); text-transform: uppercase; }
-.ms-nome { flex: 1 1 14rem; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.ms-nome b { font-size: var(--t-md); color: var(--c-texto); line-height: 1.35; }
-.ms-mat { font-size: var(--t-xs); color: var(--c-texto-3); line-height: 1.4; }
-.ms-saber { margin: var(--e-2) 0 0; padding: 0 0 0 calc(4.6rem + var(--e-3)); list-style: none; display: flex; flex-direction: column; gap: 3px; }
-.ms-saber li { position: relative; padding-left: 0.9rem; font-size: var(--t-sm); line-height: 1.45; color: var(--c-texto-2); }
-.ms-saber li::before { content: ''; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; border-radius: 50%; background: var(--c-primaria-2); }
-.ms-feito .ms-saber { opacity: 0.75; }
-.ms-marca { flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c-borda-forte); display: inline-flex; align-items: center; justify-content: center; }
-.ms-marca.ok { border-color: var(--c-ok); background: var(--c-ok); color: #fff; }
-.ms-marca .ic { width: 12px; height: 12px; }
-.bd-metas .ms-feito .ms-nome b { color: var(--c-texto-2); }
-.ms-num { margin: 0; font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-2); }
-.ms-num b { color: var(--c-texto); }
-.ms-vazio { margin: 0; font-size: var(--t-sm); color: var(--c-texto-3); }
-.ms-confirmar { margin-top: var(--e-4); }
-.ms-ajustar { margin-top: var(--e-3); }
-.ms-ajustar summary { cursor: pointer; font-size: var(--t-sm); color: var(--c-texto-3); min-height: 36px; display: flex; align-items: center; }
-.ms-ajustar .bd-acoes { flex-wrap: wrap; }
+
 .sa-grupo-semana { color: var(--c-primaria-2); }
-@media (max-width: 599px) { .ms-saber { padding-left: 0; } .ms-dia { min-width: 0; } }
-.ms-sum { list-style: none; cursor: pointer; }
-.ms-sum::-webkit-details-marker { display: none; }
-.ms-sum .bd-barra { margin-bottom: 0.2rem; }
-.ms-det[open] .ms-sum { margin-bottom: var(--e-2); }
-.ms-seta { display: inline-block; width: 8px; height: 8px; margin-left: var(--e-2); border-right: 2px solid var(--c-texto-3); border-bottom: 2px solid var(--c-texto-3); transform: translateY(-2px) rotate(45deg); transition: transform 0.2s ease; }
-.ms-det[open] .ms-seta { transform: translateY(1px) rotate(-135deg); }
-.ms-sum:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 4px; border-radius: var(--r-sm); }
 
 /* v289: como vai ser a semana (onde + prioridade) */
-.ms-contexto-perg { display: flex; flex-direction: column; gap: var(--e-3); margin: 0 0 var(--e-2); padding: var(--e-3); border-radius: var(--r-md); background: var(--c-superficie); border: 1px solid var(--c-borda); }
-.ms-pergunta { display: flex; flex-direction: column; gap: var(--e-2); }
-.ms-p-rot { font-size: var(--t-sm); font-weight: 700; color: var(--c-texto); }
-.ms-chips { display: flex; flex-wrap: wrap; gap: var(--e-2); }
-.ms-chip { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 6px var(--e-3); border-radius: var(--r-md); border: 1px solid var(--c-borda-forte); background: transparent; color: var(--c-texto); font: inherit; font-size: var(--t-sm); font-weight: 600; cursor: pointer; text-align: left; }
-.ms-chip span { font-size: var(--t-xs); font-weight: 400; color: var(--c-texto-3); }
-.ms-chip span:empty { display: none; }
-.ms-chip[aria-pressed="true"] { border-color: var(--c-primaria); background: color-mix(in srgb, var(--c-primaria) 16%, transparent); }
-.ms-chip[aria-pressed="true"] span { color: var(--c-texto-2); }
-.ms-chip:disabled { opacity: 0.45; cursor: not-allowed; }
-.ms-chip:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 2px; }
-.ms-contexto { display: flex; align-items: center; gap: var(--e-2); margin: var(--e-2) 0 0; font-size: var(--t-sm); color: var(--c-texto-2); }
-.ms-contexto .ic { width: 16px; height: 16px; color: var(--c-texto-3); flex: none; }
-@media (max-width: 599px) { .ms-chip { flex: 1 1 calc(50% - var(--e-2)); } }
 
 /* v290: confirmação do estudo no fim e assuntos dentro da matéria no reforço */
-.bd-confirmar { border-color: color-mix(in srgb, var(--c-alerta) 50%, var(--c-borda)); background: color-mix(in srgb, var(--c-alerta) 6%, var(--c-superficie)); }
-.bd-confirmar .bd-h { display: flex; align-items: center; gap: var(--e-2); }
-.bd-confirmar .bd-h .ic { width: 18px; height: 18px; color: var(--c-alerta); }
-.bd-confirmar .bd-acoes { flex-wrap: wrap; align-items: center; }
-.ms-foco { margin: var(--e-2) 0 0; padding: var(--e-2) 0 0; border-top: 1px dashed var(--c-borda); }
-.ms-foco-rot { display: block; margin-bottom: var(--e-1); font-size: var(--t-xs); font-weight: 700; color: var(--c-texto-3); }
-.ms-foco ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-1); }
-.ms-foco li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); flex-wrap: wrap; font-size: var(--t-sm); line-height: 1.4; color: var(--c-texto-2); }
-.ms-foco li b { color: var(--c-texto); font-weight: 600; }
+
