@@ -206,3 +206,168 @@
 .ms-foco ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--e-1); }
 .ms-foco li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-2); flex-wrap: wrap; font-size: var(--t-sm); line-height: 1.4; color: var(--c-texto-2); }
 .ms-foco li b { color: var(--c-texto); font-weight: 600; }
+
+/* ============================================================
+   2. Duas colunas (v293): fazer agora | contexto
+   Um destaque só (o Agora), azul só para a ação principal, verde só para concluído,
+   seções separadas por espaço e divisores finos, texto secundário com no mínimo 13 px.
+   ============================================================ */
+.bd-corpo { display: block; }
+.bd-grade { display: flex; flex-direction: column; gap: var(--e-6); }
+.bd-col { display: flex; flex-direction: column; gap: var(--e-5); min-width: 0; }
+@media (min-width: 1000px) {
+    .bd-tela .ce-topo, .bd-tela .ce-corpo { max-width: 76rem; padding-left: var(--e-6); padding-right: var(--e-6); }
+    .bd-grade { display: grid; grid-template-columns: minmax(0, 1fr) 23.75rem; gap: 2.5rem; align-items: start; }
+}
+
+/* Cabeçalho: título, a linha do dia e o atalho das metas */
+.bd-topo { align-items: center; flex-wrap: wrap; row-gap: var(--e-2); }
+.bd-topo-txt { flex: 1 1 14rem; min-width: 0; }
+.bd-topo-sub { color: var(--c-texto-3); font-size: var(--t-sm); }
+.bd-topo-metas:empty { display: none; }
+.bd-topo-btn { all: unset; box-sizing: border-box; display: flex; flex-direction: column; gap: 4px; min-height: 44px; padding: 6px var(--e-3); border-radius: var(--r-md); cursor: pointer; }
+.bd-topo-btn:hover { background: var(--c-superficie-2); }
+.bd-topo-btn:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 2px; }
+.bd-topo-rot { font-size: var(--t-sm); color: var(--c-texto-3); }
+.bd-topo-barra { display: flex; align-items: center; gap: var(--e-2); }
+.bd-topo-barra b { font-size: var(--t-sm); color: var(--c-texto); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bd-topo-barra .bd-barra { flex: 1 1 auto; width: 9rem; height: 6px; margin: 0; }
+.bd-topo-btn .bd-barra i { background: var(--c-primaria-2); }
+@media (max-width: 599px) {
+    .bd-topo-metas { order: 3; flex: 1 1 100%; }
+    .bd-topo-btn { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; gap: var(--e-3); padding: 6px 0; }
+    .bd-topo-barra .bd-barra { width: 5rem; }
+}
+
+/* Seções sem moldura: espaço e um divisor de 1 px */
+.bd-tela .bd-sec { border: 0; border-radius: 0; background: transparent; padding: 0; }
+.bd-col > .bd-sec, .bd-col > .bd-rodape { border-top: 1px solid var(--c-borda); padding-top: var(--e-5); }
+.bd-col > :first-child, .bd-col > .bd-decisao, .bd-col > .bd-decisao + .bd-sec, .bd-col > .bd-tipo + .bd-sec, .bd-col > .bd-agora { border-top: 0; padding-top: 0; }
+.bd-tela .bd-h { font-size: var(--t-md); color: var(--c-texto); margin: 0 0 var(--e-2); }
+.bd-tela .bd-linha { font-size: var(--t-sm); color: var(--c-texto-2); padding: 2px 0; }
+.bd-rot { margin: 0 0 var(--e-1); font-size: var(--t-sm); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--c-texto-3); }
+
+/* Botões: 44 px de altura; azul sólido só no Agora (e nas decisões) */
+.bd-tela .ce-btn { min-height: 44px; border-radius: var(--r-md); }
+.bd-tela .bd-mini { min-height: 44px; padding: 0 var(--e-3); font-size: var(--t-sm); }
+.bd-tela .bd-mini.principal, .bd-tela .bd-passo-btn.principal { background: transparent; border-color: var(--c-borda-forte); color: var(--c-texto); }
+.bd-tela .bd-decisao .bd-mini.principal { background: var(--c-acao); border-color: var(--c-acao); color: #fff; }
+.bd-tela .bd-link { display: inline-flex; align-items: center; gap: var(--e-1); min-height: 44px; color: var(--c-info); font-size: var(--t-sm); font-weight: 600; text-decoration: none; }
+.bd-tela .bd-link:hover { text-decoration: underline; }
+.bd-tela .bd-link:focus-visible, .bd-det > summary:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 2px; border-radius: var(--r-sm); }
+.bd-tela .bd-link .ic { width: 16px; height: 16px; }
+.bd-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--e-4); }
+
+/* Detalhes recolhidos (Ver passos, Trocar o tipo, Ver todos) com cara de link */
+.bd-det > summary { list-style: none; display: inline-flex; align-items: center; gap: var(--e-2); min-height: 44px; cursor: pointer; font-size: var(--t-sm); font-weight: 600; color: var(--c-info); }
+.bd-det > summary::-webkit-details-marker { display: none; }
+.bd-det > summary::after { content: ''; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); transition: transform var(--mov); }
+.bd-det[open] > summary::after { transform: translateY(1px) rotate(-135deg); }
+@media (prefers-reduced-motion: reduce) { .bd-det > summary::after { transition: none; } }
+
+/* Decisões (só quando existem): confirmar estudo, pendência de ontem, bloco de outro dia, reteste vencido */
+.bd-tela .bd-decisao, .bd-tela .bd-confirmar { padding: var(--e-4); border: 1px solid color-mix(in srgb, var(--c-alerta) 45%, var(--c-borda)); border-radius: var(--r-lg); background: color-mix(in srgb, var(--c-alerta) 6%, var(--c-superficie)); color: var(--c-texto); font-size: var(--t-sm); }
+.bd-decisao p { margin: 0 0 var(--e-3); line-height: 1.5; }
+.bd-tela .bd-ontem { margin: 0; }
+.bd-decisao .bd-reteste + .bd-reteste { border-top: 1px solid var(--c-borda); }
+
+/* Agora: o único cartão em destaque */
+.bd-tela .bd-agora-principal { gap: var(--e-2); padding: var(--e-5); border: 1px solid color-mix(in srgb, var(--c-primaria) 30%, var(--c-borda)); border-radius: var(--r-lg); background: color-mix(in srgb, var(--c-primaria) 12%, var(--c-superficie)); }
+.bd-tela .bd-agora-rot { font-size: var(--t-sm); color: var(--c-primaria-2); }
+.bd-tela .bd-agora-tit { font-size: var(--t-xl); line-height: 1.25; }
+.bd-tela .bd-agora-pq { margin: 0; font-size: var(--t-md); line-height: 1.5; }
+.bd-agora-linha { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-4); margin-top: var(--e-3); }
+.bd-tela .bd-agora-principal .bd-agora-btn { align-self: auto; padding: 0 var(--e-5); font-size: var(--t-md); }
+.bd-tela .bd-agora-ia-btn { margin: 0; }
+.bd-tela .bd-agora-ia-off { font-size: var(--t-sm); }
+.bd-agora-fim .bd-ok { margin: 0; padding: 0; background: none; }
+.bd-depois-h { margin-top: var(--e-6) !important; }
+.bd-tela .bd-agora-lista { gap: 0; }
+.bd-tela .bd-agora-extra { padding: var(--e-3) 0; border-top: 0; }
+.bd-tela .bd-agora-extra + .bd-agora-extra { border-top: 1px solid var(--c-borda); }
+.bd-tela .bd-agora-extra b { font-size: var(--t-md); }
+.bd-tela .bd-agora-extra span { font-size: var(--t-sm); color: var(--c-texto-3); line-height: 1.4; }
+.bd-tela .bd-agora-rodape { margin: var(--e-2) 0 0; font-size: var(--t-sm); color: var(--c-texto-3); }
+@media (max-width: 480px) {
+    .bd-tela .bd-agora-extra { flex-direction: row; align-items: center; }
+    .bd-tela .bd-agora-extra .bd-agora-btn { padding: 0 var(--e-3); }
+}
+
+/* Listas sem moldura nos itens (Reestudar, Avançar ou repetir, metas) */
+.bd-tela .bd-reest-lista { gap: 0; }
+.bd-tela .bd-reest-lista li { padding: var(--e-3) 0; border: 0; border-radius: 0; background: transparent; }
+.bd-tela .bd-reest-lista li + li { border-top: 1px solid var(--c-borda); }
+.bd-tela .bd-reest-lista b { font-size: var(--t-md); }
+.bd-tela .bd-reest-lista span { font-size: var(--t-sm); line-height: 1.4; }
+
+/* Avançar ou repetir: 4 contadores com pontinho; a lista fica em "Ver todos" */
+.bd-tela .bd-r3-resumo { gap: var(--e-2) var(--e-5); }
+.bd-tela .bd-r3-n { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; font-size: var(--t-sm); color: var(--c-texto-2); }
+.bd-tela .bd-r3-n b { color: var(--c-texto) !important; }
+.bd-ponto { display: inline-block; flex: none; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; vertical-align: 1px; }
+.bd-r3-n .bd-ponto { margin-right: 0; }
+.bd-ponto-teoria { background: var(--c-erro); }
+.bd-ponto-debate { background: var(--c-reteste); }
+.bd-ponto-repete { background: var(--c-erros); }
+.bd-ponto-confirma { background: var(--c-alerta); }
+.bd-ponto-avanca { background: var(--c-ok); }
+.bd-r3-todos { margin-top: var(--e-1); }
+.bd-regra { margin: var(--e-3) 0 0; font-size: var(--t-sm); line-height: 1.5; color: var(--c-texto-3); }
+
+/* Hoje é dia de: fundo levemente mais claro; passos atrás de "Ver passos" */
+.bd-tela .bd-tipo { padding: var(--e-5); border-radius: var(--r-lg); background: var(--c-superficie-2); }
+.bd-tela .bd-tipo-rot { font-size: var(--t-sm); color: var(--c-texto-3); }
+.bd-tela .bd-tipo-nome { display: flex; align-items: center; gap: var(--e-2); font-size: var(--t-xl); }
+.bd-tipo-estado { margin: var(--e-2) 0 0; font-size: var(--t-sm); color: var(--c-texto-2); }
+.bd-tipo-estado b { color: var(--c-texto); }
+.bd-tela .bd-tipo .bd-ok { margin: var(--e-2) 0 0; padding: 0; background: none; }
+.bd-tela .bd-tipo-motivo { font-size: var(--t-sm); color: var(--c-texto-3); line-height: 1.5; }
+.bd-tela .bd-trocar { margin-top: 0; }
+.bd-tela .bd-trocar > summary { color: var(--c-info); }
+.bd-tipo .bd-det { display: block; }
+.bd-tipo .bd-det + .bd-det { margin-top: calc(-1 * var(--e-2)); }
+.bd-passos-det .bd-passos { margin: var(--e-2) 0 var(--e-3); }
+.bd-tela .bd-passo-txt b { font-size: var(--t-md); }
+.bd-tela .bd-passo-txt span { font-size: var(--t-sm); color: var(--c-texto-3); }
+.bd-tela .bd-passo-tag { font-size: var(--t-xs); }
+
+/* Minha semana: faixa compacta, hoje em destaque */
+.bd-tela .bd-sem-dia { background: transparent; border-color: transparent; padding: var(--e-2) 0; }
+.bd-tela .bd-sem-dia.hoje { border-color: color-mix(in srgb, var(--c-primaria) 60%, transparent); background: color-mix(in srgb, var(--c-primaria) 14%, transparent); }
+.bd-tela .bd-sem-nome { font-size: var(--t-xs); }
+.bd-tela .bd-sem-tipo { font-size: var(--t-xs); color: var(--c-texto-3); }
+.bd-tela .bd-sem-leg { font-size: var(--t-xs); }
+.bd-tela .bd-sem-mais summary { color: var(--c-info); font-size: var(--t-sm); min-height: 44px; display: flex; align-items: center; }
+
+/* Metas da semana: sem caixas nos itens */
+.bd-tela .ms-item { padding: var(--e-3) 0; border: 0; border-radius: 0; background: transparent; }
+.bd-tela .ms-item + .ms-item { border-top: 1px solid var(--c-borda); }
+.bd-tela .ms-lista { gap: 0; }
+.bd-tela .ms-mat { font-size: var(--t-sm); }
+.bd-tela .ms-conta { color: var(--c-texto-3); font-weight: 600; }
+.bd-tela .ms-sum { min-height: 44px; display: flex; align-items: center; }
+.bd-tela .ms-sum .ms-cab { flex: 1; align-items: center; }
+.bd-tela .ms-sum .bd-h { margin: 0; }
+.ms-periodo { font-weight: 400; color: var(--c-texto-3); }
+.bd-tela .ms-contexto-perg { background: transparent; }
+.bd-col-b .ms-saber { padding-left: 0; }
+.bd-col-b .ms-dia { min-width: 0; }
+.bd-col-b .ms-nome { flex-basis: 10rem; }
+
+/* Assunto do bloco e retestes */
+.bd-tela .bd-bloco-nome { margin: 0 0 var(--e-1); font-size: var(--t-lg); color: var(--c-texto); }
+.bd-assunto-num { color: var(--c-texto-3) !important; }
+.bd-tela .bd-prioridade { color: var(--c-texto-2); }
+.bd-rodape { margin: 0; }
+.bd-retestes .bd-reteste { padding: var(--e-2) 0; }
+.bd-retestes .bd-reteste + .bd-reteste { border-top: 1px solid var(--c-borda); }
+.bd-tela .bd-reteste-txt { display: flex; flex-direction: column; gap: 2px; font-size: var(--t-md); }
+.bd-tela .bd-reteste-txt span { font-size: var(--t-sm); color: var(--c-texto-3); }
+/* Área de toque de 44 px e texto de 13 px também no que já existia */
+.bd-tela .ce-sair { width: 44px; height: 44px; }
+.bd-tela .bd-check { width: 44px; height: 44px; margin: -4px; }
+.bd-tela .ce-chip, .bd-tela .ms-ajustar summary { min-height: 44px; }
+.bd-tela .ce-chip { display: inline-flex; align-items: center; }
+.bd-tela .ms-h, .bd-tela .ms-dia, .bd-tela .bd-sem-rot { font-size: var(--t-sm); }
+.bd-tela .ms-chip span, .bd-tela .bd-sem-leg { font-size: var(--t-sm); }
+.bd-tela .ce-btn { gap: 6px; }
