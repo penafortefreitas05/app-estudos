@@ -3837,3 +3837,30 @@ body.rel-aberta .dica-card { display: none; }
 
 /* v290: confirmação do estudo no fim e assuntos dentro da matéria no reforço */
 
+
+/* ============================================================
+   v294: Simulado → Questões de prova (js/questoes-prova.js)
+   ============================================================ */
+.sm-qp-term div { display: flex; flex-direction: column; gap: 2px; }
+.sm-qp-term div.ok b { color: var(--c-ok); }
+.sm-qp-term div.abaixo b { color: var(--c-erros); }
+.sm-qp-term small { font-size: var(--t-xs); color: var(--c-texto-3); line-height: 1.3; }
+.sm-qp-nota { margin: 0 0 var(--e-3); font-size: var(--t-sm); color: var(--c-texto-3); line-height: 1.45; }
+.sm-qp-provas, .sm-qp-lib { list-style: none; margin: 0 0 var(--e-4); padding: 0; }
+.sm-qp-prova { display: flex; align-items: center; gap: var(--e-3); padding: var(--e-3) 0; }
+.sm-qp-prova + .sm-qp-prova { border-top: 1px solid var(--c-borda); }
+.sm-qp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sm-qp-txt b { font-size: var(--t-md); color: var(--c-texto); }
+.sm-qp-txt span { font-size: var(--t-sm); color: var(--c-texto-2); }
+.sm-qp-txt small { font-size: var(--t-sm); color: var(--c-texto-3); }
+.sm-qp-btn { flex: none; min-height: 44px; padding: 0 var(--e-4); border: 1px solid var(--c-borda-forte); border-radius: 999px; background: transparent; color: var(--c-texto); font-weight: 600; font-size: var(--t-sm); cursor: pointer; }
+.sm-qp-btn:hover { border-color: var(--c-primaria-2); }
+.sm-qp-btn:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: 2px; }
+.sm-qp-lib li { display: flex; align-items: center; justify-content: space-between; gap: var(--e-3); padding: var(--e-2) 0; font-size: var(--t-sm); color: var(--c-texto-2); }
+.sm-qp-lib li + li { border-top: 1px solid var(--c-borda); }
+.sm-qp-lib span { display: flex; flex-direction: column; }
+.sm-qp-lib small { color: var(--c-texto-3); }
+.sm-qp-lib b { color: var(--c-texto); font-variant-numeric: tabular-nums; }
+@media (max-width: 480px) { .sm-qp-prova { flex-wrap: wrap; } .sm-qp-btn { width: 100%; } }
+.sm-reais .sm-comecar { margin-top: var(--e-3); }
+.sm-qp-lib small { font-size: var(--t-xs); }

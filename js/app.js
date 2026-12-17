@@ -53,6 +53,7 @@ import { numerosDoDia, tipoDeHoje, trocarTipo, situacaoDoDia, registrarResultado
 import { totalParaRevisar as anotacoesVencidas, situacaoDoLote } from './anotacoes.js';
 import { ontemDasLinhas, ontemLocal, focoPrioritario, totalRespondidas, htmlHomePainel, dadosDeSimulados, htmlExtrasMeuDia } from './home-painel.js';
 import { renderizarDetalhesDaConta } from './conta.js';
+import { separarBanco, ehDeProva } from './questoes-prova.js';
 import { aplicarResposta, novoRegistro, venceHoje, descansa, formatarDiaCurto, atualizarFilaDoDia, filaDeHoje, naFila, TETO_DIARIO, filaGuardadaHoje, guardarFilaDoDia, ampliarFilaDoDia, extrasDisponiveis, relatorioVencidas, LOTE_EXTRA, assuntosParaReestudar, liberarTravadas, aplicarExclusoes, definirGuarda, aplicarGuardadas, liberarPorEstudo } from './revisao.js';
 
 // ---------- 1.5 Simulado (cronômetro e finalização) ----------
@@ -104,6 +105,7 @@ let homeCarregando = false;
 let homeSimulados = null;      // lista mesclada (aparelho + nuvem) dos simulados
 
 export let porId = new Map();
+export let questoesProva = [];   // v294: as de prova real da trilha (guardadas ou já respondidas)
 
 // ---------- Concurso (trilha) ----------
 // Cada questão diz a quais concursos serve (coluna 'concursos', text[]). Sem a coluna
@@ -769,6 +771,17 @@ function abrirTelaSimulado() {
         },
         // Receita da sala de aula (Fase 2, v171): a prévia sorteia de verdade; o começo sorteia de novo
         dados: () => ({ questoes, historico }),
+        // v294: questões de prova real (guardadas; só as de assunto estudado)
+        provasReais: () => {
+            const v = lerEstudados(), aprendidos = lerAprendidos();
+            return { provas: questoesProva, treino: questoes, historico, estudado: (m, a) => ehEstudado(m, a, { v, aprendidos }), dia: diaLocal() };
+        },
+        aoProvaReal: (ids, titulo) => {
+            const lista = ids.map((id) => porId.get(String(id))).filter(Boolean);
+            if (!lista.length) return showToast('As questões de prova não estão no banco carregado. Tente de novo com internet.', 'alerta');
+            entrarFoco(lista, { silencioso: true, titulo });
+            showToast(`${titulo}: ${lista.length} ${lista.length === 1 ? 'questão' : 'questões'} no formato da prova. Esc para sair.`, 'info', 3500);
+        },
         prepararReceita: (texto) => {
             const receita = casarReceita(lerReceita(texto), catalogoDe(questoes));
             return { receita, montagem: montarPelaReceita(questoes, receita, historico) };
@@ -923,6 +936,7 @@ export async function responder(card, botao) {
     const tipoResp = tipoPeloHistorico(h, agoraResp); // medidas do Protocolo: inédita / retenção (antes de aplicar)
     aplicarResposta(h, { acertou, confianca, momento: agoraResp, letra: letraEscolhida });
     h.materia = q.materia || 'Geral';
+    if (ehDeProva(q) && !questoes.includes(q)) questoes.push(q);   // v294: respondida, sai da reserva
     h.gabaritoRevelado = gabaritoOficial; // sobrevive ao F5 e viaja pra nuvem (U9)
 
     salvarHistorico(historico);
@@ -2185,9 +2199,9 @@ function buscarQuestoes() {
 // Os assuntos que têm questões no concurso escolhido ficam guardados no aparelho, para o Aprender
 // filtrar por concurso também sem internet (offline `questoes` fica vazio).
 const CHAVE_ASSUNTOS_TRILHA = 'appEstudos_AssuntosTrilha';
-function guardarAssuntosDaTrilha(trilha) {
+function guardarAssuntosDaTrilha(trilha, lista = questoes) {
     try {
-        const chaves = [...new Set(questoes.map(q => `${q.materia}|${q.assunto}`))];
+        const chaves = [...new Set(lista.map(q => `${q.materia}|${q.assunto}`))];
         if (chaves.length) localStorage.setItem(CHAVE_ASSUNTOS_TRILHA, JSON.stringify({ trilha, chaves }));
     } catch (e) { /* segue sem guardar */ }
 }
@@ -2300,6 +2314,7 @@ export async function carregarBancoDeQuestoes(questoesChegando = null) {
     // Visitante sem login: nenhuma questão é buscada nem exibida.
     if (!usuarioAtual) {
         questoes = [];
+        questoesProva = [];
         porId = new Map();
 
         preencherSelect(selectBanca, "Todas as bancas", "bancaExibida", questoes, OPCOES_SEM_CONTAGEM);
@@ -2346,11 +2361,14 @@ export async function carregarBancoDeQuestoes(questoesChegando = null) {
     const todas = mesclarQuestoes(daNuvem);
     await sincronizarPerfil(semNuvem);
     const trilha = trilhaAtual();
-    questoes = todas.filter(q => trilhasDe(q).includes(trilha));
+    const daTrilha = todas.filter(q => trilhasDe(q).includes(trilha));
+    // v294: as questões de prova real nunca respondidas ficam guardadas para o espaço "Questões de prova"
+    // (aba do Simulado). Fora do treino normal, das Misturadas e do Simulado; porId tem todas.
+    ({ treino: questoes, provas: questoesProva } = separarBanco(daTrilha, historico));
     atualizarSelectConcurso(todas, trilha);
 
-    porId = new Map(questoes.map(q => [String(q.id), q]));
-    guardarAssuntosDaTrilha(trilha);
+    porId = new Map(daTrilha.map(q => [String(q.id), q]));
+    guardarAssuntosDaTrilha(trilha, daTrilha);
     // v287: limpeza da revisão — questão de assunto não estudado fica guardada (antes da fila do dia)
     definirGuarda(criarFiltroGuarda(todas));
     { const g = aplicarGuardadas(historico); if (g.guardadas || g.voltaram) salvarHistorico(historico); }
@@ -2414,6 +2432,7 @@ if (container) {
 function mostrarErroDeCarga() {
     registrarErroDeAbertura("tela: não foi possível carregar as questões");
     questoes = [];
+    questoesProva = [];
     porId = new Map();
     container.classList.remove("home-piloto");
     container.innerHTML = `

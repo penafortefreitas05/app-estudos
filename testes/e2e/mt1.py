@@ -22,7 +22,7 @@ res = {}; logs = []
 def tela(pg, nome, cheia=False): pg.wait_for_timeout(400); pg.screenshot(path=f'/tmp/teste/{nome}.png', full_page=cheia)
 def abrir(pg, extra='{}'):
     pg.goto(URL); pg.wait_for_timeout(1500)
-    pg.evaluate("""async ([k,s,pac,h]) => { localStorage.clear(); localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('appEstudos_Historico', JSON.stringify(h));
+    pg.evaluate("""async ([k,s,pac,h]) => { localStorage.clear(); localStorage.setItem('focopro_metas_aberta', new Date().toLocaleDateString('sv-SE')); localStorage.setItem(k, JSON.stringify(s)); localStorage.setItem('appEstudos_Historico', JSON.stringify(h));
         localStorage.setItem('appEstudos_DicasVistas', JSON.stringify({'antes-de-responder':1,'depois-de-responder':1,'confianca':1,'primeira-resposta':1,'tres-numeros':1}));
         localStorage.setItem('appEstudos_PacoteOffline', JSON.stringify({em: pac.baixadoEm, n: pac.questoes.length}));
         localStorage.setItem('appEstudos_AprenderAprendidos', JSON.stringify({'Redes & Segurança da Informação|Fundamentos de redes (OSI, TCP/IP, equipamentos, tipos de rede)': {data: '2026-12-01', nivel: 0}}));
@@ -74,7 +74,7 @@ try:
     pg.click('.ms-sum'); pg.wait_for_timeout(300)
     # 5. Seletor de assunto do bloco: "Da sua semana" no topo
     if pg.locator('[data-bd="escolher-bloco"]').count():
-        pg.locator('[data-bd="escolher-bloco"]').first.click(); pg.wait_for_timeout(500)
+        pg.locator('[data-bd="escolher-bloco"]:visible').first.click(); pg.wait_for_timeout(500)
         res['5_topo_seletor'] = pg.locator('.sa-lista > *').first.inner_text() if pg.locator('.sa-lista > *').count() else None
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     else: res['5_topo_seletor'] = 'sem botão escolher-bloco hoje'

@@ -8,7 +8,8 @@
 import { esc, lerLocal, diaLocal, plural } from './util.js';
 import { icone } from './icones.js';
 import { lerRetratos } from './retrato.js';
-import { usuarioAtual, questoes } from './app.js';
+import { usuarioAtual, questoes, historico } from './app.js';
+import { termometro } from './questoes-prova.js';
 import { lerRespostasParaRelatorio, pedirLeituraIA, lerLeituraIANuvem } from './supabase.js';
 import * as R from './relatorios.js';
 import { TIPOS } from './dia.js';
@@ -178,6 +179,12 @@ function blocoRotina(rel) {
 }
 
 // ---------- medidas do Protocolo (v277) ----------
+// v294: o termômetro das questões de prova real (desde o começo; o período tem pouca base)
+function cartaoQuestoesProva() {
+    const t = termometro(questoes || [], historico || {});
+    const app = t.app.pct == null ? '' : ` · nas do app: ${t.app.pct}%`;
+    return cartaoMedida({ nome: 'Questões de prova', m: t.prova, quando: 'de prova', texto: `${t.prova.x} de ${t.prova.n} na 1ª vez${app}` });
+}
 function cartaoMedida({ nome, m, texto, quando, menorMelhor = false }) {
     if (!m.base) {
         return `<div class="rel-med-c base"><span class="rel-num-r">${nome}</span><b>${m.pct == null ? '—' : `${m.pct}%`}</b>
@@ -229,6 +236,7 @@ function blocoMedidas(rel, hoje, ui) {
         cartaoMedida({ nome: 'Retenção', m: md.retencao, quando: 'voltas', texto: `${md.retencao.x} de ${md.retencao.n} depois de ${DIAS_RETENCAO}+ dias` }),
         cartaoMedida({ nome: 'Erro com certeza', m: md.certezaErro, quando: 'com certeza', menorMelhor: true, texto: `${md.certezaErro.x} de ${md.certezaErro.n} marcadas com certeza` }),
         cartaoProva(rel.p),
+        cartaoQuestoesProva(),
     ].join('');
     const niveis = rel.p.tipo !== 'dia' ? ineditasPorMateria(rel.atual) : [];
     const linhasNiv = niveis.map((x) => `<li class="rel-mat${x.naMeta ? '' : ' abaixo'}"><span class="rel-mat-nome">${esc(x.materia)}</span><span class="rel-mat-pct">${x.pct}%</span>
@@ -238,7 +246,7 @@ function blocoMedidas(rel, hoje, ui) {
     const acao = ui.formProva ? formularioProva(hoje, ui.erroProva) : `<button type="button" class="rel-pedir rel-pedir-2" data-rel="prova-abrir">${icone('lapis')}Registrar prova do mês</button>`;
     return `<section class="rel-sec rel-med"><h3>Medidas do Protocolo</h3>
         <div class="rel-meds">${cartoes}</div>
-        <p class="rel-rodape-sec"><b>Inéditas</b>: questão respondida pela primeira vez (a que mais parece prova). <b>Retenção</b>: a questão voltou depois de ${DIAS_RETENCAO} dias ou mais. <b>Erro com certeza</b>: das que você marcou "Tenho certeza", quantas estavam erradas. <b>Prova do mês</b>: certos − errados, como no Cebraspe. Contam todas as respostas, de todos os aparelhos.</p>
+        <p class="rel-rodape-sec"><b>Questões de prova</b>: acerto na primeira vez nas questões que caíram em prova (aba do Simulado), desde o começo. <b>Inéditas</b>: questão respondida pela primeira vez (a que mais parece prova). <b>Retenção</b>: a questão voltou depois de ${DIAS_RETENCAO} dias ou mais. <b>Erro com certeza</b>: das que você marcou "Tenho certeza", quantas estavam erradas. <b>Prova do mês</b>: certos − errados, como no Cebraspe. Contam todas as respostas, de todos os aparelhos.</p>
         ${nivel}${acao}${listaProvas(ui.apagando)}</section>`;
 }
 

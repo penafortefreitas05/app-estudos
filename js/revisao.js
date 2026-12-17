@@ -66,6 +66,7 @@ function aplicarRespostaBase(h, { acertou, confianca, momento = Date.now(), letr
     if (h.nivel === undefined) h.nivel = 0; // marca o registro como do formato novo
 
     h.tentativas = (h.tentativas || 0) + 1;
+    if (h.tentativas === 1) h.primeira = acertou ? 1 : 0;   // v294: termômetro das questões de prova
     if (acertou) h.acertos = (h.acertos || 0) + 1;
     else h.erros = (h.erros || 0) + 1;
 
