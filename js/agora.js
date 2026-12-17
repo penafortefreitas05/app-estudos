@@ -102,14 +102,16 @@ export function montarAgora(e) {
     const voltando = Object.entries(e.labVoltando || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1])[0];
     const labAtrasada = (e.atrasadas || []).map((a) => a.materia).find((m) => (e.labPorMateria || {})[m]);
     const focoLab = foco === 'lab' && e.labArea;
-    if (!e.celular && (voltando || labAtrasada || focoLab)) {
-        const area = voltando ? voltando[0] : focoLab ? e.labArea : e.labPorMateria[labAtrasada];
-        const nome = { bd: 'Banco de Dados', tx: 'Banco de Dados', nf: 'Banco de Dados', es: 'Engenharia de Software', redes: 'Redes', so: 'Sistemas Operacionais' }[area] || 'Laboratório';
+    const areaLab = voltando ? voltando[0] : focoLab ? e.labArea : labAtrasada ? e.labPorMateria[labAtrasada] : null;
+    // v295: o de Português é só texto: vale também no celular
+    if (areaLab && (!e.celular || areaLab === 'pt')) {
+        const area = areaLab;
+        const nome = { bd: 'Banco de Dados', tx: 'Banco de Dados', nf: 'Banco de Dados', es: 'Engenharia de Software', redes: 'Redes', so: 'Sistemas Operacionais', pt: 'Português' }[area] || 'Laboratório';
         add({
             id: 'lab', peso: focoLab ? 88 : voltando ? 55 : 45, minutos: 25,
             titulo: `Laboratório de ${nome}`,
             porque: `${focoLab ? 'Prioridade da semana: Laboratório. ' : ''}${voltando ? `${voltando[1]} ${voltando[1] === 1 ? 'item de prova errado volta' : 'itens de prova errados voltam'} no fim da próxima missão.` : focoLab ? 'Uma missão por dia de estudo, no computador.' : `${labAtrasada} está atrasada na prova: aprender fazendo ajuda a equilibrar.`}`,
-            botao: 'Abrir o Laboratório', acao: { tipo: 'lab', area }, onde: 'computador',
+            botao: 'Abrir o Laboratório', acao: { tipo: 'lab', area }, ...(area === 'pt' ? {} : { onde: 'computador' }),
         });
     }
 

@@ -10,7 +10,7 @@ const LOG = 'focopro_lab_feitas_log';
 const MAX_LOG = 800;
 // [chave do progresso, tipo]
 const FONTES = [
-    ['focopro_lab_missoes', 'lab'], ['focopro_lab_so_missoes', 'lab'], ['focopro_lab_bd_missoes', 'lab'], ['focopro_lab_es_missoes', 'lab'],
+    ['focopro_lab_missoes', 'lab'], ['focopro_lab_so_missoes', 'lab'], ['focopro_lab_bd_missoes', 'lab'], ['focopro_lab_es_missoes', 'lab'], ['focopro_lab_pt_missoes', 'lab'],
     ['focopro_lab_bolso_missoes', 'bolso'], ['focopro_lab_bolso_bd_missoes', 'bolso'], ['focopro_lab_jogo_missoes', 'bolso']
 ];
 
@@ -85,7 +85,7 @@ export function missoesPorDia(dias = 7, agora = Date.now()) {
 
 // v289: área de cada fonte (metas da semana)
 export const AREA_DA_FONTE = {
-    focopro_lab_missoes: 'redes', focopro_lab_so_missoes: 'so', focopro_lab_bd_missoes: 'bd', focopro_lab_es_missoes: 'es',
+    focopro_lab_missoes: 'redes', focopro_lab_so_missoes: 'so', focopro_lab_bd_missoes: 'bd', focopro_lab_es_missoes: 'es', focopro_lab_pt_missoes: 'pt',
     focopro_lab_bolso_missoes: 'bolso', focopro_lab_bolso_bd_missoes: 'bolso', focopro_lab_jogo_missoes: 'jogo',
 };
 /** Missões de um período (dias AAAA-MM-DD, inclusive): { lab, bolso, porArea: { redes, so, bd, es, bolso, jogo } } */
