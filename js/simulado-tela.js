@@ -17,6 +17,7 @@ import { sugerirSimulado, DIAS_PARADA } from './sugestao-simulado.js';
 import { calcularEquilibrio, atrasadas as listarAtrasadas, razaoTexto } from './equilibrio.js';
 import { MODELOS } from './modelo-prova.js';
 import { quedasDoUltimo, dataCurta as dcQueda, nomeCurto, DIAS_VALE, META_TREINO } from './regra-simulado.js';
+import { provasDoBanco, termometro, assuntosParaLiberar, sessaoDeProva, PADRAO_SESSAO, OPCOES_SESSAO, MIN_BASE } from './questoes-prova.js';
 
 const CHAVE_SIMULADOS = 'appEstudos_Simulados';
 const CHAVE_CONFIG = 'appEstudos_SimuladoConfig';
@@ -24,6 +25,7 @@ const CHAVE_RECEITAS = 'appEstudos_Receitas';
 const CHAVE_MONTAGEM = 'appEstudos_SimuladoMontagem';
 const CHAVE_RAPIDO = 'appEstudos_SimuladoRapido'; // v245: escolhas do Simulado rápido
 const CHAVE_ABA = 'appEstudos_SimuladoAba';
+const CHAVE_QP = 'focopro_qp_qtd';   // v294: quantas questões de prova por vez (0 = todas as liberadas)
 const MAX_RECEITAS = 12;
 const PAGINA = 8;
 
@@ -231,7 +233,8 @@ export function novoId() {
 // opcoes.carregarHistorico(): Promise<lista> (aparelho + nuvem)
 // opcoes.prepararReceita(texto): { receita, montagem } (texto colado, com os nomes do banco)
 // opcoes.aoComecarReceita(receita, minutos): começa o simulado
-export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceita = null, aoComecarReceita = null, dados = () => ({ questoes: [], historico: {} }) } = {}) {
+// opcoes.provasReais(): { provas, treino, historico, estudado(m, a), dia } (v294) e opcoes.aoProvaReal(ids, titulo)
+export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceita = null, aoComecarReceita = null, dados = () => ({ questoes: [], historico: {} }), provasReais = null, aoProvaReal = null } = {}) {
     if (document.querySelector('.sm-tela')) return;
     let historico = lerSimuladosLocais();
     let mostrando = PAGINA;
@@ -244,7 +247,9 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
     // Do meu jeito = a montagem completa de antes, sem tirar nada. As três usam o mesmo sorteio (montarPelaReceita).
     const rp = { ...{ qtd: 20, materias: [], tempo: 'sugerido', abrirMaterias: false }, ...ler(CHAVE_RAPIDO, {}), abrirMaterias: false };
     let aba = ler(CHAVE_ABA, 'rapido');
-    if (!['rapido', 'prova', 'meu'].includes(aba) || (aba === 'prova' && !modelo)) aba = 'rapido';
+    const temReais = () => Boolean(provasReais && aoProvaReal && (provasReais().provas || []).length);
+    if (!['rapido', 'prova', 'meu', 'reais'].includes(aba) || (aba === 'prova' && !modelo) || (aba === 'reais' && !temReais())) aba = 'rapido';
+    const qp = { qtd: ler(CHAVE_QP, PADRAO_SESSAO) };   // v294: quantas questões de prova por vez
     let sorteioAba = null; // o sorteio mostrado no resumo da aba Rápido/Prova; "Começar" usa exatamente ele
 
     const el = document.createElement('div');
@@ -419,7 +424,7 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
     }
 
     function htmlAbas() {
-        const abas = [['rapido', 'Rápido'], ...(modelo ? [['prova', 'Prova completa']] : []), ['meu', 'Do meu jeito']];
+        const abas = [['rapido', 'Rápido'], ...(modelo ? [['prova', 'Prova completa']] : []), ['meu', 'Do meu jeito'], ...(temReais() ? [['reais', 'Questões de prova']] : [])];
         return `<div class="sm-abas" role="tablist" aria-label="Tipo de simulado">${abas.map(([k, t]) => `<button type="button" role="tab" class="sm-aba${aba === k ? ' ativa' : ''}" data-sm="aba" data-v="${k}" aria-selected="${aba === k}">${t}</button>`).join('')}</div>`;
     }
     function htmlRapido() {
@@ -465,6 +470,48 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         </section>`;
     }
 
+    // v294: Questões de prova real (js/questoes-prova.js). Guardadas: só entram com o assunto estudado.
+    function dadosReais() {
+        const d = provasReais();
+        const estudado = d.estudado || (() => true);
+        return { d, estudado, provas: provasDoBanco(d.provas, d.historico, estudado), t: termometro(d.treino, d.historico), liberar: assuntosParaLiberar(d.provas, d.historico, estudado, 5) };
+    }
+    function htmlReais() {
+        const { provas, t, liberar } = dadosReais();
+        const livres = provas.reduce((s, p) => s + p.liberadas, 0);
+        const total = provas.reduce((s, p) => s + p.total, 0);
+        const n = qp.qtd === 0 ? livres : Math.min(qp.qtd, livres);
+        const pctTxt = (m) => (m.pct == null ? '—' : `${m.pct}%`);
+        const termo = `<div class="sm-stats sm-qp-term">
+                <div class="${t.prova.base ? (t.prova.naMeta ? 'ok' : 'abaixo') : ''}"><b>${pctTxt(t.prova)}</b><span>na prova real</span><small>${t.prova.x} de ${t.prova.n} na 1ª vez</small></div>
+                <div><b>${pctTxt(t.app)}</b><span>nas questões do app</span><small>${t.app.x} de ${t.app.n} na 1ª vez</small></div>
+                <div><b>${t.prova.ce ? `${t.prova.liquida > 0 ? '+' : ''}${t.prova.liquida}` : '—'}</b><span>líquida Cebraspe</span><small>${t.prova.ce ? `certas − erradas em ${t.prova.ce} itens` : 'nenhum item C/E ainda'}</small></div>
+            </div>
+            <p class="sm-qp-nota">${t.prova.base
+        ? (t.prova.naMeta ? `Na meta de ${t.prova.meta}% na primeira vez.` : `Meta: ${t.prova.meta}% na primeira vez. ${t.app.pct != null && t.app.pct - t.prova.pct >= 10 ? `A diferença para as do app (${t.app.pct - t.prova.pct} pontos) é o jeito da banca, não só o conteúdo.` : ''}`)
+        : `Pouca base ainda: o número vale a partir de ${MIN_BASE} questões de prova respondidas.`}</p>`;
+        const linhas = provas.map((p) => `<li class="sm-qp-prova">
+                <div class="sm-qp-txt"><b>${esc(p.nome)}</b><span>${esc(p.banca)} · ${esc(String(p.cargo).replace(/\s*-\s*/g, ' · '))}</span>
+                <small>${p.total} questões · ${p.feitas ? `${plural(p.feitas, 'feita', 'feitas')}${p.pct != null ? ` (${p.pct}% na 1ª vez)` : ''} · ` : ''}${plural(p.liberadas, 'liberada', 'liberadas')}${p.guardadas ? ` · ${plural(p.guardadas, 'guardada', 'guardadas')}` : ''}</small></div>
+                ${p.liberadas ? `<button type="button" class="sm-qp-btn" data-sm="qp-prova" data-v="${esc(p.chave)}">Fazer ${p.liberadas === 1 ? 'a liberada' : `as ${p.liberadas}`}</button>` : ''}
+            </li>`).join('');
+        const lib = liberar.lista.length ? `<h3 class="sm-sec-titulo">Para liberar mais</h3>
+            <p class="sm-intro">${plural(liberar.questoes, 'questão guardada', 'questões guardadas')} em ${plural(liberar.assuntos, 'assunto', 'assuntos')} que você ainda não estudou. Os que mais liberam:</p>
+            <ul class="sm-qp-lib">${liberar.lista.map((x) => `<li><span>${esc(x.assunto)}<small>${esc(curto(x.materia))}</small></span><b>${x.n}</b></li>`).join('')}</ul>` : '';
+        return `<section class="sm-sec sm-reais">
+            <p class="sm-intro">${total} questões que caíram em prova, no formato original. Ficam guardadas: só entram depois que você estuda o assunto, e não aparecem no treino normal nem nas Misturadas. Assim elas medem de verdade.</p>
+            ${termo}
+            <h3 class="sm-sec-titulo">Fazer agora</h3>
+            ${livres ? `<div class="sm-chips sm-g4">${OPCOES_SESSAO.filter((x) => x < livres).map((x) => chip('qp-qtd', x, String(x), qp.qtd === x)).join('')}${chip('qp-qtd', 0, `Todas (${livres})`, qp.qtd === 0 || qp.qtd >= livres)}</div>
+            <button type="button" class="sm-comecar" data-sm="qp-comecar">${icone('play')}Fazer ${plural(n, 'questão de prova', 'questões de prova')}</button>
+            <p class="sm-qp-nota">Matérias misturadas, como na prova. Sem tempo e sem nota: cada uma corrige na hora e entra na revisão.</p>`
+        : '<p class="sm-vazio">Nenhuma liberada agora: estude um dos assuntos abaixo e elas aparecem aqui.</p>'}
+            <h3 class="sm-sec-titulo">Por prova</h3>
+            <ul class="sm-qp-provas">${linhas}</ul>
+            ${lib}
+        </section>`;
+    }
+
     function htmlHistorico(r, tendencia, lista) {
         return `            <section class="sm-sec">
                 <h3 class="sm-sec-titulo">Seus simulados</h3>
@@ -484,7 +531,8 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         const lista = historico.slice(0, mostrando);
         if (aba !== 'meu') {
             sorteioAba = null;
-            corpo.innerHTML = `${htmlAbas()}${aba === 'prova' ? htmlProva() : htmlRapido()}${htmlHistorico(r, tendencia, lista)}`;
+            corpo.innerHTML = aba === 'reais' ? `${htmlAbas()}${htmlReais()}`
+                : `${htmlAbas()}${aba === 'prova' ? htmlProva() : htmlRapido()}${htmlHistorico(r, tendencia, lista)}`;
             return;
         }
         sorteioAba = null;
@@ -706,6 +754,17 @@ export function abrirSimulado({ carregarHistorico, modelo = null, prepararReceit
         if (a === 'aba') { aba = v; gravar(CHAVE_ABA, aba); desenhar(); corpo.scrollTop = 0; return; }
         if (a === 'rp-sugestao') { if (!sug || sug.semBase) return; rp.materias = [...sug.materias]; rp.qtd = sug.qtd; rp.abrirMaterias = true; guardarRapido(); return desenhar(); }
         if (a === 'rp-qtd') { rp.qtd = Number(v); guardarRapido(); return desenhar(); }
+        // v294: questões de prova real
+        if (a === 'qp-qtd') { qp.qtd = Number(v); gravar(CHAVE_QP, qp.qtd); return desenhar(); }
+        if (a === 'qp-comecar' || a === 'qp-prova') {
+            const { d, estudado, provas } = dadosReais();
+            const prova = a === 'qp-prova' ? provas.find((p) => p.chave === v) : null;
+            const ids = sessaoDeProva(d.provas, d.historico, estudado, prova ? { chave: prova.chave, n: 0 } : { n: qp.qtd, dia: d.dia });
+            if (!ids.length) return;
+            fechar();
+            aoProvaReal(ids, prova ? `${prova.nome} · questões de prova` : 'Questões de prova');
+            return;
+        }
         if (a === 'rp-todas') { rp.materias = []; rp.abrirMaterias = false; guardarRapido(); return desenhar(); }
         if (a === 'rp-escolher') { rp.abrirMaterias = true; return desenhar(); }
         if (a === 'rp-mat') { rp.materias = rp.materias.includes(v) ? rp.materias.filter(x => x !== v) : [...rp.materias, v]; rp.abrirMaterias = true; guardarRapido(); return desenhar(); }
