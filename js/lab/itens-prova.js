@@ -17,7 +17,7 @@ const MAX_HIST = 10;
 
 // Matéria de cada área (nomes iguais aos do banco de questões e da régua da prova)
 const BD = 'Banco de Dados & Dados', ES = 'Engenharia de Software & Agilidade';
-export const MATERIA_DA_AREA = { bd: BD, tx: BD, nf: BD, es: ES };
+export const MATERIA_DA_AREA = { bd: BD, tx: BD, nf: BD, es: ES, pt: 'Português' };
 const areaDe = (missaoId) => String(missaoId).split('-')[0];
 
 // Itens por missão. c = gabarito (true = Certo). p = o porquê, curto.
@@ -138,6 +138,35 @@ export const ITENS = {
     'es-11': [
         { t: 'A análise do valor-limite é uma técnica de teste caixa-preta que concentra casos de teste nas fronteiras das partições de entrada.', c: true, p: 'Erros adoram as bordas: testa-se o limite e os vizinhos dele.' },
         { t: 'A cobertura de comandos é uma técnica de teste caixa-preta, pois avalia o sistema sem acesso ao código-fonte.', c: false, p: 'Cobertura de comandos olha o código: caixa-branca.' },
+    ],
+    // ---------- Português: reescrita Cebraspe (v295) ----------
+    'pt-0': [
+        { t: 'No item de reescrita do Cebraspe, basta que a nova redação mantenha a correção gramatical para que o item seja julgado certo, ainda que altere o sentido original do texto.', c: false, p: 'São duas exigências: correção E sentido. Falhou em uma, o item é Errado.' },
+        { t: 'Em "Caso o sistema falhe, o backup será restaurado", a substituição de "Caso o sistema falhe" por "Se o sistema falhar" preserva a correção gramatical e o sentido do período.', c: true, p: '"Caso" pede o presente do subjuntivo (falhe); "se" pede o futuro do subjuntivo (falhar). Mesma condição.' },
+    ],
+    'pt-1': [
+        { t: 'No período "Conquanto tivesse experiência, o analista errou a estimativa", o conectivo "Conquanto" expressa concessão e poderia ser substituído por "Embora", sem prejuízo do sentido.', c: true, p: 'Conquanto = embora = ainda que: concessão, com o verbo no subjuntivo.' },
+        { t: 'Em "O servidor caiu, porquanto a fonte de energia falhou", o vocábulo "porquanto" tem valor conclusivo, equivalente ao de "portanto".', c: false, p: '"Porquanto" é causal, igual a "porque". A semelhança com "portanto" é a pegadinha.' },
+    ],
+    'pt-2': [
+        { t: 'A substituição de "Embora o prazo fosse curto" por "Apesar de o prazo ser curto" mantém a correção gramatical e o sentido original do trecho.', c: true, p: 'As duas são concessivas. "Embora" pede subjuntivo (fosse); "apesar de" pede infinitivo (ser).' },
+        { t: 'Em "O analista revisou o código, mas o erro persistiu", a substituição de "mas" por "porque" preservaria o sentido original do período.', c: false, p: '"Mas" opõe; "porque" dá a causa. A frase passaria a dizer que ele revisou por causa do erro.' },
+    ],
+    'pt-3': [
+        { t: 'A retirada das vírgulas que isolam a oração "que estavam em greve", no período "Os funcionários, que estavam em greve, voltaram ao trabalho", manteria o sentido original do texto.', c: false, p: 'Entre vírgulas, todos estavam em greve (explicativa). Sem vírgulas, só uma parte estava (restritiva): o sentido muda.' },
+        { t: 'Em "Os relatórios que chegaram atrasados não serão analisados", a oração "que chegaram atrasados" restringe o sentido de "relatórios", indicando que apenas parte deles não será analisada.', c: true, p: 'Sem vírgula, a oração adjetiva é restritiva: separa os relatórios atrasados dos outros.' },
+    ],
+    'pt-4': [
+        { t: 'Em "Os técnicos do setor de TI instalaram o novo servidor", seria correto inserir uma vírgula logo após "TI", para marcar o fim do sujeito.', c: false, p: 'Não se separa o sujeito do verbo por vírgula, por mais longo que o sujeito seja.' },
+        { t: 'No período "No ano passado a empresa contratou cem analistas", o deslocamento de "No ano passado" para depois da forma verbal "contratou", isolado por vírgulas, preservaria a correção gramatical do texto.', c: true, p: 'Adjunto adverbial pode mudar de lugar; intercalado, vai entre vírgulas: "A empresa contratou, no ano passado, cem analistas".' },
+    ],
+    'pt-5': [
+        { t: 'Em "Vendem-se computadores usados", a forma verbal está no plural porque concorda com "computadores usados", sujeito da oração na voz passiva sintética.', c: true, p: '"Se" apassivador: equivale a "computadores usados são vendidos". O verbo concorda com o sujeito.' },
+        { t: 'Em "Precisa-se de técnicos em redes", a forma verbal "Precisa-se" deveria ser flexionada no plural, para concordar com "técnicos".', c: false, p: '"Precisar de" tem complemento com preposição: o "se" indetermina o sujeito e o verbo fica no singular. "Técnicos" não é sujeito.' },
+    ],
+    'pt-6': [
+        { t: 'Em "Os servidores foram a Brasília", o emprego do sinal indicativo de crase no vocábulo "a" seria obrigatório.', c: false, p: 'Brasília não aceita artigo (vou a Brasília, volto de Brasília): sem artigo, sem crase.' },
+        { t: 'Em "A reunião será das 14 h às 16 h", o emprego do acento grave em "às" é obrigatório, em correspondência com a contração "das".', c: true, p: 'Com artigo no início (das), o par leva artigo também no fim (às). Sem artigo: "de 14 h a 16 h".' },
     ],
 };
 

@@ -3864,3 +3864,15 @@ body.rel-aberta .dica-card { display: none; }
 @media (max-width: 480px) { .sm-qp-prova { flex-wrap: wrap; } .sm-qp-btn { width: 100%; } }
 .sm-reais .sm-comecar { margin-top: var(--e-3); }
 .sm-qp-lib small { font-size: var(--t-xs); }
+
+/* v295: Laboratório de Português, reescrita (original x reescrita) */
+.es-reescrita { margin: 8px 0 12px; }
+.es-rot-frase { margin: 10px 0 4px; font-size: var(--t-xs); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-texto-3); }
+.es-reescrita .es-frase { margin: 0; }
+.es-reescrita .es-frase-nova { border-left-color: var(--c-alerta); }
+/* v295: com 5 laboratórios, no celular os botões quebram em linhas (antes o último saía da tela) */
+@media (max-width: 720px) {
+    .bc-topo { flex-wrap: wrap; }
+    .bc-topo .bc-lab-tipo { order: 3; flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
+    .bc-topo .bc-lab-tipo button, .bc-topo .bc-lab-tipo button:first-child, .bc-topo .bc-lab-tipo button:last-child { border-radius: 8px; border-left-width: 1px; border-left-style: solid; min-height: 44px; justify-content: center; }
+}

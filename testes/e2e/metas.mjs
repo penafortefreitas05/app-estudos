@@ -83,7 +83,7 @@ t('Regra 3 já avançou e sem erros = feito', an.reforcar[1].feito, true);
 // ----- v289: como vai ser a semana -----
 const pc = M.proporSemana({ ...base, horasPerfil: 2, labVoltando: {} });
 t('padrão: casa e equilibrado, sem metas extras', [pc.contexto.onde, pc.contexto.foco, pc.extras.length, pc.horasDia], ['casa', 'equilibrado', 0, 2]);
-t('área sugerida pela matéria atrasada (sem lab: BD)', pc.base.area, 'bd');
+t('área sugerida pela matéria atrasada (Português tem Lab desde a v295)', pc.base.area, 'pt');
 t('área: item voltando vence', M.proporSemana({ ...base, labVoltando: { es: 2 } }).base.area, 'es');
 t('área: matéria atrasada com lab', M.areaLabSugerida({}, [{ materia: 'RLM' }, { materia: 'Redes & Segurança da Informação' }]), 'redes');
 let cx = M.aplicarContexto(pc, { onde: 'navio', foco: 'equilibrado' });
@@ -100,7 +100,7 @@ t('questões: +30% e +10 novas', [cx.questoes.meta, cx.questoes.novas], [80, 30]
 const trocada = M.aplicarContexto(M.trocarNovo(pc, 0, 'BD', 'SGBD'), { onde: 'navio', foco: 'cartoes' });
 t('contexto mantém as trocas', trocada.novos[0].assunto, 'SGBD');
 t('ajuste do dia só com a semana confirmada', M.ajusteDoDia(trocada), null);
-t('ajuste do dia', M.ajusteDoDia({ ...trocada, confirmada: true }), { celular: false, horas: 1, foco: 'cartoes', area: 'bd', onde: 'navio' });
+t('ajuste do dia', M.ajusteDoDia({ ...trocada, confirmada: true }), { celular: false, horas: 1, foco: 'cartoes', area: 'pt', onde: 'navio' });
 const sx = { ...M.aplicarContexto(pc, { onde: 'celular', foco: 'cartoes' }), confirmada: true };
 const anx = M.andamento(sx, { hoje: '2026-12-17', dias: {}, missoes: () => ({ lab: 1, bolso: 4, porArea: { bd: 1, bolso: 3, jogo: 1 } }), cartoes: () => 95 });
 t('andamento das metas da prioridade', anx.extras.map(x => [x.tipo, x.feitas, x.feito]), [['cartoes', 95, true], ['bolso', 4, false]]);
