@@ -2119,8 +2119,8 @@ if (btnBlocoDia) btnBlocoDia.addEventListener('click', async () => {
         // v282 ("Agora"): horas do perfil, Laboratório da área e o jogo
         horas: () => { try { return Number((obterPerfilAtivo() || {}).horas) || 2; } catch (e) { return 2; } },
         aoLab: (area) => {
-            // v289: as áreas (redes, so, bd, es; pt na v295) pelo mesmo caminho do Laboratório
-            const abrir = import('./lab/navegar.js').then((m) => m.irPara(['redes', 'so', 'bd', 'es', 'pt'].includes(area) ? area : 'bd'));
+            // v289: as áreas (redes, so, bd, es; pt na v295; rlm na v296) pelo mesmo caminho do Laboratório
+            const abrir = import('./lab/navegar.js').then((m) => m.irPara(['redes', 'so', 'bd', 'es', 'pt', 'rlm'].includes(area) ? area : 'bd'));
             abrir.catch(() => showToast('Não deu para abrir o Laboratório. Atualize o app e tente de novo.', 'alerta'));
         },
         aoBolso: () => import('./lab/bolso.js').then((m) => m.abrirBolso()).catch(() => showToast('Não deu para abrir as Missões de bolso. Atualize o app e tente de novo.', 'alerta')),

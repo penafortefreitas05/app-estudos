@@ -7,7 +7,7 @@ const ms = (d, h = 10) => { const [a, m, x] = d.split('-').map(Number); return n
 
 // conteúdo: 2 itens por missão, um certo e um errado, texto e porquê presentes
 const ids = Object.keys(L.ITENS);
-t('35 missões com itens (BD 16 + ES 12 + PT 7)', ids.length, 35);
+t('42 missões com itens (BD 16 + ES 12 + PT 7 + RLM 7)', ids.length, 42);
 t('todas com 2 itens', ids.every((k) => L.ITENS[k].length === 2), true);
 t('um certo e um errado em cada', ids.every((k) => L.ITENS[k].filter((x) => x.c).length === 1), true);
 t('texto e porquê', ids.every((k) => L.ITENS[k].every((x) => x.t.length > 30 && x.p.length > 15)), true);
