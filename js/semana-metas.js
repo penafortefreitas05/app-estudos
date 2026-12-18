@@ -45,6 +45,7 @@ export const AREAS_LAB = {
     redes: { nome: 'Redes', materia: 'Redes & Segurança da Informação' },
     so: { nome: 'Sistemas Operacionais', materia: 'Sistemas Operacionais & Hardware' },
     pt: { nome: 'Português', materia: 'Português' },   // v295
+    rlm: { nome: 'Raciocínio Lógico', materia: 'Raciocínio Lógico & Matemática' },   // v296
 };
 export const HORAS_NAVIO = 1;
 export const CARTOES_POR_DIA = 15;      // o limite dos "Cartões de hoje"

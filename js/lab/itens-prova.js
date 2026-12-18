@@ -17,7 +17,7 @@ const MAX_HIST = 10;
 
 // Matéria de cada área (nomes iguais aos do banco de questões e da régua da prova)
 const BD = 'Banco de Dados & Dados', ES = 'Engenharia de Software & Agilidade';
-export const MATERIA_DA_AREA = { bd: BD, tx: BD, nf: BD, es: ES, pt: 'Português' };
+export const MATERIA_DA_AREA = { bd: BD, tx: BD, nf: BD, es: ES, pt: 'Português', rlm: 'Raciocínio Lógico & Matemática' };
 const areaDe = (missaoId) => String(missaoId).split('-')[0];
 
 // Itens por missão. c = gabarito (true = Certo). p = o porquê, curto.
@@ -167,6 +167,35 @@ export const ITENS = {
     'pt-6': [
         { t: 'Em "Os servidores foram a Brasília", o emprego do sinal indicativo de crase no vocábulo "a" seria obrigatório.', c: false, p: 'Brasília não aceita artigo (vou a Brasília, volto de Brasília): sem artigo, sem crase.' },
         { t: 'Em "A reunião será das 14 h às 16 h", o emprego do acento grave em "às" é obrigatório, em correspondência com a contração "das".', c: true, p: 'Com artigo no início (das), o par leva artigo também no fim (às). Sem artigo: "de 14 h a 16 h".' },
+    ],
+    // ---------- Raciocínio Lógico: lógica proposicional (v296) ----------
+    'rlm-0': [
+        { t: 'A proposição "O sistema está online ou o backup está atualizado" será falsa somente se as duas proposições simples que a compõem forem falsas.', c: true, p: 'A disjunção ("ou") só é falsa quando as duas partes são falsas.' },
+        { t: 'A conjunção P ∧ Q é verdadeira sempre que pelo menos uma das proposições P e Q for verdadeira.', c: false, p: 'Isso descreve a disjunção (∨). A conjunção só é V quando as duas são V.' },
+    ],
+    'rlm-1': [
+        { t: 'Se a proposição P for falsa, a proposição P → Q será verdadeira, independentemente do valor lógico de Q.', c: true, p: 'Com antecedente F, a condicional é sempre V: só V → F é falso.' },
+        { t: 'A proposição "Se o servidor caiu, então o alerta tocou" é falsa no caso de o servidor não ter caído e o alerta ter tocado.', c: false, p: 'Aí é F → V, que dá V. Ela só é falsa se o servidor caiu (V) e o alerta não tocou (F).' },
+    ],
+    'rlm-2': [
+        { t: 'A proposição "Ou Ana viaja, ou Bruno viaja" é verdadeira no caso de ambos viajarem.', c: false, p: '"Ou... ou..." é o ou exclusivo: verdadeiro só quando exatamente um viaja.' },
+        { t: 'As proposições P ↔ Q e ¬P ↔ ¬Q são equivalentes.', c: true, p: 'As duas são V quando P e Q têm o mesmo valor: mesma tabela (V F F V).' },
+    ],
+    'rlm-3': [
+        { t: 'A negação da proposição "João é analista e Maria é auditora" é "João não é analista e Maria não é auditora".', c: false, p: 'De Morgan troca "e" por "ou": "João não é analista ou Maria não é auditora".' },
+        { t: 'A negação da proposição "Se estudo, então sou aprovado" é "Estudo e não sou aprovado".', c: true, p: '¬(P → Q) ≡ P ∧ ¬Q: mantém a condição e nega o resultado.' },
+    ],
+    'rlm-4': [
+        { t: 'A proposição "Se o código passou nos testes, então ele vai para produção" é equivalente a "Se o código vai para produção, então ele passou nos testes".', c: false, p: 'Isso é a recíproca (Q → P), que não é equivalente. A equivalente é a contrapositiva: "Se não vai para produção, então não passou nos testes".' },
+        { t: 'As proposições P → Q e ¬P ∨ Q são equivalentes.', c: true, p: 'As duas têm a tabela V F V V.' },
+    ],
+    'rlm-5': [
+        { t: 'A tabela-verdade da proposição (P ∧ Q) → (R ∨ ¬P) possui 8 linhas.', c: true, p: 'Proposições simples diferentes: P, Q e R (P se repete). 2³ = 8 linhas.' },
+        { t: 'A proposição P ∨ ¬P é uma contradição.', c: false, p: 'P ∨ ¬P é V em todas as linhas: é uma tautologia.' },
+    ],
+    'rlm-6': [
+        { t: 'As proposições (P ∧ Q) → R e P → (Q → R) são equivalentes.', c: true, p: 'As duas só são F quando P e Q são V e R é F: mesma tabela.' },
+        { t: 'Na tabela-verdade da proposição (P ∧ Q) → R, há exatamente duas linhas em que a proposição é falsa.', c: false, p: 'Só uma: P = V, Q = V e R = F (a 2ª linha).' },
     ],
 };
 

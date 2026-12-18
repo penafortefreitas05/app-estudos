@@ -3876,3 +3876,24 @@ body.rel-aberta .dica-card { display: none; }
     .bc-topo .bc-lab-tipo { order: 3; flex: 1 1 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; }
     .bc-topo .bc-lab-tipo button, .bc-topo .bc-lab-tipo button:first-child, .bc-topo .bc-lab-tipo button:last-child { border-radius: 8px; border-left-width: 1px; border-left-style: solid; min-height: 44px; justify-content: center; }
 }
+
+/* v296: Laboratório de Raciocínio Lógico (tabela-verdade) */
+.rl-rolar { overflow-x: auto; margin: 6px 0 10px; }
+.rl-tab { border-collapse: collapse; width: auto; font-variant-numeric: tabular-nums; }
+.rl-tab td { min-width: 64px; }
+.rl-tab th, .rl-tab td { border: 1px solid var(--c-borda); text-align: center; padding: 0; }
+.rl-tab th { padding: 8px 10px; font-size: var(--t-sm); font-weight: 700; color: var(--c-texto); background: var(--c-superficie-2); white-space: nowrap; }
+.rl-tab th.rl-alvo { color: var(--c-primaria-2); }
+.rl-tab th.rl-fixa, .rl-tab td.rl-fixa { color: var(--c-texto-3); }
+.rl-tab td.rl-var, .rl-tab td.rl-fixa { padding: 10px; font-size: var(--t-md); font-weight: 600; }
+.rl-tab td.rl-var { color: var(--c-texto-2); }
+.rl-cel { all: unset; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; min-width: 48px; min-height: 44px; cursor: pointer; font-size: var(--t-lg); font-weight: 800; color: var(--c-texto); background: color-mix(in srgb, var(--c-primaria) 8%, transparent); }
+.rl-cel:hover:not(:disabled) { background: color-mix(in srgb, var(--c-primaria) 18%, transparent); }
+.rl-cel:focus-visible { outline: 2px solid var(--c-primaria-2); outline-offset: -2px; }
+.rl-cel:disabled { cursor: default; }
+.rl-cel.rl-ok { background: color-mix(in srgb, var(--c-ok) 16%, transparent); color: var(--c-ok); }
+.rl-cel.rl-x { background: color-mix(in srgb, var(--c-erro) 16%, transparent); color: var(--c-erro); }
+.rl-cel.rl-x .rl-mk { text-decoration: line-through; }
+.rl-cel small { font-size: var(--t-xs); font-weight: 700; color: var(--c-ok); text-decoration: none; }
+.rl-dica { margin: 0 0 8px; }
+.so-ctrl button:disabled { opacity: .45; cursor: default; }

@@ -361,7 +361,7 @@ export function abrirBlocoDoDia(ctx) {
             atrasadas: atrasadasPelaProva(), regra3: dd.r3, quedas: dd.quedas, errosAbertos: dd.erros, errosPorAssunto: dd.erros.lista, respostasPorDia: resp,
             ultimoSimulado: ult ? (ult.acertos * 100) / ult.total : null,
             horasPerfil: (() => { try { return Number(ctx.horas && ctx.horas()) || 2; } catch (e) { return 2; } })(),
-            labVoltando: (() => { const v = {}; ['bd', 'tx', 'nf', 'es', 'pt'].forEach((a) => { const n = itensQueVoltam(a, undefined, 99).length; if (n) { const k = a === 'es' || a === 'pt' ? a : 'bd'; v[k] = (v[k] || 0) + n; } }); return v; })(),
+            labVoltando: (() => { const v = {}; ['bd', 'tx', 'nf', 'es', 'pt', 'rlm'].forEach((a) => { const n = itensQueVoltam(a, undefined, 99).length; if (n) { const k = ['es', 'pt', 'rlm'].includes(a) ? a : 'bd'; v[k] = (v[k] || 0) + n; } }); return v; })(),
             estudado: (m, a) => { const q = dd.quando(m, a); return Boolean(q.ms || q.dia) || (ctx.jaViu && ctx.jaViu(m, a)) || dd.r3k.has(`${m}|${a}`) || decisao(m, a) === true; },
         });
     }
@@ -553,9 +553,9 @@ export function abrirBlocoDoDia(ctx) {
         const posAtr = new Map(atrasadasPelaProva().map((m, i) => [m.materia, i]));
         const porAtr = (a, b2) => (posAtr.has(a.materia) ? posAtr.get(a.materia) : 99) - (posAtr.has(b2.materia) ? posAtr.get(b2.materia) : 99);
         const labVoltando = {};
-        ['bd', 'tx', 'nf', 'es', 'pt'].forEach((a) => { const n = itensQueVoltam(a, undefined, 99).length; if (n) { const k = a === 'es' || a === 'pt' ? a : 'bd'; labVoltando[k] = (labVoltando[k] || 0) + n; } });
+        ['bd', 'tx', 'nf', 'es', 'pt', 'rlm'].forEach((a) => { const n = itensQueVoltam(a, undefined, 99).length; if (n) { const k = ['es', 'pt', 'rlm'].includes(a) ? a : 'bd'; labVoltando[k] = (labVoltando[k] || 0) + n; } });
         const labPorMateria = {};
-        Object.entries(MATERIA_DA_AREA).forEach(([a, m]) => { if (!labPorMateria[m]) labPorMateria[m] = a === 'es' || a === 'pt' ? a : 'bd'; });
+        Object.entries(MATERIA_DA_AREA).forEach(([a, m]) => { if (!labPorMateria[m]) labPorMateria[m] = ['es', 'pt', 'rlm'].includes(a) ? a : 'bd'; });
         let horas = 2; try { horas = Number(ctx.horas && ctx.horas()) || 2; } catch (e) { /* perfil */ }
         const hoje = new Date();
         // v289: a semana confirmada diz onde ele está (só celular, navio 1 h) e a prioridade
