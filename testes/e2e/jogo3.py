@@ -39,16 +39,27 @@ try:
     pg.goto(URL); pg.wait_for_timeout(1200)
     ids = pg.evaluate("import('./js/lab/bolso-missoes.js').then(m => m.MISSOES_BOLSO.map(x => [x.id, x.diagnostico.certa, x.consertos.findIndex(c => c.certo)]))")
     ok = 0
+    V2 = {'b1-outra-rede': ('PC3', 'ip', '192.168.10.13'), 'b1-mascara': ('PC2', 'mascara', '24'), 'b1-porta': ('SW-Escritorio', 'ligar', 'Fa0/3')}
     for mid, certa, fix in ids:
         try:
             pg.evaluate("document.querySelector('.pj') && document.querySelector('.pj').remove()")
             pg.evaluate(f"import('./js/jogo/plantao.js').then(m => m.abrirPlantao('{mid}'))"); pg.wait_for_selector('[data-acao=investigar]', timeout=5000)
             pg.click('[data-acao=investigar]'); pg.wait_for_timeout(150)
-            pg.locator('.pj-acao, .pj-teste').first.click(); pg.wait_for_timeout(250)
-            pg.click('[data-acao=diagnosticar]'); pg.wait_for_timeout(100)
-            pg.click(f'[data-diag="{certa}"]'); pg.wait_for_timeout(100)
-            pg.click('[data-acao=consertar]'); pg.wait_for_timeout(100)
-            pg.click(f'[data-fix="{fix}"]'); pg.wait_for_selector('.pj-q, .pj-res-tit', timeout=8000)
+            if pg.locator('.pj-abas').count():
+                # v297: capítulo no formato 2.0 (conserta agindo)
+                no, campo, valor = V2[mid]
+                pg.click(f'[data-no="{no}"]'); pg.wait_for_timeout(150)
+                pg.click('[data-aba="consertar"]'); pg.wait_for_timeout(150)
+                if campo == 'ligar': pg.click(f'[data-agir="ligar"][data-porta="{valor}"]')
+                elif campo == 'mascara': pg.select_option('#pj-v-mascara', valor); pg.click('[data-agir="mascara"]')
+                else: pg.fill(f'#pj-v-{campo}', valor); pg.click(f'[data-agir="{campo}"]')
+                pg.wait_for_selector('.pj-q, .pj-res-tit', timeout=12000)
+            else:
+                pg.locator('.pj-acao, .pj-teste').first.click(); pg.wait_for_timeout(250)
+                pg.click('[data-acao=diagnosticar]'); pg.wait_for_timeout(100)
+                pg.click(f'[data-diag="{certa}"]'); pg.wait_for_timeout(100)
+                pg.click('[data-acao=consertar]'); pg.wait_for_timeout(100)
+                pg.click(f'[data-fix="{fix}"]'); pg.wait_for_selector('.pj-q, .pj-res-tit', timeout=8000)
             q = pg.locator('.pj-q')
             if q.count(): q.first.click(); pg.wait_for_timeout(100)
             t = pg.inner_text('.pj-res-tit'); est = pg.locator('.pj-est.grande.on').count()

@@ -55,13 +55,13 @@ try:
     res['chamado'] = pg.inner_text('.pj-msg'); shot(pg, 'c1-chamado')
     pg.click('[data-acao="investigar"]'); pg.wait_for_timeout(500)
     pg.locator('.pj-acao').first.click(); pg.wait_for_timeout(1500)
-    pg.click('[data-acao="diagnosticar"]'); pg.wait_for_timeout(500)
-    pg.click('[data-diag="0"]'); pg.wait_for_timeout(700); shot(pg, 'c1-erro')
+    # v297: capítulo 1 no formato 2.0 (consertar agindo)
+    pg.click('[data-aba="consertar"]'); pg.wait_for_timeout(300)
+    pg.fill('#pj-v-gateway', '192.168.10.1'); pg.click('[data-agir="gateway"]'); pg.wait_for_selector('.pj-erro', timeout=20000); pg.wait_for_timeout(500); shot(pg, 'c1-erro')
     res['erro'] = pg.inner_text('.pj-erro')[:400]
     pg.click('[data-acao="fecharErro"]'); pg.wait_for_timeout(300)
-    pg.click('[data-diag="1"]'); pg.wait_for_timeout(600)
-    pg.click('[data-acao="consertar"]'); pg.wait_for_timeout(500)
-    pg.click('[data-fix="0"]'); pg.wait_for_selector('.pj-resolvido-faixa', timeout=20000); pg.wait_for_timeout(3500)
+    if not pg.locator('#pj-v-ip').count(): pg.click('[data-aba="consertar"]'); pg.wait_for_timeout(200)
+    pg.fill('#pj-v-ip', '192.168.10.13'); pg.click('[data-agir="ip"]'); pg.wait_for_selector('.pj-resolvido-faixa', timeout=20000); pg.wait_for_timeout(3500)
     res['questao'] = pg.inner_text('.pj-q-txt')
     pg.click('[data-q="E"]'); pg.wait_for_timeout(1500)
     res['depois'] = pg.inner_text('.pj-depois') if pg.locator('.pj-depois').count() else None
