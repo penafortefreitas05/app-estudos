@@ -18,8 +18,11 @@ import { registrarMissaoFeita } from '../lab-feitas.js';
 import { lerLocal, gravarLocal, esc, ordemFixa, diaLocal, somarDias } from '../util.js';
 import { icone } from '../icones.js';
 import { EXTRAS } from './extras-redes.js';
+import { FERRAMENTAS, ACOES, PREFIXOS, mascaraDe, ferramentasDo, destinosDoPing, acoesDo, aplicarAcao, ipDuplicado, explicarErro, avisoDepois, classificarReplay, estrelasV2, descreverAcao } from './acoes.js';
+import { gerarPergunta, DURACAO } from './treino.js';
 
 export const CHAVE_JOGO = 'focopro_lab_jogo_missoes';
+export const CHAVE_TREINO = 'focopro_lab_jogo_treino';   // v297: recorde do treino de mira
 const VIDAS = 3;
 const MIN_POR_INVESTIGACAO = 2;
 const HORA_INICIO = 7 * 60 + 40;
@@ -89,9 +92,13 @@ export function abrirPlantao(idInicial = null) {
     let sel = null, saida = null, vidas = VIDAS, investigacoes = 0, feitos = new Set(), errosDiag = 0, errosFix = 0;
     let tentouDiag = new Set(), tentouFix = new Set(), erroTela = null, parada = null, nota = null, animando = false;
     let questaoResp = null, fimFase = null, legenda = '', resolvido = false;
+    // v297 (2.0): aba do painel, destinos do ping abertos, linha do tempo, aviso do conserto; treino de mira
+    let aba = 'investigar', pingDe = null, eventos = [], avisoFim = '', tr = null, relogioTreino = null;
+    const v2 = () => Boolean(ex && ex.v2);
 
-    const fechar = () => { el.remove(); document.body.classList.remove('modo-bancada'); document.removeEventListener('keydown', teclas); };
-    const teclas = (ev) => { if (ev.key === 'Escape') { if (erroTela) { erroTela = null; desenhar(); } else if (tela === 'campanha') fechar(); else { tela = 'campanha'; desenhar(); } } };
+    const pararTreino = () => { if (relogioTreino) { clearInterval(relogioTreino); relogioTreino = null; } };
+    const fechar = () => { pararTreino(); el.remove(); document.body.classList.remove('modo-bancada'); document.removeEventListener('keydown', teclas); };
+    const teclas = (ev) => { if (ev.key === 'Escape') { if (erroTela) { erroTela = null; desenhar(); } else if (tela === 'campanha') fechar(); else { pararTreino(); tela = 'campanha'; desenhar(); } } };
     document.addEventListener('keydown', teclas);
 
     function iniciar(mb) {
@@ -100,6 +107,7 @@ export function abrirPlantao(idInicial = null) {
         donos = {}; rede.aparelhos.forEach((a) => M.interfaces(a).forEach((p) => { if (p.ip && !donos[p.ip]) donos[p.ip] = a.nome; }));
         sel = m.teste[0]; saida = null; vidas = VIDAS; investigacoes = 0; feitos = new Set(); errosDiag = 0; errosFix = 0;
         tentouDiag = new Set(); tentouFix = new Set(); erroTela = null; parada = null; nota = null; questaoResp = null; fimFase = null; legenda = ''; resolvido = false;
+        aba = 'investigar'; pingDe = null; eventos = []; avisoFim = '';
         tela = 'chamado'; desenhar();
     }
 
@@ -123,6 +131,7 @@ export function abrirPlantao(idInicial = null) {
         return `<header class="pj-topo"><div class="pj-marca"><p class="pj-faixa">Plantão de TI</p><p class="pj-sub">${feitas} de ${MISSOES_BOLSO.length} chamados · ${estrelas} estrelas</p></div>
             <button type="button" class="pj-icone-btn" data-acao="fechar" aria-label="Fechar">${icone('fechar')}</button></header>
         <div class="pj-corpo">
+            ${htmlEntradaTreino()}
             ${rev.length ? `<section class="pj-revanche"><p class="pj-rot">${icone('repetir')}Revanche de hoje</p>${rev.map((x) => `<button type="button" class="pj-item rev" data-missao="${x.id}"><span class="pj-item-num">#${String(numeroDoChamado(x)).padStart(3, '0')}</span><span class="pj-item-txt">${esc(x.titulo)}</span></button>`).join('')}</section>` : ''}
             ${CAPITULOS.map((cap) => {
                 const lista = MISSOES_BOLSO.filter((x) => x.cap === cap.id);
@@ -152,8 +161,8 @@ export function abrirPlantao(idInicial = null) {
                 <div class="pj-msg"><span class="pj-avatar">${esc(pessoa.nome[0])}</span><div><p class="pj-quem">${esc(pessoa.nome)} · ${esc(pessoa.setor)}</p><p class="pj-balao">${esc(pessoa.texto)}</p></div></div>
             </article>
             <div class="pj-regras pj-entra-2">
-                <div><span class="pj-r-ic vida">${ESCUDO}</span><b>${VIDAS} vidas</b><small>Causa ou conserto errado custa uma</small></div>
-                <div><span class="pj-r-ic">${icone('busca')}</span><b>${MIN_POR_INVESTIGACAO} min</b><small>Cada investigação gasta do plantão</small></div>
+                <div><span class="pj-r-ic vida">${ESCUDO}</span><b>${VIDAS} vidas</b><small>${v2() ? 'Conserto que não resolve custa uma e explica por quê' : 'Causa ou conserto errado custa uma'}</small></div>
+                <div><span class="pj-r-ic">${icone('busca')}</span><b>${MIN_POR_INVESTIGACAO} min</b><small>${v2() ? 'Cada ferramenta usada gasta do plantão' : 'Cada investigação gasta do plantão'}</small></div>
                 <div><span class="pj-r-ic est">${ESTRELA}</span><b>Meta</b><small>3 estrelas: sem erro e sem investigar demais</small></div>
             </div>
         </div>
@@ -191,6 +200,7 @@ export function abrirPlantao(idInicial = null) {
 
     // ---------- 2. investigar ----------
     function telaInvestigar() {
+        if (v2()) return telaInvestigarV2();
         const a = rede.aparelhos.find((x) => x.nome === sel);
         const cmds = m.comandos.filter(([n]) => n === sel);
         const testes = m.comandos.filter(([n, c]) => n === m.teste[0] && ehPing(c));
@@ -207,6 +217,145 @@ export function abrirPlantao(idInicial = null) {
             </section>
         </div>
         <footer class="pj-rodape"><button type="button" class="pj-principal" data-acao="diagnosticar" ${investigacoes ? '' : 'disabled'}>Já sei o que é</button></footer>`;
+    }
+
+    // ---------- 2. investigar e consertar (2.0, v297) ----------
+    // O painel do aparelho tem duas abas: Investigar (ferramentas, cada uma gasta tempo) e Consertar (ações
+    // livres: o app aplica e roda o teste do chamado; se não resolver, explica e desfaz).
+    function painelFerramentas(a) {
+        const chaves = ferramentasDo(a);
+        if (!chaves.length) return '<p class="pj-vazio">Nada para verificar neste aparelho.</p>';
+        return chaves.map((k) => {
+            const f = FERRAMENTAS[k];
+            if (k === 'ping') {
+                const aberto = pingDe === a.nome;
+                const alvos = aberto ? destinosDoPing(donos, a.nome) : [];
+                return `<div class="pj-ferr${aberto ? ' aberta' : ''}"><button type="button" class="pj-acao" data-pingde="${esc(a.nome)}" aria-expanded="${aberto}" ${animando ? 'disabled' : ''}><span>${esc(f.rotulo)}</span><code>ping</code><small>${esc(f.serve)}</small></button>
+                    ${aberto ? `<div class="pj-alvos" role="group" aria-label="Destino do ping">${alvos.map((x) => { const c = `ping ${x.ip}`; return `<button type="button" class="pj-alvo${feitos.has(`${a.nome}|${c}`) ? ' feita' : ''}" data-cmd="${esc(c)}" data-de="${esc(a.nome)}" ${animando ? 'disabled' : ''}>${esc(x.nome)}<small>${esc(x.ip)}</small></button>`; }).join('')}</div>` : ''}</div>`;
+            }
+            return `<button type="button" class="pj-acao${feitos.has(`${a.nome}|${k}`) ? ' feita' : ''}" data-cmd="${esc(k)}" data-de="${esc(a.nome)}" ${animando ? 'disabled' : ''}><span>${esc(f.rotulo)}</span><code>${esc(k)}</code><small>${esc(f.serve)}</small></button>`;
+        }).join('');
+    }
+    function painelConserto(a) {
+        const d = acoesDo(rede, a);
+        const linha = (tipo, campo) => `<div class="pj-agir"><div class="pj-agir-topo"><b>${esc(ACOES[tipo].rotulo)}</b><small>${esc(ACOES[tipo].serve)}</small></div>
+            <div class="pj-agir-campos">${campo}<button type="button" class="pj-agir-btn" data-agir="${tipo}" ${animando ? 'disabled' : ''}>Aplicar e testar</button></div></div>`;
+        if (d.tipo === 'host') {
+            return linha('ip', `<input class="pj-campo" id="pj-v-ip" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Novo IP do ${esc(a.nome)}" value="${esc(d.ip)}">`)
+                + linha('mascara', `<select class="pj-campo" id="pj-v-mascara" aria-label="Nova máscara do ${esc(a.nome)}">${PREFIXOS.map((p) => `<option value="${p}"${p === d.prefixo ? ' selected' : ''}>/${p} · ${mascaraDe(p)}</option>`).join('')}</select>`)
+                + linha('gateway', `<input class="pj-campo" id="pj-v-gateway" inputmode="decimal" autocomplete="off" spellcheck="false" aria-label="Novo gateway do ${esc(a.nome)}" placeholder="vazio" value="${esc(d.gateway)}">`);
+        }
+        if (d.tipo === 'portas') {
+            return `<p class="pj-sub2">${esc(ACOES.ligar.serve)} ${esc(ACOES.desligar.quando)}</p>` + d.portas.map((p) => `<div class="pj-porta"><span><b>${esc(p.nome)}</b><small>${esc(p.liga)} · ${p.estado === 'up' ? 'connected' : p.estado === 'admin' ? 'disabled' : 'notconnect'}</small></span>
+                <button type="button" class="pj-agir-btn${p.ligada ? ' sec' : ''}" data-agir="${p.ligada ? 'desligar' : 'ligar'}" data-porta="${esc(p.nome)}" ${animando ? 'disabled' : ''}>${p.ligada ? 'Desligar (shutdown)' : 'Ligar (no shutdown)'}</button></div>`).join('');
+        }
+        return '<p class="pj-vazio">Nada para mudar neste aparelho.</p>';
+    }
+    function telaInvestigarV2() {
+        const a = rede.aparelhos.find((x) => x.nome === sel);
+        return `${placar()}<div class="pj-corpo">
+            ${faixa('Investigar e consertar')}
+            <p class="pj-chamado-curto">${esc((ex.pessoa && ex.pessoa.texto) || m.chamado)}</p>
+            ${mapa()}
+            ${nota ? `<p class="pj-nota pj-revela">${esc(nota)}</p>` : ''}
+            <section class="pj-painel">
+                <p class="pj-rot">${a ? `<span class="pj-rot-ic">${svgAparelho(a.tipo)}</span>No <b>${esc(a.nome)}</b>` : 'Toque num aparelho do mapa'}</p>
+                ${a ? `<div class="pj-abas" role="tablist"><button type="button" role="tab" class="pj-aba${aba === 'investigar' ? ' on' : ''}" data-aba="investigar" aria-selected="${aba === 'investigar'}">${icone('busca')}Investigar · ${MIN_POR_INVESTIGACAO} min</button><button type="button" role="tab" class="pj-aba${aba === 'consertar' ? ' on' : ''}" data-aba="consertar" aria-selected="${aba === 'consertar'}">${icone('lapis')}Consertar</button></div>
+                <div role="tabpanel">${aba === 'investigar' ? painelFerramentas(a) : painelConserto(a)}</div>` : ''}
+                ${saida && aba === 'investigar' ? `<pre class="pj-term pj-revela">${saida.map((l) => `<span class="${l.t}">${esc(l.texto)}</span>`).join('\n')}</pre>` : ''}
+            </section>
+            <p class="pj-sub2">Investigue até achar a diferença entre quem funciona e quem não funciona. Achou? Toque no aparelho com defeito e use <b>Consertar</b>.</p>
+        </div>`;
+    }
+    async function aplicarV2(acao) {
+        const antes = M.serializar(rede);
+        const r = aplicarAcao(rede, acao);
+        if (r.erro) { nota = r.erro; desenhar(); return; }
+        if (r.igual) { nota = 'Nada mudou: já estava assim. Isso não custa vida.'; desenhar(); return; }
+        M.limparTabelas(est);
+        const dup = ipDuplicado(rede);
+        const minuto = investigacoes * MIN_POR_INVESTIGACAO;
+        const [de, cmd] = m.teste;
+        const selAntes = sel; nota = null;
+        const anim = await rodar(de, cmd, false);
+        if (!dup && m.resolvido(rede)) {
+            avisoFim = avisoDepois(rede, acao, ex.v2);
+            eventos.push({ min: minuto, tipo: 'acao', texto: descreverAcao(acao), util: true, nota: '' });
+            resolvido = true; parada = null; desenhar();
+            await new Promise((ok) => setTimeout(ok, 2200)); concluir(false); desenhar(); return;
+        }
+        errosFix++; perderVida();
+        const exp = explicarErro(acao, ex.v2, dup);
+        eventos.push({ min: minuto, tipo: 'acao', texto: exp.escolha, util: false, nota: exp.porque });
+        const teste = saida;
+        const volta = M.carregar(antes); rede.aparelhos = volta.aparelhos; rede.cabos = volta.cabos; M.limparTabelas(est);
+        parada = anim ? ondeParou(anim, rede.aparelhos.find((x) => x.nome === de)) : null;
+        sel = selAntes; saida = null;
+        erroTela = { ...exp, pista: null, teste };
+        desenhar();
+    }
+    function htmlReplay() {
+        const ev = classificarReplay(eventos, m.comandos);
+        const curto = (ex.v2.curto || []).map(([n, c]) => descreverCmd(donos, n, c));
+        const d = m.diagnostico;
+        return `<div class="pj-causa"><p class="pj-rot">${icone('alvo')}Era isto</p><p><b>${esc(d.opcoes[d.certa])}.</b> ${esc(d.porque)}</p></div>
+            ${avisoFim ? `<p class="pj-aviso">${icone('alerta')}${esc(avisoFim)}</p>` : ''}
+            <details class="pj-replay" open><summary>Replay do chamado (${ev.length} ${ev.length === 1 ? 'passo' : 'passos'})</summary>
+                <ol class="pj-linha-tempo">${ev.map((e) => `<li class="${e.util ? 'util' : 'perdeu'}"><span class="pj-lt-min">${relogio(HORA_INICIO + e.min)}</span><span class="pj-lt-txt"><b>${e.tipo === 'acao' ? (e.util ? 'Consertou: ' : 'Tentou: ') : ''}${esc(e.texto)}</b>${e.nota ? `<small>${esc(e.nota)}</small>` : ''}</span></li>`).join('')}</ol>
+                <p class="pj-rot">Caminho mais curto (${curto.length} passos)</p>
+                <ol class="pj-curto">${curto.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+            </details>`;
+    }
+
+    // ---------- treino de mira: sub-rede em 60 s (v297) ----------
+    function lerTreino() { return lerLocal(CHAVE_TREINO, {}) || {}; }
+    function htmlEntradaTreino() {
+        const t = lerTreino();
+        return `<button type="button" class="pj-treino-entrada" data-acao="treino"><span class="pj-tr-ic">${icone('alvo')}</span><span><b>Treino de mira · ${DURACAO} s</b><small>Sub-rede de cabeça: mesma rede?, rede, broadcast, hosts${t.recorde ? ` · recorde ${t.recorde}` : ''}</small></span></button>`;
+    }
+    function iniciarTreino() {
+        pararTreino();
+        tr = { fim: Date.now() + DURACAO * 1000, q: gerarPergunta(), acertos: 0, total: 0, erros: [], resp: null, acabou: false };
+        tela = 'treino'; desenhar();
+        relogioTreino = setInterval(() => {
+            const resta = Math.max(0, Math.ceil((tr.fim - Date.now()) / 1000));
+            const elT = el.querySelector('.pj-tr-tempo'); if (elT) elT.textContent = `${resta} s`;
+            if (resta <= 0) terminarTreino();
+        }, 250);
+    }
+    function terminarTreino() {
+        pararTreino(); if (!tr || tr.acabou) return;
+        tr.acabou = true;
+        const t = lerTreino(); tr.recordeAntes = t.recorde || 0;
+        gravarLocal(CHAVE_TREINO, { recorde: Math.max(t.recorde || 0, tr.acertos), vezes: (t.vezes || 0) + 1, ultima: tr.acertos, em: diaLocal() });
+        desenhar();
+    }
+    function telaTreino() {
+        if (tr.acabou) {
+            const novo = tr.acertos > tr.recordeAntes;
+            return `<header class="pj-topo"><button type="button" class="pj-icone-btn" data-acao="campanha" aria-label="Voltar aos chamados">${icone('fechar')}</button><p class="pj-faixa">Treino de mira</p><span></span></header>
+            <div class="pj-corpo"><section class="pj-cartao pj-sobe"><p class="pj-res-tit">${tr.acertos} ${tr.acertos === 1 ? 'acerto' : 'acertos'} em ${DURACAO} s</p>
+                <p class="pj-sub2">${tr.total} respondidas · ${tr.total - tr.acertos} erradas · ${novo ? 'novo recorde!' : `recorde: ${tr.recordeAntes}`}</p>
+                ${tr.erros.length ? `<p class="pj-rot">Para rever</p><ul class="pj-tr-erros">${tr.erros.map((e) => `<li><b>${esc(e.texto)}</b><small>Resposta: ${esc(e.certa)}. ${esc(e.porque)}</small></li>`).join('')}</ul>` : '<p class="pj-sub2">Sem erros. Mira afiada.</p>'}
+            </section></div>
+            <footer class="pj-rodape"><button type="button" class="pj-sec" data-acao="campanha">Chamados</button><button type="button" class="pj-principal" data-acao="treino">De novo</button></footer>`;
+        }
+        const q = tr.q; const viu = tr.resp !== null;
+        return `<header class="pj-topo"><button type="button" class="pj-icone-btn" data-acao="campanha" aria-label="Sair do treino">${icone('fechar')}</button>
+            <p class="pj-tr-placar"><b>${tr.acertos}</b> ${tr.acertos === 1 ? 'acerto' : 'acertos'}</p><p class="pj-tr-tempo" aria-live="off">${Math.max(0, Math.ceil((tr.fim - Date.now()) / 1000))} s</p></header>
+        <div class="pj-corpo pj-centro"><section class="pj-cartao"><p class="pj-faixa">Treino de mira</p>
+            <p class="pj-tr-q">${esc(q.texto)}</p>
+            <div class="pj-q-ops${q.opcoes.length === 2 ? ' ce' : ''}">${q.opcoes.map((o, i) => `<button type="button" class="pj-q${q.opcoes.length > 2 ? ' larga' : ''}${viu ? (i === q.certa ? ' certa' : i === tr.resp ? ' errada' : '') : ''}" data-tr="${i}" ${viu ? 'disabled' : ''}>${esc(o)}</button>`).join('')}</div>
+            ${viu && tr.resp !== q.certa ? `<p class="pj-q-exp pj-revela"><b class="ruim">Errou.</b> ${esc(q.porque)}</p>` : viu ? '<p class="pj-q-exp pj-revela"><b class="ok">Certo.</b></p>' : ''}
+        </section></div>`;
+    }
+    function responderTreino(i) {
+        if (!tr || tr.acabou || tr.resp !== null) return;
+        const q = tr.q; tr.resp = i; tr.total++;
+        if (i === q.certa) tr.acertos++; else tr.erros.push({ texto: q.texto, certa: q.opcoes[q.certa], porque: q.porque });
+        desenhar();
+        // acerto passa rápido; erro fica um pouco mais, para dar tempo de ler o porquê
+        setTimeout(() => { if (!tr || tr.acabou || tela !== 'treino') return; tr.q = gerarPergunta(); tr.resp = null; desenhar(); }, i === q.certa ? 450 : 2200);
     }
 
     // ---------- 3. diagnosticar ----------
@@ -246,6 +395,7 @@ export function abrirPlantao(idInicial = null) {
             <p class="pj-erro-escolha">Você escolheu: ${esc(e.escolha)}</p>
             <h2 id="pj-erro-tit" class="pj-erro-tit">${esc(e.titulo)}</h2>
             <p class="pj-erro-txt">${esc(e.porque)}</p>
+            ${e.serve ? `<div class="pj-erro-pista"><p class="pj-rot">Para que serve essa ação</p><p class="pj-erro-uso">${esc(e.serve)}</p><p class="pj-rot">Quando usar</p><p class="pj-erro-uso">${esc(e.quando)}</p></div>` : ''}
             ${e.pista ? `<div class="pj-erro-pista"><p class="pj-rot">A pista que mostrava isso</p><code>${esc(e.pista)}</code></div>` : ''}
             ${e.teste ? `<pre class="pj-term">${e.teste.map((l) => `<span class="${l.t}">${esc(l.texto)}</span>`).join('\n')}</pre>` : ''}
             <div class="pj-erro-fim"><button type="button" class="pj-principal claro" data-acao="fecharErro">${vidas > 0 ? 'Entendi, pensar de novo' : 'Ver a solução'}</button></div>
@@ -274,6 +424,7 @@ export function abrirPlantao(idInicial = null) {
             ${!q || questaoResp != null ? `<section class="pj-cartao pj-sobe">
                 <div class="pj-res-topo"><p class="pj-res-tit">${f.escalado ? 'Chamado escalado' : `Chamado #${String(numeroDoChamado(m)).padStart(3, '0')} resolvido`}</p><div class="pj-estrelas">${est3}</div></div>
                 <div class="pj-res-nums"><div><b>${investigacoes * MIN_POR_INVESTIGACAO} min</b><small>de plantão</small></div><div><b>${investigacoes}</b><small>investigações</small></div><div><b class="${errosDiag + errosFix ? 'ruim' : ''}">${errosDiag + errosFix}</b><small>erros</small></div></div>
+                ${v2() ? htmlReplay() : ''}
                 <p class="pj-licao"><b>Para levar:</b> ${esc(m.licao)}</p>
                 ${ex.depois ? `<p class="pj-depois">${icone('relogio')}<span><b>Depois:</b> ${esc(ex.depois)}</span></p>` : ''}
                 ${f.estrelas < 3 ? `<p class="pj-rev-aviso">${icone('repetir')}Revanche em ${DIAS_REVANCHE} dias: este chamado volta para valer as 3 estrelas.</p>` : ''}
@@ -283,7 +434,7 @@ export function abrirPlantao(idInicial = null) {
     }
 
     function desenhar() {
-        const html = tela === 'campanha' ? telaCampanha() : tela === 'chamado' ? telaChamado() : tela === 'investigar' ? telaInvestigar()
+        const html = tela === 'campanha' ? telaCampanha() : tela === 'treino' ? telaTreino() : tela === 'chamado' ? telaChamado() : tela === 'investigar' ? telaInvestigar()
             : tela === 'diagnosticar' ? telaDiagnosticar() : tela === 'consertar' ? telaConsertar() : telaFechamento();
         el.innerHTML = html + (erroTela ? telaErro() : '');
         el.dataset.tela = tela;
@@ -339,7 +490,10 @@ export function abrirPlantao(idInicial = null) {
     async function rodar(de, cmd, contar = true) {
         const a = rede.aparelhos.find((x) => x.nome === de); if (!a) return;
         const k = `${de}|${cmd}`;
-        if (contar && !feitos.has(k)) { investigacoes++; feitos.add(k); }
+        if (contar && !feitos.has(k)) {
+            investigacoes++; feitos.add(k);
+            eventos.push({ min: (investigacoes - 1) * MIN_POR_INVESTIGACAO, tipo: 'ferramenta', de, cmd, texto: descreverCmd(donos, de, cmd) });
+        }
         sel = de;
         if (ehPing(cmd)) {
             const alvo = cmd.split(/\s+/)[1];
@@ -363,7 +517,7 @@ export function abrirPlantao(idInicial = null) {
 
     function concluir(escalado = false) {
         const erros = errosDiag + errosFix;
-        const estrelas = escalado ? 0 : estrelasDe({ erros, investigacoes, comandos: m.comandos.length });
+        const estrelas = escalado ? 0 : v2() ? estrelasV2({ erros, investigacoes, curto: (ex.v2.curto || []).length }) : estrelasDe({ erros, investigacoes, comandos: m.comandos.length });
         const prog = lerProg(); const antes = prog[m.id] || {};
         const hoje = diaLocal();
         prog[m.id] = {
@@ -393,11 +547,20 @@ export function abrirPlantao(idInicial = null) {
     }
 
     el.addEventListener('click', async (ev) => {
-        const t = ev.target.closest('[data-acao],[data-missao],[data-no],[data-cmd],[data-diag],[data-fix],[data-q]');
+        const t = ev.target.closest('[data-acao],[data-missao],[data-no],[data-cmd],[data-diag],[data-fix],[data-q],[data-aba],[data-pingde],[data-agir],[data-tr]');
         if (!t || t.disabled || (animando && !t.dataset.acao)) return;
         const ac = t.dataset.acao;
         if (ac === 'fechar') { fechar(); return; }
-        if (ac === 'campanha') { tela = 'campanha'; erroTela = null; desenhar(); return; }
+        if (ac === 'campanha') { pararTreino(); tela = 'campanha'; erroTela = null; desenhar(); return; }
+        if (ac === 'treino') { iniciarTreino(); return; }
+        if (t.dataset.tr != null) { responderTreino(Number(t.dataset.tr)); return; }
+        if (t.dataset.aba) { aba = t.dataset.aba; nota = null; desenhar(); return; }
+        if (t.dataset.pingde) { pingDe = pingDe === t.dataset.pingde ? null : t.dataset.pingde; desenhar(); return; }
+        if (t.dataset.agir) {
+            const tipo = t.dataset.agir; const campo = el.querySelector(`#pj-v-${tipo}`);
+            await aplicarV2({ tipo, aparelho: sel, porta: t.dataset.porta, valor: campo ? campo.value : undefined });
+            return;
+        }
         if (ac === 'investigar') { tela = 'investigar'; desenhar(); return; }
         if (ac === 'diagnosticar') { tela = 'diagnosticar'; desenhar(); return; }
         if (ac === 'consertar') { tela = 'consertar'; parada = null; legenda = ''; desenhar(); return; }
@@ -412,7 +575,7 @@ export function abrirPlantao(idInicial = null) {
             desenhar(); return;
         }
         if (t.dataset.missao) { iniciar(MISSOES_BOLSO.find((x) => x.id === t.dataset.missao)); return; }
-        if (t.dataset.no) { sel = t.dataset.no; saida = null; desenhar(); return; }
+        if (t.dataset.no) { if (sel !== t.dataset.no) { pingDe = null; nota = null; } sel = t.dataset.no; saida = null; desenhar(); return; }
         if (t.dataset.cmd) { await rodar(t.dataset.de, t.dataset.cmd); return; }
         if (t.dataset.diag) {
             const i = Number(t.dataset.diag); const d = m.diagnostico;
@@ -430,7 +593,11 @@ export function abrirPlantao(idInicial = null) {
         if (t.dataset.fix) { await aplicarConserto(Number(t.dataset.fix)); return; }
         if (t.dataset.q != null) { questaoResp = t.dataset.q; desenhar(); }
     });
-    el.addEventListener('keydown', (ev) => { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-no]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
+    el.addEventListener('keydown', (ev) => {
+        if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches('[data-no]')) { ev.preventDefault(); ev.target.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
+        // v297: Enter no campo do conserto aplica
+        if (ev.key === 'Enter' && ev.target.matches('.pj-campo')) { ev.preventDefault(); ev.target.closest('.pj-agir')?.querySelector('[data-agir]')?.click(); }
+    });
 
     const inicial = idInicial && MISSOES_BOLSO.find((x) => x.id === idInicial);
     if (inicial) iniciar(inicial); else desenhar();

@@ -10,6 +10,9 @@
 //   questao  : questão no estilo da banca { estilo: 'ce', texto, certo: boolean, explicacao }
 //   ajuda    : 'completa' (marcador + nota) | 'marcador' (só onde parou) | 'sintoma' (nada)
 //   depois   : o que aconteceu em seguida (mostrado no fechamento): liga um chamado ao próximo
+//   v2       : (v297) o chamado no formato 2.0: investigar com ferramentas e consertar agindo no aparelho.
+//              { alvo: aparelho com o defeito, rede: { ip, prefixo } da sala, curto: o caminho mais curto
+//                ([aparelho, comando]), acoes: { 'tipo' | 'tipo|Aparelho': por que essa ação não resolve aqui } }
 // Fase sem extras: o motor usa textos neutros, o chamado do bolso e a pergunta do Laboratório.
 
 export const EXTRAS = {
@@ -36,7 +39,17 @@ export const EXTRAS = {
             explicacao: 'Mesmo switch não basta. Com /24, os três primeiros números definem a rede: 10 e 20 são redes diferentes, e sem roteador uma não alcança a outra.'
         },
         ajuda: 'completa',
-        depois: 'O Bruno imprimiu. No fim da manhã, o Diego, do PC2, liga: ele acha o PC do Bruno, mas não acha o resto do escritório.'
+        depois: 'O Bruno imprimiu. No fim da manhã, o Diego, do PC2, liga: ele acha o PC do Bruno, mas não acha o resto do escritório.',
+        v2: {
+            alvo: 'PC3', rede: { ip: '192.168.10.0', prefixo: 24 },
+            curto: [['PC3', 'ping 192.168.10.20'], ['PC3', 'ipconfig'], ['PC1', 'ipconfig']],
+            acoes: {
+                gateway: 'Gateway leva para FORA da rede, e aqui nem existe roteador. O PC3 não precisa sair da sala: precisa estar na mesma rede dos colegas.',
+                mascara: 'Mudar a máscara não tira o PC3 da rede 20. Com /16 ele até acha que a impressora é vizinha, mas a impressora (/24) não acha o PC3, e a resposta não volta.',
+                ligar: 'A porta do PC3 já está ligada (connected). O enlace está bom: o problema é de endereço.',
+                desligar: 'Desligar uma porta isola quem está nela. Isso nunca conserta comunicação.'
+            }
+        }
     },
     'b1-mascara': {
         pessoa: { nome: 'Diego', setor: 'Contabilidade', texto: 'Coisa estranha: o PC do Bruno eu acho, mas o PC1 e a impressora não. Meu IP continua 192.168.10.14, ninguém mexeu nele. Mexeu?' },
@@ -60,7 +73,18 @@ export const EXTRAS = {
             explicacao: '/30 forma blocos de 4 endereços. O bloco do .14 vai de .12 (rede) a .15 (broadcast). O .11 fica no bloco anterior, fora da rede dele.'
         },
         ajuda: 'completa',
-        depois: 'Diego voltou a imprimir. No dia seguinte cedo, o Bruno abre outro chamado: agora o PC3 sumiu de vez.'
+        depois: 'Diego voltou a imprimir. No dia seguinte cedo, o Bruno abre outro chamado: agora o PC3 sumiu de vez.',
+        v2: {
+            alvo: 'PC2', rede: { ip: '192.168.10.0', prefixo: 24 },
+            curto: [['PC2', 'ping 192.168.10.11'], ['PC2', 'ipconfig'], ['PC1', 'ipconfig']],
+            acoes: {
+                'ip|PC2': 'O IP do PC2 (192.168.10.14) é válido e está na rede certa. O que encolheu a rede dele foi a máscara.',
+                'mascara|PC1': 'Aí é o PC1 que fica num bloquinho e perde o resto da sala. O PC1 estava certo (/24): o defeito está no PC2.',
+                gateway: 'Não há roteador, e ninguém aqui precisa sair da sala. Quem decide quem é vizinho é a máscara, não o gateway.',
+                ligar: 'As portas estão todas ligadas (connected): o .13 responde ao PC2. O enlace está bom.',
+                desligar: 'Desligar uma porta isola quem está nela. Isso nunca conserta comunicação.'
+            }
+        }
     },
     'b1-porta': {
         pessoa: { nome: 'Bruno', setor: 'Recepção', texto: 'De novo eu, desculpa! Ontem, depois do conserto, tudo funcionou. Hoje o PC3 não fala com ninguém. O IP é o mesmo de ontem.' },
@@ -84,7 +108,17 @@ export const EXTRAS = {
             explicacao: 'Shutdown para a porta inteira: nada passa, de nenhuma camada. Por isso o IP certo não adiantava.'
         },
         ajuda: 'completa',
-        depois: 'Com o escritório da Ana estável, a empresa cresceu: agora são dois setores, Financeiro e Administrativo, ligados por um roteador. Capítulo 2.'
+        depois: 'Com o escritório da Ana estável, a empresa cresceu: agora são dois setores, Financeiro e Administrativo, ligados por um roteador. Capítulo 2.',
+        v2: {
+            alvo: 'SW-Escritorio', rede: { ip: '192.168.10.0', prefixo: 24 },
+            curto: [['PC3', 'ping 192.168.10.11'], ['PC3', 'ipconfig'], ['SW-Escritorio', 'show interfaces status']],
+            acoes: {
+                'ip|PC3': 'O IP do PC3 já estava certo (192.168.10.13, o mesmo de ontem). Com a porta parada, nenhum IP passa.',
+                'mascara|PC3': 'A máscara do PC3 está certa (/24). O problema é físico: a porta do switch.',
+                gateway: 'Gateway não ajuda quando a própria porta está parada. E aqui nem há roteador.',
+                desligar: 'Desligar uma porta isola quem está nela. A Fa0/3 já estava desligada: esse é o defeito, não o conserto.'
+            }
+        }
     },
 
     // ---------------- Capítulo 2 · Dois setores e um roteador ----------------
